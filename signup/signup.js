@@ -94,10 +94,36 @@ $(document).ready(function() {
       valid = false;
     }
 
-    if (valid) {
-      // backend not connected yet
-      $("#form_msg").css("color", "#089949").text("Form is valid").show();
-    }
+    if (!valid) return;
+
+    // send the values to php
+    $(".submit_btn").prop("disabled", true);
+    $.ajax({
+      url: "signup.php",
+      type: "POST",
+      dataType: "json",
+      data: { name: name, email: email, password: password, phone: phone, terms: 1 },
+      success: function(res) {
+        // a message under the field that has the problem
+        if (res.field) {
+          showError(res.field, res.message);
+          return;
+        }
+
+        if (res.success) {
+          $("#form_msg").css("color", "#089949").text(res.message).show();
+          $("#signup_form")[0].reset();
+        } else {
+          $("#form_msg").css("color", "#e42527").text(res.message).show();
+        }
+      },
+      error: function() {
+        $("#form_msg").css("color", "#e42527").text("Server not reachable, please try again").show();
+      },
+      complete: function() {
+        $(".submit_btn").prop("disabled", false);
+      }
+    });
   });
 
   // links, pages not made yet

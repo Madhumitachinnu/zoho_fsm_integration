@@ -1,0 +1,71 @@
+<?php
+header("Content-Type: application/json");
+require "../assets/configuration.php";
+
+// only allow post requests
+if ($_SERVER["REQUEST_METHOD"] !== "POST") {
+  echo json_encode(["success" => false, "message" => "Invalid request"]);
+  exit;
+}
+
+// get the form values
+$name = trim($_POST["name"] ?? "");
+$email = trim($_POST["email"] ?? "");
+$password = $_POST["password"] ?? "";
+$phone = trim($_POST["phone"] ?? "");
+$terms = $_POST["terms"] ?? "";
+
+// check again here
+if ($name === "") {
+  echo json_encode(["success" => false, "field" => "name", "message" => "Please enter your full name"]);
+  exit;
+}
+
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+  echo json_encode(["success" => false, "field" => "email", "message" => "Please enter a valid email"]);
+  exit;
+}
+
+// 8 to 20 characters, with a capital letter, a number and a special character
+if (strlen($password) < 8 || strlen($password) > 20 || !preg_match("/[A-Z]/", $password) || !preg_match("/[0-9]/", $password) || !preg_match("/[^A-Za-z0-9]/", $password)) {
+  echo json_encode(["success" => false, "field" => "password", "message" => "Password should be 8 to 20 characters with a capital letter, a number and a special character"]);
+  exit;
+}
+
+if (!preg_match("/^[0-9]{10}$/", $phone)) {
+  echo json_encode(["success" => false, "field" => "phone", "message" => "Phone number should be 10 digits"]);
+  exit;
+}
+
+if ($terms !== "1") {
+  echo json_encode(["success" => false, "field" => "terms", "message" => "Please accept the terms to continue"]);
+  exit;
+}
+
+// check if the email is already used
+$check = $conn->prepare("SELECT signup_id FROM signup WHERE email = ?");
+$check->bind_param("s", $email);
+$check->execute();
+$check->store_result();
+
+if ($check->num_rows > 0) {
+  echo json_encode(["success" => false, "field" => "email", "message" => "This email is already registered"]);
+  exit;
+}
+$check->close();
+
+// save only the hash, never the real password
+$hash = password_hash($password, PASSWORD_DEFAULT);
+
+// insert the new user
+$insert = $conn->prepare("INSERT INTO signup (full_name, email, password_hash, phone_number) VALUES (?, ?, ?, ?)");
+$insert->bind_param("ssss", $name, $email, $hash, $phone);
+
+if ($insert->execute()) {
+  echo json_encode(["success" => true, "message" => "Account created"]);
+} else {
+  echo json_encode(["success" => false, "message" => "Something went wrong, please try again"]);
+}
+
+$insert->close();
+$conn->close();
