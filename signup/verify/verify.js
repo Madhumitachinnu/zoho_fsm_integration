@@ -3,6 +3,12 @@ $(document).ready(function() {
   var seconds = 60;
   var timer = null;
 
+  // show the number that was typed on the signup page
+  var phone = sessionStorage.getItem("signup_phone");
+  if (phone) {
+    $("#phone_text").text(phone);
+  }
+
   // otp should take only digits
   $("#otp").on("input", function() {
     $(this).val($(this).val().replace(/[^0-9]/g, ""));
@@ -52,8 +58,8 @@ $(document).ready(function() {
       $("#otp_field").addClass("has_error");
       $("#otp_error").text("OTP should be 6 digits");
     } else {
-      // backend not connected yet
-      $("#form_msg").css("color", "#089949").text("OTP is valid").show();
+      // landing page is not made yet
+      alert("Landing page coming soon");
     }
   });
 

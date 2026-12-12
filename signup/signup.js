@@ -111,8 +111,9 @@ $(document).ready(function() {
         }
 
         if (res.success) {
-          $("#form_msg").css("color", "#089949").text(res.message).show();
-          $("#signup_form")[0].reset();
+          // the verification page shows this number
+          sessionStorage.setItem("signup_phone", phone);
+          window.location.href = "verify/verify.html";
         } else {
           $("#form_msg").css("color", "#e42527").text(res.message).show();
         }

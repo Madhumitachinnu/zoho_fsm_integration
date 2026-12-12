@@ -42,30 +42,32 @@ if ($terms !== "1") {
   exit;
 }
 
-// check if the email is already used
-$check = $conn->prepare("SELECT signup_id FROM signup WHERE email = ?");
-$check->bind_param("s", $email);
-$check->execute();
-$check->store_result();
+// a database problem should still give a json answer
+try {
+  // check if the email is already used
+  $check = $conn->prepare("SELECT signup_id FROM signup WHERE email = ?");
+  $check->bind_param("s", $email);
+  $check->execute();
+  $check->store_result();
 
-if ($check->num_rows > 0) {
-  echo json_encode(["success" => false, "field" => "email", "message" => "This email is already registered"]);
-  exit;
-}
-$check->close();
+  if ($check->num_rows > 0) {
+    echo json_encode(["success" => false, "field" => "email", "message" => "This email is already registered"]);
+    exit;
+  }
+  $check->close();
 
-// save only the hash, never the real password
-$hash = password_hash($password, PASSWORD_DEFAULT);
+  // save only the hash, never the real password
+  $hash = password_hash($password, PASSWORD_DEFAULT);
 
-// insert the new user
-$insert = $conn->prepare("INSERT INTO signup (full_name, email, password_hash, phone_number) VALUES (?, ?, ?, ?)");
-$insert->bind_param("ssss", $name, $email, $hash, $phone);
+  // insert the new user
+  $insert = $conn->prepare("INSERT INTO signup (full_name, email, password_hash, phone_number) VALUES (?, ?, ?, ?)");
+  $insert->bind_param("ssss", $name, $email, $hash, $phone);
+  $insert->execute();
+  $insert->close();
 
-if ($insert->execute()) {
   echo json_encode(["success" => true, "message" => "Account created"]);
-} else {
+} catch (mysqli_sql_exception $e) {
   echo json_encode(["success" => false, "message" => "Something went wrong, please try again"]);
 }
 
-$insert->close();
 $conn->close();
