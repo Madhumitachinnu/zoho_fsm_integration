@@ -1,0 +1,237 @@
+body {
+  font-family: "Albert Sans", "Segoe UI", Arial, sans-serif;
+  font-size: 14px;
+  color: #000;
+  background: #fff;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+a {
+  text-decoration: none;
+}
+
+/* top bar */
+.top_bar {
+  height: 67px;
+  border-bottom: 1px solid #f0f0f0;
+  padding: 0 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.zoho_logo {
+  display: block;
+  width: 98px;
+  height: 42px;
+}
+
+.zoho_logo svg {
+  display: block;
+  height: 100%;
+}
+
+.top_text {
+  font-size: 14px;
+}
+
+.blue_link {
+  color: #0047ff;
+  font-weight: 600;
+}
+
+/* main part */
+.page_wrap {
+  flex: 1;
+  display: flex;
+}
+
+.page_inner {
+  width: 100%;
+  display: flex;
+}
+
+.form_side {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  padding: 73px 20px 40px;
+}
+
+.form_box {
+  width: 480px;
+  max-width: 100%;
+}
+
+.fsm_logo {
+  display: block;
+  width: 136px;
+  height: 48px;
+  margin: -3px 0 23px;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 29px;
+  margin-bottom: 33px;
+}
+
+/* button */
+.submit_btn {
+  width: 100%;
+  height: 56px;
+  background: #e42527;
+  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.submit_btn:hover {
+  background: #c91f21;
+}
+
+.form_msg {
+  display: none;
+  margin-top: 10px;
+  font-size: 14px;
+  color: #089949;
+}
+
+/* quote side */
+.quote_side {
+  width: 480px;
+  flex-shrink: 0;
+  background: #f6f6f7;
+  border: 12px solid #fff;
+  border-radius: 24px;
+  padding: 0 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.quote_text {
+  font-size: 20px;
+  line-height: 30px;
+  margin-bottom: 28px;
+}
+
+.quote_name {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.quote_role {
+  font-size: 14px;
+  margin: 0;
+}
+
+/* footer */
+.footer_bar {
+  height: 41px;
+  line-height: 41px;
+  text-align: center;
+  font-size: 13px;
+  background: #f3f3f3;
+}
+
+/* big screens, keep the page in the middle */
+@media (min-width: 1600px) {
+  .page_inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .quote_side {
+    width: 436px;
+  }
+}
+
+/* small screens, hide the quote */
+@media (max-width: 991px) {
+  .quote_side {
+    display: none;
+  }
+}
+
+/* verify part */
+.verify_title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  margin: 3px 0 10px;
+}
+
+.verify_text {
+  font-size: 16px;
+  line-height: 26px;
+  margin: 0;
+}
+
+.verify_text b {
+  font-weight: 600;
+}
+
+.change_link {
+  text-decoration: underline;
+  font-weight: 400;
+}
+
+.otp_field {
+  margin-top: 14px;
+}
+
+.form-control {
+  height: 52px;
+  border: 1px solid rgba(0, 0, 0, 0.55);
+  border-radius: 8px;
+  padding: 0 16px;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 4px;
+}
+
+.form-control:focus {
+  border: 2px solid #0047ff;
+  padding: 0 15px;
+  box-shadow: none;
+}
+
+.error_msg {
+  display: none;
+  color: #e42527;
+  font-size: 13px;
+  margin-top: 4px;
+}
+
+.has_error .form-control {
+  border-color: #e42527;
+}
+
+.has_error .error_msg {
+  display: block;
+}
+
+.resend_text,
+.resend_link {
+  display: inline-block;
+  margin: 4px 0 9px;
+  font-size: 16px;
+  line-height: 24px;
+  text-decoration: underline;
+}
+
+.resend_text {
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.resend_link {
+  display: none;
+  color: #0047ff;
+}
