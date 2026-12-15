@@ -113,6 +113,7 @@ $(document).ready(function() {
         if (res.success) {
           // the verification page shows this number
           sessionStorage.setItem("signup_phone", phone);
+          sessionStorage.setItem("otp_notice", res.otp_sent ? "" : res.message);
           window.location.href = "verify/verify.html";
         } else {
           $("#form_msg").css("color", "#e42527").text(res.message).show();

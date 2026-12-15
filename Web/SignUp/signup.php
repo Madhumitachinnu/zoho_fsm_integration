@@ -1,6 +1,8 @@
 <?php
 header("Content-Type: application/json");
+session_start();
 require "../../DB/configuration.php";
+require "../authentication/verify.php";
 
 // only allow post requests
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -63,9 +65,18 @@ try {
   $insert = $conn->prepare("INSERT INTO signup (full_name, email, password_hash, phone_number) VALUES (?, ?, ?, ?)");
   $insert->bind_param("ssss", $name, $email, $hash, $phone);
   $insert->execute();
+  $signup_id = $conn->insert_id;
   $insert->close();
 
-  echo json_encode(["success" => true, "message" => "Account created"]);
+  // remember who signed up, the verify page resends the otp for this user
+  session_regenerate_id(true);
+  $_SESSION["signup_id"] = $signup_id;
+  $_SESSION["signup_phone"] = $phone;
+
+  // send the otp to the mobile number
+  $otp = issue_otp($conn, $signup_id, $phone);
+
+  echo json_encode(["success" => true, "otp_sent" => $otp["success"], "message" => $otp["message"]]);
 } catch (mysqli_sql_exception $e) {
   echo json_encode(["success" => false, "message" => "Something went wrong, please try again"]);
 }

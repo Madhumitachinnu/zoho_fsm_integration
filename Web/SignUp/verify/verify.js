@@ -40,9 +40,22 @@ $(document).ready(function() {
   $("#resend_link").click(function(e) {
     e.preventDefault();
 
-    // backend not connected yet
-    $("#form_msg").css("color", "#089949").text("A new OTP has been sent").show();
-    startTimer();
+    $.ajax({
+      url: "../../authentication/resend_verify.php",
+      type: "POST",
+      dataType: "json",
+      success: function(res) {
+        if (res.success) {
+          $("#form_msg").css("color", "#089949").text("A new OTP has been sent").show();
+          startTimer();
+        } else {
+          $("#form_msg").css("color", "#e42527").text(res.message).show();
+        }
+      },
+      error: function() {
+        $("#form_msg").css("color", "#e42527").text("Server not reachable, please try again").show();
+      }
+    });
   });
 
   // check the otp when verify is clicked
@@ -63,6 +76,15 @@ $(document).ready(function() {
     }
   });
 
-  startTimer();
+  // the first otp could not be sent at signup, so let the user ask again
+  var notice = sessionStorage.getItem("otp_notice");
+  if (notice) {
+    $("#form_msg").css("color", "#e42527").text(notice).show();
+    seconds = 0;
+    $("#resend_text").hide();
+    $("#resend_link").show();
+  } else {
+    startTimer();
+  }
 
 });
