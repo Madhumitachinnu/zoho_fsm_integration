@@ -1,6 +1,6 @@
 <?php
 header("Content-Type: application/json");
-require "../assets/configuration.php";
+require "../../DB/configuration.php";
 
 // only allow post requests
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
