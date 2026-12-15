@@ -28,7 +28,7 @@ a {
   height: 42px;
 }
 
-.zoho_logo svg {
+.zoho_logo img {
   display: block;
   height: 100%;
 }
@@ -241,7 +241,7 @@ h1 {
   height: 31px;
 }
 
-.social_btn.google svg {
+.social_btn.google img {
   width: 18px;
   height: 18px;
 }
@@ -253,7 +253,7 @@ h1 {
   border-radius: 0;
 }
 
-.social_btn.linkedin svg {
+.social_btn.linkedin img {
   width: 100%;
   height: 100%;
 }
