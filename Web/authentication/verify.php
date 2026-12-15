@@ -11,6 +11,7 @@ function issue_otp($conn, $signup_id, $phone) {
   $count = $conn->prepare("SELECT COUNT(*) FROM otp_verification WHERE signup_id = ? AND created_at > (NOW() - INTERVAL 1 HOUR)");
   $count->bind_param("i", $signup_id);
   $count->execute();
+  $sent_in_hour = 0;
   $count->bind_result($sent_in_hour);
   $count->fetch();
   $count->close();
@@ -23,6 +24,7 @@ function issue_otp($conn, $signup_id, $phone) {
   $last = $conn->prepare("SELECT TIMESTAMPDIFF(SECOND, created_at, NOW()) FROM otp_verification WHERE signup_id = ? ORDER BY otp_id DESC LIMIT 1");
   $last->bind_param("i", $signup_id);
   $last->execute();
+  $seconds_ago = 0;
   $last->bind_result($seconds_ago);
   $found = $last->fetch();
   $last->close();
