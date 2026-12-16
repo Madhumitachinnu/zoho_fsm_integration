@@ -128,6 +128,13 @@ $(document).ready(function() {
     });
   });
 
+  // google and linkedin buttons show only when their keys are set up
+  $.getJSON("../../DB/authentication/oauth.php", { status: 1 }).done(function(ready) {
+    $(".social_btn.google").toggle(!!ready.google);
+    $(".social_btn.linkedin").toggle(!!ready.linkedin);
+    $(".social_row").prop("hidden", !(ready.google || ready.linkedin));
+  });
+
   // sign up with google or linkedin
   $(".social_btn.google").click(function() {
     window.location.href = "../../DB/authentication/oauth.php?provider=google&from=signup";
@@ -149,10 +156,5 @@ $(document).ready(function() {
     $("#form_msg").css("color", "#e42527").text(socialMessages[socialCode]).show();
     history.replaceState(null, "", location.pathname);
   }
-
-  // links, pages not made yet
-  $(".terms_row a").click(function(e) {
-    e.preventDefault();
-  });
 
 });

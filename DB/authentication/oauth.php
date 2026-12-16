@@ -5,7 +5,8 @@
 session_start();
 require "../configuration.php";
 
-$app_url = "http://localhost/zoho_fsm";
+// the app address this request came to (e.g. http://localhost:8080/zoho_fsm); oauth_config.local.php can override it
+$app_url = (empty($_SERVER["HTTPS"]) ? "http" : "https") . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost") . dirname($_SERVER["SCRIPT_NAME"], 3);
 
 $providers = [
   "google" => [
@@ -29,6 +30,15 @@ if (file_exists(__DIR__ . "/oauth_config.local.php")) {
 }
 
 $redirect_uri = $app_url . "/DB/authentication/oauth.php";
+
+// ?status=1 tells the sign in and sign up pages which buttons can be shown
+if (isset($_GET["status"])) {
+  header("Content-Type: application/json");
+  $ready = [];
+  foreach ($providers as $key => $settings) $ready[$key] = !empty($settings["client_id"]) && !empty($settings["client_secret"]);
+  echo json_encode($ready);
+  exit;
+}
 
 function go($url) {
   header("Location: " . $url);

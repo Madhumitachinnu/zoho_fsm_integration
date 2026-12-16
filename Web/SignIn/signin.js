@@ -84,7 +84,7 @@ $(document).ready(function() {
           // the password is right but the email is not verified yet
           sessionStorage.setItem("signup_email", res.email);
           sessionStorage.setItem("otp_notice", "Please verify your email. Click Resend OTP to get a new code");
-          window.location.href = "../SignUp/Verify/verify.html";
+          window.location.href = "../SignUp/verify/verify.html";
         } else {
           $("#password").addClass("error_box");
           showMessage(res.message);
@@ -116,6 +116,13 @@ $(document).ready(function() {
     window.location.href = "ForgotPassword/forgot_password.html";
   });
 
+  // google and linkedin buttons show only when their keys are set up
+  $.getJSON("../../DB/authentication/oauth.php", { status: 1 }).done(function(ready) {
+    $(".f_google").toggle(!!ready.google);
+    $(".f_linkedin").toggle(!!ready.linkedin);
+    $(".fed_wrap").prop("hidden", !(ready.google || ready.linkedin));
+  });
+
   // sign in with google or linkedin
   $(".f_google").click(function() {
     window.location.href = "../../DB/authentication/oauth.php?provider=google&from=signin";
@@ -141,10 +148,5 @@ $(document).ready(function() {
     };
     return messages.hasOwnProperty(code) ? messages[code] : "";
   }
-
-  // links, pages not made yet
-  $(".smart_btn, .fed_btn:not(.f_google, .f_linkedin), .learn_btn, .footer_text a").click(function(e) {
-    e.preventDefault();
-  });
 
 });

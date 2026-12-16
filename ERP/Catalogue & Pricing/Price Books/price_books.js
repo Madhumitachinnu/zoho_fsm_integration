@@ -47,7 +47,7 @@
       listApi = null;
       $page.html('<div class="empty"><button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button><div class="empty_box"><img src="../../../Assets/CataloguePricing/price-books-empty.svg" alt=""><div class="empty_text"><h1>Price Books</h1><p>Easily manage pricing for your services and parts. Apply global markups or markdowns, or set custom prices for individual items. Price Books help you maintain consistency, control margins, and speed up billing across all your field operations.</p><div class="empty_actions"><button type="button" class="btn green e_create">Create Price Book</button></div></div></div></div>');
       $page.find(".e_create").on("click", function () { bookForm(null); });
-      $page.find(".help_link").on("click", function () { F.notBuilt("Help"); });
+      $page.find(".help_link").on("click", F.help);
       return;
     }
     if (listApi) { listApi.draw(); return; }

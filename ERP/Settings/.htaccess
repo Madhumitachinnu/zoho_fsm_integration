@@ -1,0 +1,4 @@
+# schema files are for the database setup only
+<FilesMatch "\.sql$">
+  Require all denied
+</FilesMatch>

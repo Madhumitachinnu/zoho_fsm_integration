@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+  <rect width="1440" height="900" fill="#f4f6f8"/>
+  <g fill="none" stroke="#e6eaee" stroke-width="2">
+    <circle cx="80" cy="120" r="210"/>
+    <circle cx="80" cy="120" r="290"/>
+    <circle cx="1380" cy="820" r="230"/>
+    <circle cx="1380" cy="820" r="320"/>
+  </g>
+  <g fill="#ebeef2">
+    <circle cx="1260" cy="110" r="70"/>
+    <circle cx="190" cy="790" r="90"/>
+    <rect x="1120" y="420" width="120" height="120" rx="24" transform="rotate(18 1180 480)"/>
+    <rect x="240" y="400" width="80" height="80" rx="18" transform="rotate(-14 280 440)"/>
+  </g>
+  <g fill="#e3e8ec">
+    <circle cx="1310" cy="300" r="6"/><circle cx="1340" cy="300" r="6"/><circle cx="1370" cy="300" r="6"/>
+    <circle cx="1310" cy="330" r="6"/><circle cx="1340" cy="330" r="6"/><circle cx="1370" cy="330" r="6"/>
+    <circle cx="90" cy="560" r="6"/><circle cx="120" cy="560" r="6"/><circle cx="150" cy="560" r="6"/>
+    <circle cx="90" cy="590" r="6"/><circle cx="120" cy="590" r="6"/><circle cx="150" cy="590" r="6"/>
+  </g>
+</svg>

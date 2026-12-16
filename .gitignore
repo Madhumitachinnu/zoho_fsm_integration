@@ -1,0 +1,9 @@
+# local settings with real keys, never commit these
+Web/authentication/mail_config.local.php
+DB/authentication/oauth_config.local.php
+# uploaded files
+ERP/Catalogue & Pricing/uploads/*
+!ERP/Catalogue & Pricing/uploads/.htaccess
+.claude/
+ERP/Settings/uploads/*
+!ERP/Settings/uploads/.htaccess

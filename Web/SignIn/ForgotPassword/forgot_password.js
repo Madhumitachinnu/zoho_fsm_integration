@@ -17,10 +17,6 @@ $(document).ready(function() {
     $(this).toggleClass("bi-eye", hidden).toggleClass("bi-eye-slash", !hidden);
   });
 
-  $(".footer_text a").click(function(e) {
-    e.preventDefault();
-  });
-
   // page 1, ask for the reset link
   if ($("#forgot_form").length) {
     $("#email").val(sessionStorage.getItem("forgot_email") || "");

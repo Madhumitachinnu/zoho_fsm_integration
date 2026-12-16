@@ -84,7 +84,8 @@ window.FSM = (function ($) {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { $t.remove(); }, 4000);
   }
-  function notBuilt(name) { toast(name + " is not part of this build yet", true); }
+  // Help opens Zoho FSM's own help site
+  function help() { window.open("https://www.zoho.com/fsm/help/", "_blank", "noopener"); }
 
   /* ---------- popup menu ---------- */
   function closeMenu() {
@@ -225,16 +226,16 @@ window.FSM = (function ($) {
   /* ---------- shell ---------- */
   function renderShell(active) {
     var html = '<aside class="sidebar"><div class="side_logo"><i class="logo_icon"></i><span>Zoho FSM</span></div><nav class="side_menu">';
-    MENU.forEach(function (g) {
+    MENU.map(function (g) { return [g[0], g[1], g[2].filter(function (s) { return s[3]; })]; }).filter(function (g) { return g[2].length; }).forEach(function (g) {
       var cur = g[0] === "Catalog & Pricing";
       html += '<div class="side_group' + (cur ? " open current" : "") + '" title="' + esc(g[0]) + '"><i class="ico18" style="background-position:' + g[1][0] + "px " + g[1][1] + 'px"></i><span class="side_label">' + esc(g[0]) + "</span>" + (g[2].length ? '<i class="side_arrow"></i>' : "") + '</div><div class="side_sub">';
       g[2].forEach(function (s) {
-        html += '<a class="side_item' + (s[0] === active ? " active" : "") + '" href="' + (s[3] || "#") + '"' + (s[3] ? "" : ' data-soon="' + esc(s[0]) + '"') + '><i class="ico16" style="background-position:' + s[1] + "px " + s[2] + 'px"></i><span>' + esc(s[0]) + "</span></a>";
+        html += '<a class="side_item' + (s[0] === active ? " active" : "") + '" href="' + s[3] + '"><i class="ico16" style="background-position:' + s[1] + "px " + s[2] + 'px"></i><span>' + esc(s[0]) + "</span></a>";
       });
       html += "</div>";
     });
     html += '</nav><button type="button" class="side_toggle" aria-label="Collapse sidebar"><i></i></button></aside>';
-    html += '<header class="topbar"><div class="crumb"></div><div class="top_right"><span class="top_plan">Premium Trial</span><span class="top_dot"></span><button type="button" class="link top_upgrade">Upgrade</button><span class="top_div"></span>' +
+    html += '<header class="topbar"><div class="crumb"></div><div class="top_right"><span class="top_plan">Premium Trial</span><span class="top_div"></span>' +
       '<button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button><button type="button" class="top_btn" id="btn_settings" aria-label="Settings"><i class="i_gear"></i></button><button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>' +
       '<span id="btn_user">' + avatar() + "</span></div></header>";
     $("body").prepend(html);
@@ -247,7 +248,6 @@ window.FSM = (function ($) {
     });
     $(".side_menu").on("click", ".side_group", function () {
       var $g = $(this);
-      if (!$g.next().children().length) { notBuilt($g.attr("title")); return; }
       if ($("body").hasClass("side_small")) {
         $("body").removeClass("side_small");
         localStorage.setItem("fsm_side_small", "0");
@@ -258,30 +258,22 @@ window.FSM = (function ($) {
       var was = $g.hasClass("open");
       $(".side_group").removeClass("open");
       $g.toggleClass("open", !was);
-    }).on("click", "[data-soon]", function (e) {
-      e.preventDefault();
-      notBuilt($(this).data("soon"));
     });
-    $(".top_upgrade").on("click", function () { notBuilt("Upgrade"); });
-    $("#btn_settings").on("click", function () { notBuilt("Setup"); });
+    $("#btn_settings").on("click", openSetup);
     $("#btn_quick").on("click", function () {
       var $b = $(this);
-      var items = ["Contact", "Company", "Request", "Estimate", "Work Order", "Service Appointment"].map(function (n) {
-        return { label: n, fn: function () { notBuilt(n); } };
-      });
-      items.push({ label: "Service And Part", keep: true, html: 'Service And Part<i class="more bi bi-chevron-right"></i>', fn: function () {
-        setTimeout(function () {
-          menu($b, [
-            { label: "Service", fn: function () { goCreate("Service"); } },
-            { label: "Part", fn: function () { goCreate("Goods"); } }
-          ], { align: "right", title: "SERVICE AND PART" });
-        });
-      } });
-      items.push({ label: "Asset", fn: function () { notBuilt("Asset"); } });
-      menu($b, items, { align: "right" });
+      menu($b, [
+        { label: "Service", fn: function () { goCreate("Service"); } },
+        { label: "Part", fn: function () { goCreate("Goods"); } }
+      ], { align: "right", title: "SERVICE AND PART" });
     });
     $("#btn_bell").on("click", notifications);
     $("#btn_user").on("click", profile);
+  }
+  // Setup lives in ERP/Settings, its back arrow returns to the page that opened it
+  function openSetup() {
+    sessionStorage.setItem("fsm_setup_back", location.href);
+    location.href = "../../Settings/Setup/setup.html";
   }
   function goCreate(type) {
     var url = "../Services%20%26%20Parts/services_parts.html";
@@ -313,16 +305,12 @@ window.FSM = (function ($) {
     $p.on("click", ".p_chips button", function () { $(this).addClass("on").siblings().removeClass("on"); });
   }
   function profile() {
-    var help = [["bi-book", "Help Guide"], ["bi-question-circle", "FAQ"], ["bi-envelope", "Write to us"], ["bi-people", "Community"], ["bi-camera-video", "Live Webinar"], ["bi-display", "Request Demo"]];
     var $p = panel('<div class="p_head u_head"><button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>' + avatar("lg") +
       '<span class="name">' + esc(user.full_name) + '</span><span class="uid">User Id: ' + esc(user.id) + '</span>' +
-      '<div class="u_btns"><button type="button" class="btn green" data-soon="My Account">My Account</button><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div></div>' +
+      '<div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div></div>' +
       '<div class="u_card"><h4>' + esc(user.business_name || "My Business") + "</h4>" + esc(user.email) + "</div>" +
-      '<div class="u_card"><h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small><small><button type="button" class="link" data-soon="Manage Subscription">Manage Subscription</button> | <button type="button" class="link" data-soon="Try Other Editions">Try Other Editions</button></small></div>' +
-      '<div class="u_card"><h4>Need Help?</h4><div class="u_grid">' + help.map(function (h) { return '<span><i class="bi ' + h[0] + '"></i>' + h[1] + "</span>"; }).join("") + "</div></div>" +
-      '<div class="u_card"><h4>Having a great experience so far?</h4><button type="button" class="link" data-soon="Add Review">Add Review</button></div>' +
+      '<div class="u_card"><h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small></div>' +
       '<div class="u_foot">Get Zoho FSM mobile application</div>');
-    $p.on("click", "[data-soon]", function () { notBuilt($(this).data("soon")); });
     $p.on("click", "#btn_signout", function () {
       $.post(SIGNOUT_URL).always(function () { location.replace(SIGNIN_PAGE); });
     });
@@ -438,7 +426,7 @@ window.FSM = (function ($) {
         });
         cfg.bindCreate($top);
       }
-      $top.find(".help").on("click", function () { notBuilt("Help"); });
+      $top.find(".help").on("click", help);
     }
 
     function drawFilter() {
@@ -656,10 +644,12 @@ window.FSM = (function ($) {
   }
 
   return {
-    init: init, api: api, toast: toast, notBuilt: notBuilt, menu: menu, closeMenu: closeMenu, select: select, modal: modal, confirm: confirmBox, drawer: drawer,
+    init: init, api: api, toast: toast, help: help, menu: menu, closeMenu: closeMenu, select: select, modal: modal, confirm: confirmBox, drawer: drawer,
     list: list, crumb: crumb, esc: esc, money: money, symbol: symbol, fmtDate: fmtDate, fmtDay: fmtDay, fmtTime: fmtTime, duration: duration, avatar: avatar,
     parseDate: parseDate, match: match, OPERATORS: OPERATORS,
     user: function () { return user; },
+    useUser: function (u) { user = u; },
+    notifications: notifications, profile: profile, panel: panel,
     UNITS: ["-None-", "Box", "Carton", "Dozen", "Each", "Hours", "Impressions", "Lb", "M", "Pack", "Pages", "Pieces", "Quantity", "Reams", "Sheet", "Spiral Binder", "Sq Ft"]
   };
 })(jQuery);

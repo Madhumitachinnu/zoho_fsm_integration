@@ -83,7 +83,7 @@
       $page.html('<div class="empty"><button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button><div class="empty_box"><img src="../../../Assets/CataloguePricing/services-and-parts-empty.svg" alt=""><div class="empty_text"><h1>Services And Parts</h1><p>Define the various services your business offers and maintain an inventory of parts and materials required for field service jobs. The module also helps manage their pricing, SKUs, and provides insights into the popularity of specific services based on service history.</p><div class="empty_actions"><span class="split"><button type="button" class="btn green e_create">Create Service And Part</button><button type="button" class="btn green e_caret" aria-label="More create options"><i class="bi bi-caret-down-fill"></i></button></span><button type="button" class="btn e_import">Import Data</button></div></div></div></div>');
       $page.find(".e_create, .e_caret").on("click", function () { createMenu($(this).closest(".split")); });
       $page.find(".e_import").on("click", function () { location.hash = "#/import"; });
-      $page.find(".help_link").on("click", function () { F.notBuilt("Help"); });
+      $page.find(".help_link").on("click", F.help);
       return;
     }
     listApi = F.list($page, {
@@ -234,7 +234,6 @@
     function draw() {
       var service = type === "Service";
       var html = "";
-      if (mode !== "edit") html += '<div class="zi_banner"><span>Quickly import ' + (service ? "Services" : "Parts") + ' that are already present in Zoho Invoice by clicking here.</span><button type="button" class="btn zi">Import</button></div>';
       html += '<div class="sec_title">' + (service ? "Service" : "Part") + " Details</div>";
       html += row("Name", "w_name", '<input class="inp req f_name" maxlength="255">');
       html += row("Description", "w_desc", '<textarea class="inp f_desc"></textarea>');
@@ -260,7 +259,6 @@
         getters.duration = durationField($b.find(".w_dur"), vals.duration_min);
         drawTasks(); drawSheets();
       }
-      $b.find(".zi").on("click", function () { F.notBuilt("Import from Zoho Invoice"); });
     }
     function drawTasks() {
       var $t = d.$body.find(".tasks").empty();
@@ -365,14 +363,13 @@
     if (it.sku) price += kv("bi-upc", "SKU", esc(it.sku));
     if (!service && it.description) price += kv("bi-text-left", "Description", esc(it.description));
     left += card("Pricing Information", price);
-    left += card("Invoice Information", '<div class="unlinked">Record not linked yet <button type="button" class="zi_link" aria-label="Link record"><i class="bi bi-link-45deg"></i></button></div>');
+    left += card("Invoice Information", '<div class="unlinked">Record not linked yet</div>');
     left += card("", kv("bi-person", "Owner", '<span class="nm">' + esc(u.full_name) + "</span><small>" + esc(u.email) + "</small>") + kv("bi-person-plus", "Created By", who(it.created_at)) + kv("bi-person-gear", "Modified By", who(it.modified_at)));
 
     $page.html('<div class="det"><div class="det_head"><div style="min-width:0"><div class="det_name"></div><div class="det_chips"><span><i class="bi ' + (service ? "bi-tools" : "bi-box-seam") + '"></i>' + it.type + "</span><span>" + esc(F.money(it.unit_price)) + '</span><span><i class="bi bi-award"></i>' + esc(u.full_name) + '</span></div></div><span class="split"><button type="button" class="btn green d_edit">Edit</button><button type="button" class="btn green d_more" aria-label="More actions"><i class="bi bi-caret-down-fill"></i></button></span></div>' +
       '<div class="det_body"><div class="det_left">' + left + '</div><div class="det_right"><div class="tabs"></div><div class="tab_body"></div></div></div></div>');
     $page.find(".det_name").text(it.name);
     $page.find(".card h4").on("click", function () { $(this).parent().toggleClass("shut"); });
-    $page.find(".zi_link").on("click", function () { F.notBuilt("Zoho Invoice linking"); });
     $page.find(".d_edit").on("click", function () { itemForm("edit", it.type, current); });
     $page.find(".d_more").on("click", function () {
       F.menu($(this).parent(), [
@@ -671,7 +668,6 @@
     groups.forEach(function (g) {
       var $r = $('<div class="rel"><div class="rel_head"><span></span></div><div class="none">No Records Found</div></div>');
       $r.find("span").text(g[0]);
-      if (g[1]) $('<button type="button" class="link"><i class="bi bi-plus-lg"></i> Create</button>').appendTo($r.find(".rel_head")).on("click", function () { F.notBuilt(g[0]); });
       $b.append($r);
     });
   }
@@ -739,7 +735,7 @@
       $b.find("input[type=radio]").on("change", function () { pick[this.name] = this.value; });
     }
     step1();
-    $page.find(".help_link").on("click", function () { F.notBuilt("Help"); });
+    $page.find(".help_link").on("click", F.help);
     $page.find(".cancel").on("click", function () {
       if (step === 2) { step1(); return; }
       location.hash = "#/view/" + master.item_id;
@@ -781,7 +777,7 @@
     F.crumb(TITLE, "#/");
     var file = null, rows = null, step = 1, map = {};
     var FIELDS = [["name", "Name", true], ["type", "Type", true], ["description", "Description"], ["unit", "Unit"], ["unit_price", "Unit Price"], ["sku", "SKU"]];
-    $page.html('<div class="full"><div class="full_head"><h2>Import Data</h2><div class="right"><button type="button" class="link history">View Import History</button><button type="button" class="btn cancel">Cancel</button><button type="button" class="btn green next" disabled>Next</button></div></div><div class="full_body"><div class="steps"><span data-s="1"><b>1</b>Upload your file</span><i class="bi bi-chevron-right"></i><span data-s="2"><b>2</b>Map Your Data</span><i class="bi bi-chevron-right"></i><span data-s="3"><b>3</b>Completed</span></div><div class="imp_body"></div></div></div>');
+    $page.html('<div class="full"><div class="full_head"><h2>Import Data</h2><div class="right"><button type="button" class="btn cancel">Cancel</button><button type="button" class="btn green next" disabled>Next</button></div></div><div class="full_body"><div class="steps"><span data-s="1"><b>1</b>Upload your file</span><i class="bi bi-chevron-right"></i><span data-s="2"><b>2</b>Map Your Data</span><i class="bi bi-chevron-right"></i><span data-s="3"><b>3</b>Completed</span></div><div class="imp_body"></div></div></div>');
     var $b = $page.find(".imp_body");
     function mark() {
       $page.find(".steps span").removeClass("on").filter('[data-s="' + step + '"]').addClass("on");
@@ -801,14 +797,13 @@
     }
     function upload1() {
       step = 1;
-      $b.html('<div class="imp"><div class="imp_cards"><div class="imp_card main_card"><h4>Services And Parts</h4><p>Upload the file you wish to import as Services And Parts</p><button type="button" class="btn green choose">Choose File</button><input type="file" accept=".csv" hidden><small></small></div><div class="imp_card"><h4>Notes</h4><p>Upload the file you wish to import as Notes for Services And Parts</p><button type="button" class="btn outline_green notes">Choose File</button><small>Drag and drop your file here</small></div></div><div class="imp_info"><h4>Import Data</h4>Import your Services And Parts and their notes from a file into Zoho FSM.<h4>File Format Supported</h4>.csv<h4>File Size Limit</h4>5MB. Import upto 50000 records in a single import.<h4>Sample File</h4><button type="button" class="link sample">Download sample file</button><h4>Import Tips</h4><b style="font-weight:500">Mandatory Fields</b><ul><li>Import cannot be done without mapping the mandatory field.</li><li>The records will be skipped during import if the mandatory fields are blank in the import file.</li></ul></div></div>');
+      $b.html('<div class="imp"><div class="imp_cards"><div class="imp_card main_card"><h4>Services And Parts</h4><p>Upload the file you wish to import as Services And Parts</p><button type="button" class="btn green choose">Choose File</button><input type="file" accept=".csv" hidden><small></small></div></div><div class="imp_info"><h4>Import Data</h4>Import your Services And Parts from a file into Zoho FSM.<h4>File Format Supported</h4>.csv<h4>File Size Limit</h4>5MB. Import upto 50000 records in a single import.<h4>Sample File</h4><button type="button" class="link sample">Download sample file</button><h4>Import Tips</h4><b style="font-weight:500">Mandatory Fields</b><ul><li>Import cannot be done without mapping the mandatory field.</li><li>The records will be skipped during import if the mandatory fields are blank in the import file.</li></ul></div></div>');
       $b.find(".main_card small").text(file ? file.name + " (" + (rows.length - 1) + " records)" : "Drag and drop your file here");
       $b.find(".choose").on("click", function () { $b.find("input[type=file]")[0].click(); });
       $b.find("input[type=file]").on("change", function () { take(this.files[0]); });
       $b.find(".main_card").on("dragover", function (e) { e.preventDefault(); $(this).addClass("over"); })
         .on("dragleave", function () { $(this).removeClass("over"); })
         .on("drop", function (e) { e.preventDefault(); $(this).removeClass("over"); take(e.originalEvent.dataTransfer.files[0]); });
-      $b.find(".notes").on("click", function () { F.notBuilt("Notes import"); });
       $b.find(".sample").on("click", function () {
         var csv = "Name,Type,Description,Unit,Unit Price,SKU\nAC Repair,Service,Split AC repair,Hours,500,SRV-001\nAir Filter,Goods,Replacement filter,Pieces,250,PRT-001\n";
         var a = document.createElement("a");
@@ -852,7 +847,6 @@
       });
     }
     upload1();
-    $page.find(".history").on("click", function () { F.notBuilt("Import history"); });
     $page.find(".next").on("click", function () { if (step === 1) mapStep(); else run(); });
     $page.find(".cancel").on("click", function () {
       F.confirm("Exit Data Import?", "Uploaded files will be permanently deleted and data import will be discarded. Do you want to exit?", "Yes, Exit", function () { location.hash = "#/"; });

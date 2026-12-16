@@ -268,10 +268,11 @@ input[type=checkbox] { accent-color: var(--green); width: 15px; height: 15px; cu
 .drawer_mask { position: fixed; inset: 0; background: rgba(15,22,40,.45); z-index: 50; display: none; }
 .drawer_mask.show { display: block; }
 .drawer {
-  position: fixed; top: 0; right: -520px; bottom: 0; width: 500px; background: #fff; z-index: 60;
-  box-shadow: -8px 0 30px rgba(15,22,40,.2); display: flex; flex-direction: column; transition: right .25s;
+  position: fixed; top: 0; right: 0; bottom: 0; width: 500px; background: #fff; z-index: 60;
+  box-shadow: -8px 0 30px rgba(15,22,40,.2); display: flex; flex-direction: column;
+  transform: translateX(calc(100% + 30px)); visibility: hidden; transition: transform .25s, visibility .25s;
 }
-.drawer.show { right: 0; }
+.drawer.show { transform: none; visibility: visible; }
 .drawer form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .drawer_head { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-bottom: 1px solid var(--border); }
 .drawer_head h2 { margin: 0; font-size: 16px; font-weight: 600; }

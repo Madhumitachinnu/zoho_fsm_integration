@@ -1,7 +1,7 @@
 <?php
 // database connection, include this in every php file that needs the db
 
-$host = "localhost";
+$host = getenv("DB_HOST") ?: "localhost"; // docker sets DB_HOST
 $user = "root";
 $pass = "";
 $dbname = "zoho_fsm";

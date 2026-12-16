@@ -1,0 +1,41 @@
+# local setup: app on http://localhost:8080/zoho_fsm, mail inbox on http://localhost:8025
+services:
+  web:
+    build: ./docker
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html/zoho_fsm
+    environment:
+      DB_HOST: db
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.0
+    environment:
+      MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+      TZ: Asia/Kolkata
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./Web/SignUp/signup.sql:/docker-entrypoint-initdb.d/01_signup.sql:ro
+      - ./Web/authentication/verify.sql:/docker-entrypoint-initdb.d/02_verify.sql:ro
+      - ./Web/authentication/password_reset.sql:/docker-entrypoint-initdb.d/03_password_reset.sql:ro
+      - ./Web/GettingStarted/business.sql:/docker-entrypoint-initdb.d/04_business.sql:ro
+      - ./ERP/Catalogue & Pricing/catalogue.sql:/docker-entrypoint-initdb.d/05_catalogue.sql:ro
+      - ./ERP/Settings/settings.sql:/docker-entrypoint-initdb.d/06_settings.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1"]
+      interval: 3s
+      retries: 40
+
+  mail:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+
+volumes:
+  db_data:

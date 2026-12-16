@@ -15,9 +15,9 @@
 
 <!-- top bar -->
 <header class="top_bar">
-  <a href="#" class="zoho_logo">
+  <span class="zoho_logo">
     <img src="../../Assets/SignUp/zoho-logo.svg" alt="Zoho">
-  </a>
+  </span>
   <div class="top_text">Have a Zoho Account? <a href="../SignIn/signin.html" class="blue_link">SIGN IN</a></div>
 </header>
 
@@ -61,7 +61,7 @@
           <div class="terms_row" id="terms_row">
             <label class="check_label">
               <input type="checkbox" id="terms" class="form-check-input">
-              <span>I agree to the <a href="#" class="blue_link">Terms of Service</a> and <a href="#" class="blue_link">Privacy Policy</a>.</span>
+              <span>I agree to the Terms of Service and Privacy Policy.</span>
             </label>
             <div class="error_msg" id="terms_error"></div>
           </div>
@@ -69,7 +69,7 @@
           <button type="submit" class="submit_btn">Get Started</button>
           <div class="form_msg" id="form_msg"></div>
 
-          <div class="social_row">
+          <div class="social_row" hidden>
             <span>or sign in using</span>
             <button type="button" class="social_btn google" aria-label="Google">
               <img src="../../Assets/SignUp/google-logo.svg" alt="Google">
