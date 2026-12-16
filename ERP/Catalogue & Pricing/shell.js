@@ -14,7 +14,6 @@ window.FSM = (function ($) {
     ["Work Plan", [-501, -279], [["Dispatch Console", -383, -281]]],
     ["Billing", [-326, -30], [["Retainer Invoice", -397, -248], ["Invoices", -277, -183], ["Payments", -303, -183]]],
     ["Catalog & Pricing", [-128, -281], [["Services And Parts", -43, -183, "../Services%20%26%20Parts/services_parts.html"], ["Price Books", -425, -248, "../Price%20Books/price_books.html"]]],
-    ["Workforce", [-250, -30], [["Users", -329, -183], ["Crew", -355, -183], ["Equipment", -381, -183, "../../Workforce/Equipment/equipment.html"], ["Attendance", -407, -183], ["Time Off", -433, -183], ["Trips", -459, -183]]],
     ["Team Hub", [-318, -280], [["Tasks", -296, -248]]],
     ["Reports", [-403, -30], []]
   ];
