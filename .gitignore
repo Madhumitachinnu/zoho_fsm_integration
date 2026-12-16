@@ -7,3 +7,6 @@ ERP/Catalogue & Pricing/uploads/*
 .claude/
 ERP/Settings/uploads/*
 !ERP/Settings/uploads/.htaccess
+# emails saved locally when no mail server is set up
+Web/authentication/mail_outbox/*
+!Web/authentication/mail_outbox/.htaccess
