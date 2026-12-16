@@ -1,11 +1,11 @@
 <?php
-// creates an otp for a user and sends it to their phone
+// creates an otp for a user and sends it to their email
 
-require_once __DIR__ . "/sms.php";
+require_once __DIR__ . "/mail.php";
 
 // returns ["success" => bool, "message" => text]
-function issue_otp($conn, $signup_id, $phone) {
-  $sms_config = get_sms_config();
+function issue_otp($conn, $signup_id, $email) {
+  $mail_config = get_mail_config();
 
   // do not allow too many otps in one hour
   $count = $conn->prepare("SELECT COUNT(*) FROM otp_verification WHERE signup_id = ? AND created_at > (NOW() - INTERVAL 1 HOUR)");
@@ -16,7 +16,7 @@ function issue_otp($conn, $signup_id, $phone) {
   $count->fetch();
   $count->close();
 
-  if ($sent_in_hour >= $sms_config["max_otp_per_hour"]) {
+  if ($sent_in_hour >= $mail_config["max_otp_per_hour"]) {
     return ["success" => false, "message" => "Too many OTP requests, please try again after some time"];
   }
 
@@ -29,14 +29,14 @@ function issue_otp($conn, $signup_id, $phone) {
   $found = $last->fetch();
   $last->close();
 
-  if ($found && $seconds_ago < $sms_config["resend_wait_seconds"]) {
-    return ["success" => false, "message" => "Please wait " . ($sms_config["resend_wait_seconds"] - $seconds_ago) . " seconds before requesting a new OTP"];
+  if ($found && $seconds_ago < $mail_config["resend_wait_seconds"]) {
+    return ["success" => false, "message" => "Please wait " . ($mail_config["resend_wait_seconds"] - $seconds_ago) . " seconds before requesting a new OTP"];
   }
 
   // 6 digit random otp, only the hash is stored
   $otp = str_pad((string) random_int(0, 999999), 6, "0", STR_PAD_LEFT);
   $hash = password_hash($otp, PASSWORD_DEFAULT);
-  $minutes = (int) $sms_config["otp_expiry_minutes"];
+  $minutes = (int) $mail_config["otp_expiry_minutes"];
 
   // old otps stop working, the rows stay so the hourly limit can count them
   $old = $conn->prepare("UPDATE otp_verification SET expires_at = NOW() WHERE signup_id = ? AND verified_at IS NULL AND expires_at > NOW()");
@@ -44,16 +44,16 @@ function issue_otp($conn, $signup_id, $phone) {
   $old->execute();
   $old->close();
 
-  $insert = $conn->prepare("INSERT INTO otp_verification (signup_id, phone_number, otp_hash, expires_at) VALUES (?, ?, ?, NOW() + INTERVAL $minutes MINUTE)");
-  $insert->bind_param("iss", $signup_id, $phone, $hash);
+  $insert = $conn->prepare("INSERT INTO otp_verification (signup_id, email, otp_hash, expires_at) VALUES (?, ?, ?, NOW() + INTERVAL $minutes MINUTE)");
+  $insert->bind_param("iss", $signup_id, $email, $hash);
   $insert->execute();
   $insert->close();
 
-  $sent = send_sms($phone, "Your Zoho FSM verification code is $otp. It is valid for $minutes minutes. Do not share it with anyone.");
+  $sent = send_mail($email, "Your Zoho FSM verification code", "Your Zoho FSM verification code is $otp. It is valid for $minutes minutes. Do not share it with anyone.");
 
   if (!$sent) {
     return ["success" => false, "message" => "Could not send the OTP, please try again"];
   }
 
-  return ["success" => true, "message" => "OTP sent to your mobile number"];
+  return ["success" => true, "message" => "OTP sent to your email"];
 }

@@ -71,10 +71,10 @@ try {
   // remember who signed up, the verify page resends the otp for this user
   session_regenerate_id(true);
   $_SESSION["signup_id"] = $signup_id;
-  $_SESSION["signup_phone"] = $phone;
+  $_SESSION["signup_email"] = $email;
 
-  // send the otp to the mobile number
-  $otp = issue_otp($conn, $signup_id, $phone);
+  // send the otp to the email
+  $otp = issue_otp($conn, $signup_id, $email);
 
   echo json_encode(["success" => true, "otp_sent" => $otp["success"], "message" => $otp["message"]]);
 } catch (mysqli_sql_exception $e) {

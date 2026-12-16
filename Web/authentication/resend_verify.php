@@ -11,13 +11,13 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 }
 
 // the user is known from the session made at signup, not from anything sent by the browser
-if (empty($_SESSION["signup_id"]) || empty($_SESSION["signup_phone"])) {
+if (empty($_SESSION["signup_id"]) || empty($_SESSION["signup_email"])) {
   echo json_encode(["success" => false, "message" => "Session expired, please sign up again"]);
   exit;
 }
 
 try {
-  echo json_encode(issue_otp($conn, $_SESSION["signup_id"], $_SESSION["signup_phone"]));
+  echo json_encode(issue_otp($conn, $_SESSION["signup_id"], $_SESSION["signup_email"]));
 } catch (mysqli_sql_exception $e) {
   echo json_encode(["success" => false, "message" => "Something went wrong, please try again"]);
 }

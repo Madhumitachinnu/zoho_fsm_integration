@@ -111,8 +111,8 @@ $(document).ready(function() {
         }
 
         if (res.success) {
-          // the verification page shows this number
-          sessionStorage.setItem("signup_phone", phone);
+          // the verification page shows this email
+          sessionStorage.setItem("signup_email", email);
           sessionStorage.setItem("otp_notice", res.otp_sent ? "" : res.message);
           window.location.href = "verify/verify.html";
         } else {
@@ -127,6 +127,28 @@ $(document).ready(function() {
       }
     });
   });
+
+  // sign up with google or linkedin
+  $(".social_btn.google").click(function() {
+    window.location.href = "../../DB/authentication/oauth.php?provider=google&from=signup";
+  });
+  $(".social_btn.linkedin").click(function() {
+    window.location.href = "../../DB/authentication/oauth.php?provider=linkedin&from=signup";
+  });
+
+  // message from php when google or linkedin sign up did not work
+  var socialMessages = {
+    google_setup: "Google sign-up is not set up yet",
+    linkedin_setup: "LinkedIn sign-up is not set up yet",
+    cancelled: "Sign-up was cancelled",
+    no_email: "That account did not share a verified email address",
+    failed: "Could not sign you up, please try again"
+  };
+  var socialCode = new URLSearchParams(location.search).get("error");
+  if (socialMessages.hasOwnProperty(socialCode)) {
+    $("#form_msg").css("color", "#e42527").text(socialMessages[socialCode]).show();
+    history.replaceState(null, "", location.pathname);
+  }
 
   // links, pages not made yet
   $(".terms_row a").click(function(e) {

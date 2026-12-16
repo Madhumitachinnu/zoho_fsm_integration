@@ -78,8 +78,13 @@ $(document).ready(function() {
       data: { login_id: $.trim($("#login_id").val()), password: password },
       success: function(res) {
         if (res.success) {
-          // signed in, go to the equipment page
-          window.location.href = "../../ERP/Workforce/Equipment/equipment.html";
+          // signed in, new users fill in their business details first
+          window.location.href = res.setup_done ? "../../ERP/Workforce/Equipment/equipment.html" : "../GettingStarted/welcome.html";
+        } else if (res.verify) {
+          // the password is right but the email is not verified yet
+          sessionStorage.setItem("signup_email", res.email);
+          sessionStorage.setItem("otp_notice", "Please verify your email. Click Resend OTP to get a new code");
+          window.location.href = "../SignUp/Verify/verify.html";
         } else {
           $("#password").addClass("error_box");
           showMessage(res.message);
@@ -103,8 +108,42 @@ $(document).ready(function() {
     $("#login_id").focus();
   });
 
+  // forgot password, carry the email over if one was typed
+  $(".forgot_link").click(function(e) {
+    e.preventDefault();
+    var loginId = $.trim($("#login_id").val());
+    if (loginId.indexOf("@") > -1) sessionStorage.setItem("forgot_email", loginId);
+    window.location.href = "ForgotPassword/forgot_password.html";
+  });
+
+  // sign in with google or linkedin
+  $(".f_google").click(function() {
+    window.location.href = "../../DB/authentication/oauth.php?provider=google&from=signin";
+  });
+  $(".f_linkedin").click(function() {
+    window.location.href = "../../DB/authentication/oauth.php?provider=linkedin&from=signin";
+  });
+
+  // message from php when google or linkedin sign in did not work
+  var socialMessage = socialError(new URLSearchParams(location.search).get("error"));
+  if (socialMessage) {
+    showMessage(socialMessage);
+    history.replaceState(null, "", location.pathname);
+  }
+
+  function socialError(code) {
+    var messages = {
+      google_setup: "Google sign-in is not set up yet",
+      linkedin_setup: "LinkedIn sign-in is not set up yet",
+      cancelled: "Sign-in was cancelled",
+      no_email: "That account did not share a verified email address",
+      failed: "Could not sign you in, please try again"
+    };
+    return messages.hasOwnProperty(code) ? messages[code] : "";
+  }
+
   // links, pages not made yet
-  $(".forgot_link, .smart_btn, .fed_btn, .learn_btn, .footer_text a").click(function(e) {
+  $(".smart_btn, .fed_btn:not(.f_google, .f_linkedin), .learn_btn, .footer_text a").click(function(e) {
     e.preventDefault();
   });
 

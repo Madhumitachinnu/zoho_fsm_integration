@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoho FSM</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="getting_started.css">
+</head>
+<body>
+<button class="avatar" id="avatar"></button>
+<main class="page_wrap">
+  <div class="art_side"><img src="../../Assets/GettingStarted/startup_img1.png" alt=""></div>
+  <div class="content_side business">
+    <form class="business_form" id="business_form" novalidate>
+      <div class="logo_row"><img src="../../Assets/GettingStarted/fsm-logo.svg" alt="Zoho FSM"></div>
+      <div class="group">
+        <label class="label" for="business_name">Tell us the name of your Business</label>
+        <input class="input" id="business_name" maxlength="150">
+        <div class="error" id="business_name_error"></div>
+        <p class="hint">Enter the name of your business, organization, non-profit etc.</p>
+      </div>
+      <div class="group industry_group">
+        <span class="label dark">Choose Industry</span>
+        <div class="radio_row">
+          <label><input type="radio" name="industry" value="Residential"> Residential</label>
+          <label><input type="radio" name="industry" value="Commercial"> Commercial</label>
+        </div>
+        <div class="error" id="industry_error"></div>
+        <select class="input industry_type" id="industry_type" aria-label="Industry type" hidden></select>
+        <div class="error" id="industry_type_error"></div>
+      </div>
+      <div class="two_cols">
+        <div class="group">
+          <label class="label" for="country">Which country are you based in</label>
+          <select class="input" id="country"></select>
+          <div class="error" id="country_error"></div>
+        </div>
+        <div class="group">
+          <label class="label" for="state">Specify the state</label>
+          <select class="input" id="state"></select>
+          <div class="error" id="state_error"></div>
+        </div>
+      </div>
+      <div class="group">
+        <label class="label" for="currency">Specify the Currency you operate in</label>
+        <select class="input" id="currency" disabled></select>
+        <p class="hint">All the Taxes you define for billing your customers would depend on which Country and State you belong to.</p>
+      </div>
+      <div class="error" id="form_error"></div>
+      <div class="submit_row"><button class="green_btn" type="submit">Next <svg class="btn_arrow" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 8h11M9 3.5 13.5 8 9 12.5"/></svg></button></div>
+    </form>
+  </div>
+</main>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="getting_started.js"></script>
+</body>
+</html>

@@ -3,10 +3,10 @@ $(document).ready(function() {
   var seconds = 60;
   var timer = null;
 
-  // show the number that was typed on the signup page
-  var phone = sessionStorage.getItem("signup_phone");
-  if (phone) {
-    $("#phone_text").text(phone);
+  // show the email that was typed on the signup page
+  var email = sessionStorage.getItem("signup_email");
+  if (email) {
+    $("#email_text").text(email);
   }
 
   // otp should take only digits
@@ -71,8 +71,29 @@ $(document).ready(function() {
       $("#otp_field").addClass("has_error");
       $("#otp_error").text("OTP should be 6 digits");
     } else {
-      // landing page is not made yet
-      alert("Landing page coming soon");
+      $(".submit_btn").prop("disabled", true);
+      $.ajax({
+        url: "../../authentication/verify_otp.php",
+        type: "POST",
+        dataType: "json",
+        data: { otp: otp },
+        success: function(res) {
+          if (res.success) {
+            sessionStorage.removeItem("signup_email");
+            sessionStorage.removeItem("otp_notice");
+            window.location.href = "../../GettingStarted/welcome.html";
+          } else {
+            $("#otp_field").addClass("has_error");
+            $("#otp_error").text(res.message);
+          }
+        },
+        error: function() {
+          $("#form_msg").css("color", "#e42527").text("Server not reachable, please try again").show();
+        },
+        complete: function() {
+          $(".submit_btn").prop("disabled", false);
+        }
+      });
     }
   });
 

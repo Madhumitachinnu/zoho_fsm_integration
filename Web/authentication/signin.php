@@ -27,9 +27,9 @@ if (($_SESSION["signin_locked_until"] ?? 0) > time()) {
 try {
   // the login id can be an email or a 10 digit mobile number
   if (filter_var($login_id, FILTER_VALIDATE_EMAIL)) {
-    $find = $conn->prepare("SELECT signup_id, full_name, password_hash FROM signup WHERE email = ?");
+    $find = $conn->prepare("SELECT signup_id, full_name, email, password_hash FROM signup WHERE email = ?");
   } elseif (preg_match("/^[0-9]{10}$/", $login_id)) {
-    $find = $conn->prepare("SELECT signup_id, full_name, password_hash FROM signup WHERE phone_number = ?");
+    $find = $conn->prepare("SELECT signup_id, full_name, email, password_hash FROM signup WHERE phone_number = ?");
   } else {
     echo json_encode(["success" => false, "message" => "Enter a valid email address or mobile number"]);
     exit;
@@ -62,13 +62,37 @@ try {
     exit;
   }
 
+  // the email must be verified with the otp first
+  $check = $conn->prepare("SELECT 1 FROM otp_verification WHERE signup_id = ? AND verified_at IS NOT NULL LIMIT 1");
+  $check->bind_param("i", $user["signup_id"]);
+  $check->execute();
+  $check->store_result();
+  $verified = $check->num_rows > 0;
+  $check->close();
+
+  if (!$verified) {
+    session_regenerate_id(true);
+    $_SESSION["signup_id"] = (int) $user["signup_id"];
+    $_SESSION["signup_email"] = $user["email"];
+    echo json_encode(["success" => false, "verify" => true, "email" => $user["email"], "message" => "Please verify your email first"]);
+    exit;
+  }
+
   // signed in
   session_regenerate_id(true);
   $_SESSION["signin_failed"] = 0;
   $_SESSION["user_id"] = (int) $user["signup_id"];
   $_SESSION["user_name"] = $user["full_name"];
 
-  echo json_encode(["success" => true, "message" => "Signed in"]);
+  // a user who has not filled in the business details goes to getting started
+  $business = $conn->prepare("SELECT 1 FROM business WHERE signup_id = ? AND timezone IS NOT NULL LIMIT 1");
+  $business->bind_param("i", $user["signup_id"]);
+  $business->execute();
+  $business->store_result();
+  $setup_done = $business->num_rows > 0;
+  $business->close();
+
+  echo json_encode(["success" => true, "setup_done" => $setup_done, "message" => "Signed in"]);
 } catch (mysqli_sql_exception $e) {
   echo json_encode(["success" => false, "message" => "Something went wrong, please try again"]);
 }
