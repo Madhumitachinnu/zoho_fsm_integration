@@ -69,8 +69,29 @@ $(document).ready(function() {
       return;
     }
 
-    // backend not connected yet
-    showMessage("Form is valid");
+    // check the email or mobile number and password in php
+    $("#signin_btn").prop("disabled", true);
+    $.ajax({
+      url: "../authentication/signin.php",
+      type: "POST",
+      dataType: "json",
+      data: { login_id: $.trim($("#login_id").val()), password: password },
+      success: function(res) {
+        if (res.success) {
+          // signed in, go to the equipment page
+          window.location.href = "../../ERP/Workforce/Equipment/equipment.html";
+        } else {
+          $("#password").addClass("error_box");
+          showMessage(res.message);
+        }
+      },
+      error: function() {
+        showMessage("Server not reachable, please try again");
+      },
+      complete: function() {
+        $("#signin_btn").prop("disabled", false);
+      }
+    });
   });
 
   // change goes back to the first step

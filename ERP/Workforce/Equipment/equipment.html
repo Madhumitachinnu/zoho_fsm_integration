@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Equipment - Zoho FSM</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="equipment.css">
+</head>
+<body style="visibility:hidden">
+
+<!-- left menu -->
+<aside class="side_menu" id="side_menu">
+  <div class="brand">
+    <span class="brand_logo"><i class="bi bi-truck"></i></span>
+    <span class="brand_name">Zoho FSM</span>
+  </div>
+
+  <nav class="menu_list">
+    <a class="menu_item" href="#"><i class="bi bi-house-door-fill c_blue"></i><span>Home</span></a>
+    <a class="menu_item" href="#"><i class="bi bi-person-circle c_violet"></i><span>Customers</span></a>
+    <a class="menu_item" href="#"><i class="bi bi-clipboard-check c_orange"></i><span>Work Order Management</span></a>
+    <a class="menu_item" href="#"><i class="bi bi-clipboard-data c_violet"></i><span>Work Plan</span></a>
+    <a class="menu_item" href="#"><i class="bi bi-receipt c_lime"></i><span>Billing</span></a>
+    <a class="menu_item" href="#"><i class="bi bi-currency-dollar c_blue"></i><span>Catalog &amp; Pricing</span></a>
+
+    <a class="menu_item open" href="#"><i class="bi bi-briefcase c_teal"></i><span>Workforce</span></a>
+    <div class="sub_menu">
+      <a class="sub_item" href="#">Users</a>
+      <a class="sub_item" href="#">Crew</a>
+      <a class="sub_item active" href="equipment.html">Equipment</a>
+      <a class="sub_item" href="#">Attendance</a>
+      <a class="sub_item" href="#">Time Off</a>
+      <a class="sub_item" href="#">Trips</a>
+    </div>
+
+    <a class="menu_item" href="#"><i class="bi bi-people c_blue"></i><span>Team Hub</span></a>
+    <a class="menu_item" href="#"><i class="bi bi-bar-chart c_violet"></i><span>Reports</span></a>
+  </nav>
+
+  <button class="collapse_btn" id="collapse_btn" title="Collapse menu"><i class="bi bi-text-indent-right"></i></button>
+</aside>
+
+<!-- top bar + page -->
+<div class="main_area">
+  <header class="top_bar">
+    <div class="crumb" id="crumb"></div>
+    <div class="top_right">
+      <span class="trial_text">Premium Trial <span class="dot_sep">&bull;</span> <a href="#" class="upgrade_link">Upgrade</a></span>
+      <button class="icon_btn green_btn" title="Create"><i class="bi bi-plus-lg"></i></button>
+      <button class="icon_btn" title="Notifications"><i class="bi bi-bell"></i></button>
+      <button class="icon_btn" title="Settings"><i class="bi bi-gear"></i></button>
+      <span class="avatar" id="avatar" title="Sign out"></span>
+    </div>
+  </header>
+
+  <main class="page" id="page"></main>
+</div>
+
+<!-- create / edit drawer -->
+<div class="drawer_mask" id="drawer_mask"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer_head">
+    <h2 id="drawer_title">Create Equipment</h2>
+    <button class="close_btn" id="drawer_close" title="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <form id="equipment_form" novalidate>
+    <div class="drawer_body">
+      <h3 class="section_title">Equipment Information</h3>
+
+      <div class="form_row">
+        <label for="f_name" class="req">Equipment Name</label>
+        <div class="control">
+          <input type="text" id="f_name" maxlength="100" autocomplete="off">
+          <div class="err" id="f_name_err"></div>
+        </div>
+      </div>
+
+      <div class="form_row">
+        <label for="f_desc">Description</label>
+        <div class="control"><textarea id="f_desc" rows="2" maxlength="1000"></textarea></div>
+      </div>
+
+      <div class="form_row">
+        <label for="f_status">Status</label>
+        <div class="control"><select id="f_status"></select></div>
+      </div>
+
+      <div class="form_row">
+        <label for="f_type">Type</label>
+        <div class="control"><select id="f_type"></select></div>
+      </div>
+
+      <div class="form_row">
+        <label for="f_serial">Serial Number</label>
+        <div class="control"><input type="text" id="f_serial" maxlength="100" autocomplete="off"></div>
+      </div>
+
+      <div class="form_row">
+        <label for="f_model">Model Number</label>
+        <div class="control"><input type="text" id="f_model" maxlength="100" autocomplete="off"></div>
+      </div>
+
+      <h3 class="section_title other">Other Information</h3>
+
+      <div class="form_row">
+        <label for="f_wstatus">Warranty Status</label>
+        <div class="control"><select id="f_wstatus"></select></div>
+      </div>
+
+      <div class="form_row">
+        <label for="f_wexpiry">Warranty Expiry Date</label>
+        <div class="control"><input type="text" id="f_wexpiry" class="date_input" placeholder="MMM DD, YYYY" readonly></div>
+      </div>
+
+      <div class="form_row">
+        <label for="f_purchase">Purchase Date</label>
+        <div class="control"><input type="text" id="f_purchase" class="date_input" placeholder="MMM DD, YYYY" readonly></div>
+      </div>
+    </div>
+
+    <div class="drawer_foot">
+      <button type="button" class="btn_plain" id="drawer_cancel">Cancel</button>
+      <button type="submit" class="btn_green" id="drawer_save">Save</button>
+    </div>
+  </form>
+</aside>
+
+<!-- small modal (territory, delete confirm) -->
+<div class="modal_mask" id="modal_mask">
+  <div class="modal_box" id="modal_box"></div>
+</div>
+
+<!-- date picker popup -->
+<div class="cal_pop" id="cal_pop"></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="equipment.js"></script>
+</body>
+</html>

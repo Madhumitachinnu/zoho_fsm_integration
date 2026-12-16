@@ -32,6 +32,7 @@ function send_with_twilio($to, $message) {
   $from = $sms_config["twilio_from_number"];
 
   if ($sid === "" || $token === "" || $from === "") {
+    error_log("SMS not sent: twilio settings are empty in sms_config.local.php");
     return false;
   }
 
@@ -43,9 +44,16 @@ function send_with_twilio($to, $message) {
     CURLOPT_RETURNTRANSFER => true,
     CURLOPT_TIMEOUT => 15
   ]);
-  curl_exec($ch);
+  $response = curl_exec($ch);
   $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+  $curl_error = curl_error($ch);
   curl_close($ch);
+
+  if ($status !== 201) {
+    // twilio explains the problem in the response, for example a number that is not verified
+    $info = json_decode((string) $response, true);
+    error_log("SMS not sent: twilio status $status " . ($info["code"] ?? "") . " " . ($info["message"] ?? $curl_error));
+  }
 
   return $status === 201;
 }
