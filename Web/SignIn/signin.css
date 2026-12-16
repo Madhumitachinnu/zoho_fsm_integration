@@ -4,7 +4,7 @@ body {
   color: #000;
   background: #fff;
   min-height: 100vh;
-  padding-top: 101px;
+  padding-top: 51px;
 }
 
 a {
@@ -59,7 +59,6 @@ a {
   margin: 0 auto;
   background: #fff;
   border-radius: 6px;
-  box-shadow: 0 2px 30px rgba(204, 204, 204, 0.4);
 }
 
 /* left side */
@@ -194,6 +193,23 @@ a {
 
 .error_box {
   border-color: #ff676f;
+}
+
+/* message under a field, like Zoho Accounts */
+.field_error {
+  display: none;
+  margin-top: 10px;
+  color: #e92b2b;
+  font-size: 14px;
+  line-height: 18px;
+}
+
+.field_error.show {
+  display: block;
+}
+
+#step_one .field_error + .blue_btn {
+  margin-top: 20px;
 }
 
 /* other accounts */

@@ -12,6 +12,40 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 $login_id = trim($_POST["login_id"] ?? "");
 $password = $_POST["password"] ?? "";
 
+// step 1 of the sign in page: like Zoho, say right away if no account has this email or mobile number
+if (($_POST["action"] ?? "") === "lookup") {
+  if (($_SESSION["signin_locked_until"] ?? 0) > time()) {
+    $wait = $_SESSION["signin_locked_until"] - time();
+    echo json_encode(["success" => false, "message" => "Too many attempts, please try again after $wait seconds"]);
+    exit;
+  }
+  if (filter_var($login_id, FILTER_VALIDATE_EMAIL)) {
+    $look = $conn->prepare("SELECT 1 FROM signup WHERE email = ? LIMIT 1");
+  } elseif (preg_match("/^[0-9]{10}$/", $login_id)) {
+    $look = $conn->prepare("SELECT 1 FROM signup WHERE phone_number = ? LIMIT 1");
+  } else {
+    echo json_encode(["success" => false, "message" => "Please enter a valid email address or mobile number"]);
+    exit;
+  }
+  $look->bind_param("s", $login_id);
+  $look->execute();
+  $look->store_result();
+  $found = $look->num_rows > 0;
+  $look->close();
+  if (!$found) {
+    // unknown ids count toward the same lock as wrong passwords
+    $_SESSION["signin_failed"] = ($_SESSION["signin_failed"] ?? 0) + 1;
+    if ($_SESSION["signin_failed"] >= 5) {
+      $_SESSION["signin_failed"] = 0;
+      $_SESSION["signin_locked_until"] = time() + 60;
+    }
+    echo json_encode(["success" => false, "message" => "This account cannot be found. Please use a different account or sign up for a new account."]);
+    exit;
+  }
+  echo json_encode(["success" => true]);
+  exit;
+}
+
 if ($login_id === "" || $password === "") {
   echo json_encode(["success" => false, "message" => "Enter your email address or mobile number and password"]);
   exit;
@@ -57,8 +91,7 @@ try {
       $_SESSION["signin_locked_until"] = time() + 60;
     }
 
-    // same message for a wrong email and a wrong password
-    echo json_encode(["success" => false, "message" => "Incorrect email address, mobile number or password"]);
+    echo json_encode(["success" => false, "message" => "Incorrect password. Please try again."]);
     exit;
   }
 

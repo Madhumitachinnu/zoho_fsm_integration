@@ -57,7 +57,7 @@ a {
   flex: 1;
   display: flex;
   justify-content: center;
-  padding: 73px 20px 40px;
+  padding: 58px 20px 40px;
 }
 
 .form_box {
@@ -151,12 +151,30 @@ h1 {
   margin-top: 4px;
 }
 
+/* warning sign before each message, like Zoho */
+.error_msg::before {
+  content: "\f33a";
+  font-family: "bootstrap-icons";
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.terms_link {
+  color: inherit;
+  text-decoration: underline;
+}
+
 .has_error .form-control {
   border-color: #e42527;
 }
 
 .has_error .error_msg {
   display: block;
+}
+
+/* the field the cursor jumps to turns blue, like Zoho */
+.has_error .form-control:focus {
+  border-color: #0047ff;
 }
 
 /* terms */

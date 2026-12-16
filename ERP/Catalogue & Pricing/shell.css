@@ -282,3 +282,16 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); width:
 .u_grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 6px; text-align: center; font-size: 12px; margin-top: 12px; }
 .u_grid i { display: block; font-size: 20px; color: var(--muted); margin-bottom: 6px; }
 .u_foot { margin-top: auto; padding: 16px; text-align: center; font-size: 12px; color: var(--muted); }
+
+/* narrow windows: keep one-line labels, let the table scroll sideways instead */
+.crumb, .crumb span, .top_plan, .total, .per_btn, .list_top .view_btn { white-space: nowrap; }
+.crumb { min-width: 0; overflow: hidden; }
+.crumb span:last-child, .crumb a:last-child { overflow: hidden; text-overflow: ellipsis; }
+.grid_foot { min-width: 0; }
+@media (max-width: 1100px) {
+  .filter:not(.closed) { width: 220px; }
+}
+@media (max-width: 900px) {
+  .top_plan, .top_plan + .top_div { display: none; }
+  .grid_foot .total { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}

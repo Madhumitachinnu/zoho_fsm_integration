@@ -64,7 +64,9 @@ $(document).ready(function() {
       var r = this.getBoundingClientRect();
       $search.val("");
       draw();
-      $box.addClass("open").css({ width: Math.max(r.width, 353), left: r.left });
+      // keep the list inside the window on narrow screens
+      var width = Math.min(Math.max(r.width, 353), window.innerWidth - 16);
+      $box.addClass("open").css({ width: width, left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)) });
       var h = $box.outerHeight();
       var below = r.bottom + 6;
       $box.css("top", below + h > window.innerHeight && r.top - h - 6 > 0 ? r.top - h - 6 : below);
@@ -119,6 +121,12 @@ $(document).ready(function() {
       $.each(industries[this.value], function(i, t) { $("#industry_type").append(option(t, t)); });
       $("#industry_type").prop("hidden", false).trigger("refresh");
     });
+
+    // an error goes away once its field is filled in
+    $("#business_name").on("input", function() { if ($.trim(this.value)) $("#business_name_error").text(""); });
+    $("input[name=industry]").on("change", function() { $("#industry_error").text(""); });
+    $("#industry_type").on("change", function() { if (this.value) $("#industry_type_error").text(""); });
+    $("#state").on("change", function() { if (this.value) $("#state_error").text(""); });
   }
 
   if ($("#preferences_form").length) {

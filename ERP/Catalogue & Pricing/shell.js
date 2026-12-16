@@ -241,16 +241,22 @@ window.FSM = (function ($) {
     $("body").prepend(html);
     crumb(active);
 
-    if (localStorage.getItem("fsm_side_small") === "1") $("body").addClass("side_small");
+    // the sidebar shrinks to icons on narrow windows; the user's own choice is kept for wide ones
+    var narrow = window.matchMedia("(max-width: 900px)");
+    function sideSize() {
+      $("body").toggleClass("side_small", narrow.matches || localStorage.getItem("fsm_side_small") === "1");
+    }
+    sideSize();
+    if (narrow.addEventListener) narrow.addEventListener("change", sideSize);
     $(".side_toggle").on("click", function () {
       $("body").toggleClass("side_small");
-      localStorage.setItem("fsm_side_small", $("body").hasClass("side_small") ? "1" : "0");
+      if (!narrow.matches) localStorage.setItem("fsm_side_small", $("body").hasClass("side_small") ? "1" : "0");
     });
     $(".side_menu").on("click", ".side_group", function () {
       var $g = $(this);
       if ($("body").hasClass("side_small")) {
         $("body").removeClass("side_small");
-        localStorage.setItem("fsm_side_small", "0");
+        if (!narrow.matches) localStorage.setItem("fsm_side_small", "0");
         $(".side_group").removeClass("open");
         $g.addClass("open");
         return;

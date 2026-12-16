@@ -25,9 +25,16 @@ $(document).ready(function() {
     }
   });
 
-  // remove red border when user types again
+  // a red message under the field, like Zoho Accounts
+  function fieldError($box, text) {
+    $box.addClass("error_box").focus();
+    $box.closest("#step_one, #step_two").find(".field_error").text(text).addClass("show");
+  }
+
+  // remove the error when user types again
   $(".textbox").on("input", function() {
     $(this).removeClass("error_box");
+    $(this).closest("#step_one, #step_two").find(".field_error").removeClass("show").text("");
   });
 
   // next button and sign in button both submit the form
@@ -41,22 +48,32 @@ $(document).ready(function() {
       var mobilePattern = /^[0-9]{10}$/;
 
       if (loginId === "") {
-        $("#login_id").addClass("error_box");
-        showMessage("Enter your email address or mobile number");
+        fieldError($("#login_id"), "Please enter your email address or mobile number");
         return;
       }
 
       if (!emailPattern.test(loginId) && !mobilePattern.test(loginId)) {
-        $("#login_id").addClass("error_box");
-        showMessage("Enter a valid email address or mobile number");
+        fieldError($("#login_id"), "Please enter a valid email address or mobile number");
         return;
       }
 
-      // go to the password step
-      $("#user_text").text(loginId);
-      $("#step_one").hide();
-      $("#step_two").show();
-      $("#password").focus();
+      // check that the account exists, then go to the password step
+      $("#next_btn").prop("disabled", true);
+      $.ajax({
+        url: "../authentication/signin.php",
+        type: "POST",
+        dataType: "json",
+        data: { action: "lookup", login_id: loginId },
+        success: function(res) {
+          if (!res.success) { fieldError($("#login_id"), res.message); return; }
+          $("#user_text").text(loginId);
+          $("#step_one").hide();
+          $("#step_two").show();
+          $("#password").focus();
+        },
+        error: function() { showMessage("Server not reachable, please try again"); },
+        complete: function() { $("#next_btn").prop("disabled", false); }
+      });
       return;
     }
 
@@ -64,8 +81,7 @@ $(document).ready(function() {
     var password = $("#password").val();
 
     if (password === "") {
-      $("#password").addClass("error_box");
-      showMessage("Enter your password");
+      fieldError($("#password"), "Please enter your password");
       return;
     }
 
@@ -86,8 +102,7 @@ $(document).ready(function() {
           sessionStorage.setItem("otp_notice", "Please verify your email. Click Resend OTP to get a new code");
           window.location.href = "../SignUp/verify/verify.html";
         } else {
-          $("#password").addClass("error_box");
-          showMessage(res.message);
+          fieldError($("#password"), res.message);
         }
       },
       error: function() {
@@ -102,7 +117,8 @@ $(document).ready(function() {
   // change goes back to the first step
   $("#change_link").click(function(e) {
     e.preventDefault();
-    $("#password").val("");
+    $("#password").val("").removeClass("error_box");
+    $(".field_error").removeClass("show").text("");
     $("#step_two").hide();
     $("#step_one").show();
     $("#login_id").focus();

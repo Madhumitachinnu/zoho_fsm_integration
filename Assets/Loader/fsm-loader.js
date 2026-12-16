@@ -42,13 +42,43 @@
   box.className = "fsm_loader fsm_loader_" + mode;
   box.setAttribute("role", "status");
   box.setAttribute("aria-label", "Loading");
+  // pages built on the shared app shell keep a copy of their sidebar and top bar when left,
+  // so the next page's loader can show the same chrome while the content loads, like Zoho
+  var shell = !!document.querySelector('link[href*="shell.css"]');
+  var setup = !!(document.body && document.body.getAttribute("data-layout") === "settings");
+  var key = setup ? "fsm_ld_setup" : shell ? "fsm_ld_app" : "";
+  var sel = setup ? [".set_side", ".set_top"] : [".sidebar", ".topbar"];
+  if (key) {
+    window.addEventListener("pagehide", function () {
+      var side = document.querySelector(sel[0]), top = document.querySelector(sel[1]);
+      if (!side || !top || box.isConnected) return;
+      try {
+        sessionStorage.setItem(key, (side.outerHTML + top.outerHTML)
+          .replace(/\sid="[^"]*"/g, "").replace(/\sstyle="display: none;"/g, ""));
+      } catch (e) { /* storage full or blocked: plain placeholders are used */ }
+    });
+  }
+
   if (mode === "content") {
-    var small = localStorage.getItem("fsm_side_small") === "1" && !!document.querySelector('link[href*="shell.css"]');
-    var setup = !!(document.body && document.body.getAttribute("data-layout") === "settings");
+    var narrow = window.matchMedia && window.matchMedia("(max-width: 900px)").matches;
+    var small = shell && !setup && (localStorage.getItem("fsm_side_small") === "1" || narrow);
     if (setup) box.classList.add("fsm_ld_light");
     var bare = setup && document.body.classList.contains("set_index");
     box.style.setProperty("--fsm_ld_side", bare ? "0px" : setup ? "260px" : small ? "64px" : "240px");
-    box.innerHTML = '<div class="fsm_ld_side"></div><div class="fsm_ld_top"></div><div class="fsm_ld_area">' + svg + "</div>";
+    var snap = key && !bare ? sessionStorage.getItem(key) : "";
+    if (snap) {
+      if (small) document.body.classList.add("side_small");
+      box.innerHTML = '<div class="fsm_ld_chrome">' + snap + '</div><div class="fsm_ld_area">' + svg + "</div>";
+      // mark this page in the copied menu and clear the old page's title
+      [].forEach.call(box.querySelectorAll("a[href]"), function (a) {
+        var here = a.pathname === location.pathname;
+        a.classList.toggle("active", here && (a.classList.contains("side_item") || a.classList.contains("ss_item")));
+      });
+      var crumb = box.querySelector(".crumb");
+      if (crumb) crumb.innerHTML = "";
+    } else {
+      box.innerHTML = '<div class="fsm_ld_side"></div><div class="fsm_ld_top"></div><div class="fsm_ld_area">' + svg + "</div>";
+    }
   } else {
     box.innerHTML = svg;
   }

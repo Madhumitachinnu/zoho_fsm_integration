@@ -62,3 +62,6 @@
   .fsm_ld_head { display: none; }
   .fsm_ld_body, .fsm_ld_bar { stroke-dashoffset: 0 !important; }
 }
+
+/* copy of the previous page's sidebar and top bar, it cannot be clicked */
+.fsm_ld_chrome { pointer-events: none; }

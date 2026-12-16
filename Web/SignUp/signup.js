@@ -48,25 +48,28 @@ $(document).ready(function() {
 
     // full name
     if (name === "") {
-      showError("name", "Please enter your full name");
+      showError("name", "Please enter your first name");
       valid = false;
     }
 
     // email
     if (email === "") {
-      showError("email", "Please enter your email");
+      showError("email", "Please enter a valid email address");
       valid = false;
     } else if (!emailPattern.test(email)) {
-      showError("email", "Please enter a valid email");
+      showError("email", "Please enter a valid email address");
       valid = false;
     }
 
     // password, 8 to 20 characters with a capital letter, a number and a special character
     if (password === "") {
-      showError("password", "Please create a password");
+      showError("password", "Password cannot be less than 8 characters");
       valid = false;
-    } else if (password.length < 8 || password.length > 20) {
-      showError("password", "Password should be 8 to 20 characters");
+    } else if (password.length < 8) {
+      showError("password", "Password cannot be less than 8 characters");
+      valid = false;
+    } else if (password.length > 20) {
+      showError("password", "Password cannot be more than 20 characters");
       valid = false;
     } else if (!/[A-Z]/.test(password)) {
       showError("password", "Password needs at least one capital letter");
@@ -81,20 +84,24 @@ $(document).ready(function() {
 
     // phone
     if (phone === "") {
-      showError("phone", "Please enter your phone number");
+      showError("phone", "Please enter a valid mobile number");
       valid = false;
     } else if (phone.length !== 10) {
-      showError("phone", "Phone number should be 10 digits");
+      showError("phone", "Please enter a valid mobile number");
       valid = false;
     }
 
     // terms
     if (!$("#terms").is(":checked")) {
-      showError("terms", "Please accept the terms to continue");
+      showError("terms", "Please read and accept the Terms of Service and Privacy Policy");
       valid = false;
     }
 
-    if (!valid) return;
+    // like Zoho, the cursor goes to the first field with a problem
+    if (!valid) {
+      $("#signup_form .has_error").first().find("input").first().focus();
+      return;
+    }
 
     // send the values to php
     $(".submit_btn").prop("disabled", true);
@@ -107,6 +114,7 @@ $(document).ready(function() {
         // a message under the field that has the problem
         if (res.field) {
           showError(res.field, res.message);
+          $("#" + res.field).focus();
           return;
         }
 

@@ -245,9 +245,24 @@ select.input {
 .two_cols {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 32px;
+  grid-template-rows: auto auto auto;
+  column-gap: 32px;
   max-width: 500px;
 }
+
+/* label, dropdown and error of both columns share rows, so a label that wraps
+   on a narrow window does not push one dropdown below the other */
+.two_cols > .group {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  align-items: end;
+  row-gap: 0;
+}
+
+.two_cols > .group > .label { margin-bottom: 8px; }
+.two_cols > .group > .error { align-self: start; margin-top: 8px; }
+.two_cols > .group > .error:empty { display: block; margin-top: 0; }
 
 .error { color: rgb(242, 123, 119); font-size: 12px; }
 .error:empty { display: none; }

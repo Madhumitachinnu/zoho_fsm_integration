@@ -19,12 +19,12 @@ $terms = $_POST["terms"] ?? "";
 
 // check again here
 if ($name === "") {
-  echo json_encode(["success" => false, "field" => "name", "message" => "Please enter your full name"]);
+  echo json_encode(["success" => false, "field" => "name", "message" => "Please enter your first name"]);
   exit;
 }
 
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-  echo json_encode(["success" => false, "field" => "email", "message" => "Please enter a valid email"]);
+  echo json_encode(["success" => false, "field" => "email", "message" => "Please enter a valid email address"]);
   exit;
 }
 
@@ -35,12 +35,12 @@ if (strlen($password) < 8 || strlen($password) > 20 || !preg_match("/[A-Z]/", $p
 }
 
 if (!preg_match("/^[0-9]{10}$/", $phone)) {
-  echo json_encode(["success" => false, "field" => "phone", "message" => "Phone number should be 10 digits"]);
+  echo json_encode(["success" => false, "field" => "phone", "message" => "Please enter a valid mobile number"]);
   exit;
 }
 
 if ($terms !== "1") {
-  echo json_encode(["success" => false, "field" => "terms", "message" => "Please accept the terms to continue"]);
+  echo json_encode(["success" => false, "field" => "terms", "message" => "Please read and accept the Terms of Service and Privacy Policy"]);
   exit;
 }
 
