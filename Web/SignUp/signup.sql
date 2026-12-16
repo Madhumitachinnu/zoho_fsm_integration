@@ -1,7 +1,7 @@
 CREATE DATABASE IF NOT EXISTS zoho_fsm;
 USE zoho_fsm;
 
-CREATE TABLE signup (
+CREATE TABLE IF NOT EXISTS signup (
   signup_id INT AUTO_INCREMENT,
   full_name VARCHAR(100) NOT NULL,
   email VARCHAR(150) NOT NULL,

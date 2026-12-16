@@ -19,7 +19,27 @@ If you use Git: open a terminal in `C:\xampp\htdocs` and run
 git clone https://github.com/Madhumitachinnu/zoho_fsm.git
 ```
 
-## 3. Create the database
+## 3. Database
+
+### Already ran an older copy of this project? Keep your database
+
+Do **not** delete anything. Your users, businesses and catalogue items stay.
+
+1. Get the new code (in the project folder: `git pull`, or replace the files with the new ZIP).
+2. Open http://localhost/phpmyadmin, click **Import**, and import these files in this order.
+   They only add the tables that are missing, so importing a file again is safe:
+
+   1. `Web\SignUp\signup.sql`
+   2. `Web\authentication\verify.sql`
+   3. `Web\authentication\password_reset.sql`
+   4. `Web\GettingStarted\business.sql`
+   5. `ERP\Catalogue & Pricing\catalogue.sql`
+   6. `ERP\Settings\settings.sql` (new: Organization, Currency, Service Locations)
+   7. `DB\upgrade_existing_database.sql` (fixes tables made by older versions)
+
+3. Skip to step 4.
+
+### First time on this laptop: create the database
 
 1. Open http://localhost/phpmyadmin
 2. Click **Import** at the top, choose a file, click **Import** at the bottom.
