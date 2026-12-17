@@ -395,7 +395,7 @@ window.FSM = (function ($) {
     $("#btn_bell").on("click", notifications);
     $("#btn_user").on("click", profile);
   }
-  // Setup lives in ERP/Setup, its back arrow returns to the page that opened it
+  // Setup lives in ERP/Setups, its back arrow returns to the page that opened it
   function openSetup() {
     sessionStorage.setItem("fsm_setup_back", location.href);
     location.href = "../Settings/Organization/organization.html";
