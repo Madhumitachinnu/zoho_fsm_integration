@@ -158,10 +158,10 @@ $(document).ready(function() {
 
   // sign in with google or linkedin
   $(".f_google").click(function() {
-    window.location.href = "../../DB/authentication/oauth.php?provider=google&from=signin";
+    window.location.href = "../Authentication/oauth.php?provider=google&from=signin";
   });
   $(".f_linkedin").click(function() {
-    window.location.href = "../../DB/authentication/oauth.php?provider=linkedin&from=signin";
+    window.location.href = "../Authentication/oauth.php?provider=linkedin&from=signin";
   });
 
   // message from php when google or linkedin sign in did not work

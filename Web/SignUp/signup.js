@@ -141,10 +141,10 @@ $(document).ready(function() {
 
   // sign up with google or linkedin
   $(".social_btn.google").click(function() {
-    window.location.href = "../../DB/authentication/oauth.php?provider=google&from=signup";
+    window.location.href = "../Authentication/oauth.php?provider=google&from=signup";
   });
   $(".social_btn.linkedin").click(function() {
-    window.location.href = "../../DB/authentication/oauth.php?provider=linkedin&from=signup";
+    window.location.href = "../Authentication/oauth.php?provider=linkedin&from=signup";
   });
 
   // message from php when google or linkedin sign up did not work
