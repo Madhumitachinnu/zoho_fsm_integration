@@ -119,7 +119,7 @@ $(document).ready(function() {
       success: function(res) {
         if (res.success) {
           // signed in, new users fill in their business details first
-          window.location.href = res.setup_done ? "../../ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" : "../GettingStarted/Welcome/welcome.html";
+          window.location.href = res.setup_done ? "../../ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" : "../../ERP/GettingStarted/Welcome/welcome.html";
         } else if (res.verify) {
           // the password is right but the email is not verified yet
           sessionStorage.setItem("signup_email", res.email);

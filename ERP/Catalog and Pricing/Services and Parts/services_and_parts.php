@@ -19,7 +19,7 @@ session_write_close();
 require "../../../DB/db.php";
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
-$FILES_DIR = dirname(__DIR__, 3) . "/Web/Settings/Attachments";
+$FILES_DIR = dirname(__DIR__, 3) . "/ERP/Settings/Attachments";
 // saved files start with this line, so opening one directly by its URL shows nothing
 const FILE_GUARD = '<?php exit; __halt_compiler();';
 function read_saved($path) { return substr(file_get_contents($path), strlen(FILE_GUARD)); }

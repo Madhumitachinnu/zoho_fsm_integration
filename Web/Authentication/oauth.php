@@ -215,4 +215,4 @@ unset($_SESSION["oauth"], $_SESSION["signup_id"], $_SESSION["signup_email"]);
 $_SESSION["user_id"] = $id;
 $_SESSION["user_name"] = $name;
 
-go($app_url . ($setup_done ? "/ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" : "/Web/GettingStarted/Welcome/welcome.html"));
+go($app_url . ($setup_done ? "/ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" : "/ERP/GettingStarted/Welcome/welcome.html"));

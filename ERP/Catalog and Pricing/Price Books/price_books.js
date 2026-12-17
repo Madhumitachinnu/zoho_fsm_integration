@@ -395,10 +395,10 @@ window.FSM = (function ($) {
     $("#btn_bell").on("click", notifications);
     $("#btn_user").on("click", profile);
   }
-  // Setup lives in Web/Settings, its back arrow returns to the page that opened it
+  // Setup lives in ERP/Setup, its back arrow returns to the page that opened it
   function openSetup() {
     sessionStorage.setItem("fsm_setup_back", location.href);
-    location.href = "../../../Web/Settings/Setup/setup.html";
+    location.href = "../../../ERP/Settings/Organization/organization.html";
   }
   function goCreate(type) {
     var url = "../../../ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html";

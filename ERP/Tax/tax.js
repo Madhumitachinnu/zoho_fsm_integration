@@ -1,6 +1,6 @@
 // shared by the getting started pages and Tax: dropdowns, signed in check, sign out
 // read here: document.currentScript is null inside the ready handler
-var WEB_URL = new URL("..", document.currentScript.src).href;
+var WEB_URL = new URL("../../Web/", document.currentScript.src).href;
 
 $(document).ready(function() {
 

@@ -1,6 +1,6 @@
 // shared by the getting started pages and Tax: dropdowns, signed in check, sign out
 // read here: document.currentScript is null inside the ready handler
-var WEB_URL = new URL("../..", document.currentScript.src).href;
+var WEB_URL = new URL("../../../Web/", document.currentScript.src).href;
 
 $(document).ready(function() {
 
@@ -105,42 +105,7 @@ $(document).ready(function() {
 
 });
 
-$(document).ready(function() {
-
-  var languages = ["العربية - المملكة العربية السعودية (Arabic - Saudi Arabia)", "български (Bulgarian)", "中文 - 中国 (Chinese - China)", "中文 - 台灣 (Chinese - Taiwan)", "hrvatski (Croatian)", "čeština - Česko (Czech - Czechia)", "dansk - Danmark (Danish - Denmark)", "Nederlands (Dutch)", "English - United Kingdom", "English - United States", "français (French)", "français - Canada (French - Canada)", "Deutsch (German)", "Ελληνικά - Ελλάδα (Greek - Greece)", "עברית (Hebrew)", "हिन्दी - भारत (Hindi - India)", "magyar (Hungarian)", "Indonesia - Indonesia (Indonesian - Indonesia)", "italiano (Italian)", "한국어 - 대한민국 (Korean - South Korea)", "polski (Polish)", "português (Portuguese)", "português - Brasil (Portuguese - Brazil)", "español (Spanish)", "svenska - Sverige (Swedish - Sweden)", "தமிழ் - இந்தியா (Tamil - India)", "ไทย (Thai)", "Türkçe (Turkish)", "Tiếng Việt - Việt Nam (Vietnamese - Vietnam)"];
-
-  function option(value, text) {
-    return $("<option>").val(value).text(text);
-  }
-
-  var zones = Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : [];
-  if (zones.indexOf("Asia/Kolkata") < 0) zones.unshift("Asia/Kolkata");
-  $.each(zones, function(i, z) {
-    var name = z === "Asia/Kolkata" ? "(+05:30) India Standard Time ( Asia/Kolkata )" : z;
-    $("#timezone").append(option(z, name));
-  });
-  $("#timezone").val("Asia/Kolkata");
-  $.each(languages, function(i, l) { $("#language").append(option(l, l)); });
-  $("#language").val("English - United States");
-
-  // the dropdowns were built by the code above before the options existed
-  $("select.input").trigger("refresh");
-
-  $("#preferences_form").submit(function(e) {
-    e.preventDefault();
-    $(".error").text("");
-
-    $(".green_btn").prop("disabled", true);
-    $.ajax({ url: "timezone.php", type: "POST", dataType: "json", data: { timezone: $("#timezone").val(), language: $("#language").val() } })
-      .done(function(res) {
-        if (res.success) {
-          location.href = "../../Tax/tax.html";
-        } else {
-          $("#form_error").text(res.message);
-        }
-      })
-      .fail(function() { $("#form_error").text("Server not reachable, please try again"); })
-      .always(function() { $(".green_btn").prop("disabled", false); });
-  });
-
+// the code above checks the session and fires signed_in with the user
+$(document).on("signed_in", function(e, res) {
+  $("#user_name").text(res.name);
 });

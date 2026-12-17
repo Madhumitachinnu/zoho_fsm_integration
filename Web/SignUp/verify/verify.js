@@ -81,7 +81,7 @@ $(document).ready(function() {
           if (res.success) {
             sessionStorage.removeItem("signup_email");
             sessionStorage.removeItem("otp_notice");
-            window.location.href = "../../GettingStarted/Welcome/welcome.html";
+            window.location.href = "../../../ERP/GettingStarted/Welcome/welcome.html";
           } else {
             $("#otp_field").addClass("has_error");
             $("#otp_error").text(res.message);
