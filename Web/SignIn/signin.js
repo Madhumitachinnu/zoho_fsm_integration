@@ -52,6 +52,17 @@ $(document).ready(function() {
         return;
       }
 
+      // only digits means a phone number, anything else should be an email
+      if (/^[0-9]+$/.test(loginId) && !mobilePattern.test(loginId)) {
+        fieldError($("#login_id"), "Phone number must be exactly 10 digits");
+        return;
+      }
+
+      if (!/^[0-9]+$/.test(loginId) && loginId.indexOf("@") === -1) {
+        fieldError($("#login_id"), "Email address must contain @");
+        return;
+      }
+
       if (!emailPattern.test(loginId) && !mobilePattern.test(loginId)) {
         fieldError($("#login_id"), "Please enter a valid email address or mobile number");
         return;
@@ -82,6 +93,19 @@ $(document).ready(function() {
 
     if (password === "") {
       fieldError($("#password"), "Please enter your password");
+      return;
+    }
+
+    // same rules as sign up
+    var passwordError = "";
+    if (password.length < 8) passwordError = "Password cannot be less than 8 characters";
+    else if (password.length > 20) passwordError = "Password cannot be more than 20 characters";
+    else if (!/[A-Z]/.test(password)) passwordError = "Password needs at least one capital letter";
+    else if (!/[0-9]/.test(password)) passwordError = "Password needs at least one number";
+    else if (!/[^A-Za-z0-9]/.test(password)) passwordError = "Password needs at least one special character";
+
+    if (passwordError) {
+      fieldError($("#password"), passwordError);
       return;
     }
 

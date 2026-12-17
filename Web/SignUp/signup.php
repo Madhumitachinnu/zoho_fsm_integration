@@ -23,6 +23,11 @@ if ($name === "") {
   exit;
 }
 
+if ($email !== "" && strpos($email, "@") === false) {
+  echo json_encode(["success" => false, "field" => "email", "message" => "Email address must contain @"]);
+  exit;
+}
+
 if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
   echo json_encode(["success" => false, "field" => "email", "message" => "Please enter a valid email address"]);
   exit;
@@ -35,7 +40,7 @@ if (strlen($password) < 8 || strlen($password) > 20 || !preg_match("/[A-Z]/", $p
 }
 
 if (!preg_match("/^[0-9]{10}$/", $phone)) {
-  echo json_encode(["success" => false, "field" => "phone", "message" => "Please enter a valid mobile number"]);
+  echo json_encode(["success" => false, "field" => "phone", "message" => $phone === "" ? "Please enter a valid mobile number" : "Phone number must be exactly 10 digits"]);
   exit;
 }
 

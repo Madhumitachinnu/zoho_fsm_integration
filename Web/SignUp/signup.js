@@ -56,6 +56,9 @@ $(document).ready(function() {
     if (email === "") {
       showError("email", "Please enter a valid email address");
       valid = false;
+    } else if (email.indexOf("@") === -1) {
+      showError("email", "Email address must contain @");
+      valid = false;
     } else if (!emailPattern.test(email)) {
       showError("email", "Please enter a valid email address");
       valid = false;
@@ -87,7 +90,7 @@ $(document).ready(function() {
       showError("phone", "Please enter a valid mobile number");
       valid = false;
     } else if (phone.length !== 10) {
-      showError("phone", "Please enter a valid mobile number");
+      showError("phone", "Phone number must be exactly 10 digits");
       valid = false;
     }
 
