@@ -474,13 +474,13 @@
         </g>
       </g>
     </g>
-    <text id="Create_Custom_View_Icons" data-name="Create Custom View Icons" transform="translate(9 236)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Create Custom View Icons</tspan></text>
-    <text id="Create_Service_Report" data-name="Create Service Report" transform="translate(9 407)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Create Service Report</tspan></text>
-    <text id="Whatsapp" transform="translate(14 602)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Whatsapp</tspan></text>
-    <text id="Whatsapp_Template" data-name="Whatsapp Template" transform="translate(16 862)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Whatsapp Template</tspan></text>
-    <text id="FSM_-_Contextual_Info_in_CRM" data-name="FSM - Contextual Info in CRM" transform="translate(16 953)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">FSM - Contextual Info in CRM</tspan></text>
-    <text id="Webforms" transform="translate(16 1142)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Webforms</tspan></text>
-    <text id="Webhook_Icons" data-name="Webhook Icons" transform="translate(289 23)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Webhook Icons</tspan></text>
+    <text id="Create_Custom_View_Icons" data-name="Create Custom View Icons" transform="translate(9 236)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Create Custom View Icons</tspan></text>
+    <text id="Create_Service_Report" data-name="Create Service Report" transform="translate(9 407)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Create Service Report</tspan></text>
+    <text id="Whatsapp" transform="translate(14 602)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Whatsapp</tspan></text>
+    <text id="Whatsapp_Template" data-name="Whatsapp Template" transform="translate(16 862)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Whatsapp Template</tspan></text>
+    <text id="FSM_-_Contextual_Info_in_CRM" data-name="FSM - Contextual Info in CRM" transform="translate(16 953)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">FSM - Contextual Info in CRM</tspan></text>
+    <text id="Webforms" transform="translate(16 1142)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Webforms</tspan></text>
+    <text id="Webhook_Icons" data-name="Webhook Icons" transform="translate(289 23)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Webhook Icons</tspan></text>
     <g id="Group_31206" data-name="Group 31206" transform="translate(-446 250)">
       <rect id="Rectangle_6103-2" data-name="Rectangle 6103" width="32" height="32" transform="translate(456 88)" fill="none"/>
       <g id="Group_26834" data-name="Group 26834">
@@ -1242,9 +1242,9 @@
       </g>
       <rect id="Rectangle_6919-3" data-name="Rectangle 6919" width="12" height="12" transform="translate(7016 18034)" fill="none"/>
     </g>
-    <text id="Send" transform="translate(331.5 622)" fill="#55617a" font-size="4" font-family="Lato-Regular, Lato" letter-spacing="0.016em"><tspan x="0" y="0">Send</tspan></text>
-    <text id="Read" transform="translate(284.5 621.5)" fill="#55617a" font-size="4" font-family="Lato-Regular, Lato" letter-spacing="0.016em"><tspan x="0" y="0">Read</tspan></text>
-    <text id="Received" transform="translate(304 622)" fill="#55617a" font-size="4" font-family="Lato-Regular, Lato" letter-spacing="0.016em"><tspan x="0" y="0">Received</tspan></text>
+    <text id="Send" transform="translate(331.5 622)" fill="#55617a" font-size="4" font-family="Albert Sans, sans-serif" letter-spacing="0.016em"><tspan x="0" y="0">Send</tspan></text>
+    <text id="Read" transform="translate(284.5 621.5)" fill="#55617a" font-size="4" font-family="Albert Sans, sans-serif" letter-spacing="0.016em"><tspan x="0" y="0">Read</tspan></text>
+    <text id="Received" transform="translate(304 622)" fill="#55617a" font-size="4" font-family="Albert Sans, sans-serif" letter-spacing="0.016em"><tspan x="0" y="0">Received</tspan></text>
     <g id="Group_31683" data-name="Group 31683" transform="translate(-944 661)">
       <g id="List_default" data-name="List default" transform="translate(958)">
         <g id="Group_16038" data-name="Group 16038" transform="translate(0 24) rotate(-90)">
@@ -2122,12 +2122,12 @@
         </g>
       </g>
     </g>
-    <text id="Reports" transform="translate(16 1329)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Reports</tspan></text>
-    <text id="Maintenance_Plan" data-name="Maintenance Plan" transform="translate(16 1406)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Maintenance Plan</tspan></text>
-    <text id="CRM_Integration" data-name="CRM  Integration" transform="translate(16 1505)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0" xml:space="preserve">CRM  Integration</tspan></text>
-    <text id="Setting_Template_" data-name="Setting Template " transform="translate(16 1645)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Setting Template </tspan></text>
-    <text id="Attachments" transform="translate(16 2152)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Attachments</tspan></text>
-    <text id="Create_Report_" data-name="Create Report " transform="translate(16 1783)" fill="#313338" font-size="14" font-family="HelveticaNeue, Helvetica Neue"><tspan x="0" y="0">Create Report </tspan></text>
+    <text id="Reports" transform="translate(16 1329)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Reports</tspan></text>
+    <text id="Maintenance_Plan" data-name="Maintenance Plan" transform="translate(16 1406)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Maintenance Plan</tspan></text>
+    <text id="CRM_Integration" data-name="CRM  Integration" transform="translate(16 1505)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0" xml:space="preserve">CRM  Integration</tspan></text>
+    <text id="Setting_Template_" data-name="Setting Template " transform="translate(16 1645)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Setting Template </tspan></text>
+    <text id="Attachments" transform="translate(16 2152)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Attachments</tspan></text>
+    <text id="Create_Report_" data-name="Create Report " transform="translate(16 1783)" fill="#313338" font-size="14" font-family="Albert Sans, sans-serif"><tspan x="0" y="0">Create Report </tspan></text>
     <g id="List_with_bg-3" data-name="List with bg" transform="translate(36 1344)">
       <rect id="Rectangle_962-9" data-name="Rectangle 962" width="18" height="18" rx="9" transform="translate(3 3)" fill="#f6fcf9"/>
       <g id="Group_32965-2" data-name="Group 32965" transform="translate(7 4)">

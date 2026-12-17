@@ -3,7 +3,7 @@ $(document).ready(function() {
   var AUTH = "../authentication/";
   var SIGNIN_PAGE = "../SignIn/signin.html";
   // the page that opens after everything is filled in
-  var APP_PAGE = "../../ERP/Workforce/Equipment/equipment.html";
+  var APP_PAGE = "../../ERP/Catalogue%20%26%20Pricing/Services%20%26%20Parts/services_parts.html";
 
   var industries = {
     "Residential": ["Roofing", "Garage Door", "Chimney Sweep", "General Contracting", "Swimming pool", "Pest control", "Escalator and Lift", "Garbage and waste collection", "Solar installation and maintenance", "Home services", "Landscaping and Lawn", "Handyman", "Window cleaning", "Pressure washing", "Carpet cleaning", "Plumbing", "HVAC", "Electrical Contracting", "Handyman Services", "Mechanical Contracting", "Security System Installation", "Asset Maintenance", "Painting", "Property Rental"],
