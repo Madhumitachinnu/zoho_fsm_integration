@@ -41,7 +41,7 @@ $(document).ready(function() {
     e.preventDefault();
 
     $.ajax({
-      url: "../../authentication/resend_verify.php",
+      url: "ResendVerify/resend_verify.php",
       type: "POST",
       dataType: "json",
       success: function(res) {
@@ -73,7 +73,7 @@ $(document).ready(function() {
     } else {
       $(".submit_btn").prop("disabled", true);
       $.ajax({
-        url: "../../authentication/verify_otp.php",
+        url: "VerifyOtp/verify_otp.php",
         type: "POST",
         dataType: "json",
         data: { otp: otp },
@@ -81,7 +81,7 @@ $(document).ready(function() {
           if (res.success) {
             sessionStorage.removeItem("signup_email");
             sessionStorage.removeItem("otp_notice");
-            window.location.href = "../../GettingStarted/welcome.html";
+            window.location.href = "../../GettingStarted/Welcome/welcome.html";
           } else {
             $("#otp_field").addClass("has_error");
             $("#otp_error").text(res.message);

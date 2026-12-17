@@ -60,7 +60,7 @@ $(document).ready(function() {
       // check that the account exists, then go to the password step
       $("#next_btn").prop("disabled", true);
       $.ajax({
-        url: "../authentication/signin.php",
+        url: "signin.php",
         type: "POST",
         dataType: "json",
         data: { action: "lookup", login_id: loginId },
@@ -88,19 +88,19 @@ $(document).ready(function() {
     // check the email or mobile number and password in php
     $("#signin_btn").prop("disabled", true);
     $.ajax({
-      url: "../authentication/signin.php",
+      url: "signin.php",
       type: "POST",
       dataType: "json",
       data: { login_id: $.trim($("#login_id").val()), password: password },
       success: function(res) {
         if (res.success) {
           // signed in, new users fill in their business details first
-          window.location.href = res.setup_done ? "../../ERP/Catalogue%20%26%20Pricing/Services%20%26%20Parts/services_parts.html" : "../GettingStarted/welcome.html";
+          window.location.href = res.setup_done ? "../../ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" : "../GettingStarted/Welcome/welcome.html";
         } else if (res.verify) {
           // the password is right but the email is not verified yet
           sessionStorage.setItem("signup_email", res.email);
           sessionStorage.setItem("otp_notice", "Please verify your email. Click Resend OTP to get a new code");
-          window.location.href = "../SignUp/verify/verify.html";
+          window.location.href = "../SignUp/Verify/verify.html";
         } else {
           fieldError($("#password"), res.message);
         }

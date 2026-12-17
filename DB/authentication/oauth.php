@@ -3,7 +3,7 @@
 // opened with ?provider=... it sends the user to google or linkedin,
 // and google or linkedin send the user back here with a code.
 session_start();
-require "../configuration.php";
+require "../db.php";
 
 // the app address this request came to (e.g. http://localhost:8080/zoho_fsm); oauth_config.local.php can override it
 $app_url = (empty($_SERVER["HTTPS"]) ? "http" : "https") . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost") . dirname($_SERVER["SCRIPT_NAME"], 3);
@@ -21,8 +21,8 @@ $providers = [
   ]
 ];
 
-if (file_exists(__DIR__ . "/oauth_config.local.php")) {
-  $local = require __DIR__ . "/oauth_config.local.php";
+if (file_exists(__DIR__ . "/OAuthConfig/oauth_config.local.php")) {
+  $local = require __DIR__ . "/OAuthConfig/oauth_config.local.php";
   $app_url = $local["app_url"] ?? $app_url;
   foreach ($providers as $key => $settings) {
     $providers[$key] = array_merge($settings, $local[$key] ?? []);
@@ -214,4 +214,4 @@ unset($_SESSION["oauth"], $_SESSION["signup_id"], $_SESSION["signup_email"]);
 $_SESSION["user_id"] = $id;
 $_SESSION["user_name"] = $name;
 
-go($app_url . ($setup_done ? "/ERP/Catalogue%20%26%20Pricing/Services%20%26%20Parts/services_parts.html" : "/Web/GettingStarted/welcome.html"));
+go($app_url . ($setup_done ? "/ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" : "/Web/GettingStarted/Welcome/welcome.html"));

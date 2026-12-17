@@ -22,7 +22,3 @@ CREATE TABLE IF NOT EXISTS tax_rate (
   CONSTRAINT pk_tax_rate PRIMARY KEY (tax_rate_id),
   CONSTRAINT fk_tax_rate_config FOREIGN KEY (signup_id) REFERENCES tax_configuration (signup_id) ON DELETE CASCADE
 );
-
--- people who finished getting started before this step existed are not asked again
-INSERT IGNORE INTO tax_configuration (signup_id, collects_tax)
-  SELECT signup_id, 'later' FROM business WHERE timezone IS NOT NULL;

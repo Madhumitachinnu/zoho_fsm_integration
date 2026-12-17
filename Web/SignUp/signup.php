@@ -1,8 +1,8 @@
 <?php
 header("Content-Type: application/json");
 session_start();
-require "../../DB/configuration.php";
-require "../authentication/verify.php";
+require "../../DB/db.php";
+require "Verify/verify.php";
 
 // only allow post requests
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {

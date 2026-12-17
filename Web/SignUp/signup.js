@@ -122,7 +122,7 @@ $(document).ready(function() {
           // the verification page shows this email
           sessionStorage.setItem("signup_email", email);
           sessionStorage.setItem("otp_notice", res.otp_sent ? "" : res.message);
-          window.location.href = "verify/verify.html";
+          window.location.href = "Verify/verify.html";
         } else {
           $("#form_msg").css("color", "#e42527").text(res.message).show();
         }

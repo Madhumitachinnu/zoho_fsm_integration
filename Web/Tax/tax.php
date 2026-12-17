@@ -3,7 +3,7 @@
 // POST: validates and saves the answer to "Does your organization collect Tax?"
 header("Content-Type: application/json");
 session_start();
-require "../../DB/configuration.php";
+require "../../DB/db.php";
 
 function reply($data) {
   echo json_encode($data);
@@ -45,8 +45,8 @@ try {
   $find->close();
 
   // the earlier steps come first
-  if (!$business) reply(["success" => false, "go" => "../GettingStarted/business.html", "message" => "Please fill in your business details first"]);
-  if ($business["timezone"] === null) reply(["success" => false, "go" => "../GettingStarted/timezone.html", "message" => "Please choose your timezone first"]);
+  if (!$business) reply(["success" => false, "go" => "../GettingStarted/Business/business.html", "message" => "Please fill in your business details first"]);
+  if ($business["timezone"] === null) reply(["success" => false, "go" => "../GettingStarted/Timezone/timezone.html", "message" => "Please choose your timezone first"]);
 
   $country = $business["country"];
   if ($_SERVER["REQUEST_METHOD"] !== "POST") reply(["success" => true, "country" => $country]);
