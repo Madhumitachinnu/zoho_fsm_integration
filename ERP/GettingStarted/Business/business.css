@@ -388,3 +388,47 @@ select.input {
     gap: 16px;
   }
 }
+
+/* ================= mobile responsive ================= */
+
+@media (min-width: 501px) and (max-width: 768px) {
+  .page_wrap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .art_side {
+    display: none;
+  }
+
+  .content_side {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 60px 32px 40px;
+  }
+
+  h1 {
+    font-size: 32px;
+    line-height: 38px;
+  }
+}
+
+@media (max-width: 500px) {
+  .avatar {
+    right: 16px;
+  }
+
+  .content_side {
+    min-width: 0;
+  }
+
+  .radio_row {
+    flex-wrap: wrap;
+    gap: 12px 24px;
+  }
+
+  .radio_row label {
+    gap: 10px;
+    font-size: 17px;
+  }
+}

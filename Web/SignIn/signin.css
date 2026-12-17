@@ -281,3 +281,35 @@ a {
     flex-wrap: wrap;
   }
 }
+
+/* ================= mobile responsive ================= */
+
+@media (max-width: 560px) {
+  body {
+    padding: 16px 12px;
+  }
+
+  .signin_container {
+    height: auto;
+    padding-bottom: 28px;
+  }
+
+  .top_msg {
+    min-width: 0;
+    width: calc(100% - 32px);
+    padding: 10px 16px;
+  }
+
+  .footer_text {
+    position: static;
+    margin-top: 20px;
+    font-size: 12px;
+  }
+}
+
+@media (min-width: 561px) and (max-height: 700px) {
+  .footer_text {
+    position: static;
+    margin: 20px 0;
+  }
+}

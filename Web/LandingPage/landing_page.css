@@ -6,3 +6,18 @@ body {
   margin: 0;
   font-family: "Albert Sans", sans-serif;
 }
+
+/* ================= mobile responsive ================= */
+
+@media (max-width: 768px) {
+  .landing_page {
+    width: 100%;
+    overflow-x: hidden;
+  }
+
+  .landing_page img,
+  .landing_page video {
+    max-width: 100%;
+    height: auto;
+  }
+}

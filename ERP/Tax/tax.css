@@ -641,3 +641,41 @@ select.input {
     text-align: center;
   }
 }
+
+/* ================= mobile responsive ================= */
+
+@media (min-width: 501px) and (max-width: 768px) {
+  .tax_header,
+  .tax_left {
+    display: none;
+  }
+
+  .tax_container {
+    display: block;
+  }
+
+  .tax_right {
+    height: auto;
+    width: auto;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .tax_details {
+    margin: 56px 32px 24px;
+  }
+}
+
+@media (max-width: 500px) {
+  .avatar {
+    right: 16px;
+  }
+
+  .tax_radios {
+    gap: 14px 24px;
+  }
+
+  .rate_remove {
+    margin-left: auto;
+  }
+}

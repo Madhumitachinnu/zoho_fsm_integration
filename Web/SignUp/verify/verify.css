@@ -235,3 +235,56 @@ h1 {
   display: none;
   color: #0047ff;
 }
+
+/* ================= mobile responsive ================= */
+
+@media (max-width: 560px) {
+  .top_bar {
+    height: auto;
+    min-height: 56px;
+    padding: 10px 16px;
+    gap: 12px;
+  }
+
+  .zoho_logo {
+    width: 78px;
+    height: 33px;
+    flex: none;
+  }
+
+  .top_text {
+    font-size: 12px;
+    text-align: right;
+  }
+
+  .form_side {
+    min-width: 0;
+    padding: 32px 16px 32px;
+  }
+
+  .form_box {
+    width: 100%;
+  }
+
+  h1 {
+    font-size: 21px;
+    line-height: 27px;
+    margin-bottom: 24px;
+  }
+
+  .social_row {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .verify_text {
+    overflow-wrap: anywhere;
+  }
+
+  .footer_bar {
+    height: auto;
+    line-height: 18px;
+    padding: 11px 14px;
+    font-size: 12px;
+  }
+}
