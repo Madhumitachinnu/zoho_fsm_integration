@@ -293,15 +293,16 @@ select.input {
 
 .radio_row {
   display: flex;
-  gap: 16px;
+  align-items: center;
+  gap: 20px;
 }
 
 .radio_row label {
   display: flex;
   align-items: center;
-  gap: 16px;
-  font-size: 16px;
-  line-height: 18px;
+  gap: 20px;
+  font-size: 20px;
+  line-height: 24px;
   color: rgb(85, 97, 122);
   cursor: pointer;
 }
@@ -312,10 +313,41 @@ select.input {
 }
 
 .radio_row input {
-  width: 13px;
-  height: 13px;
+  appearance: none;
+  -webkit-appearance: none;
+  display: grid;
+  place-content: center;
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
   margin: 0;
-  accent-color: rgb(39, 182, 121);
+  border: 1.5px solid rgb(142, 150, 158);
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.radio_row input::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(17, 153, 95);
+  transform: scale(0);
+}
+
+.radio_row input:checked {
+  border-color: rgb(17, 153, 95);
+  border-width: 2px;
+}
+
+.radio_row input:checked::before {
+  transform: scale(1);
+}
+
+.radio_row input:focus-visible {
+  outline: 2px solid rgba(17, 153, 95, 0.3);
+  outline-offset: 2px;
 }
 
 .two_cols {

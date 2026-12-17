@@ -1,9 +1,4 @@
-// Zoho FSM page loader.
-// "start" : full white page, the van is drawn and "Zoho FSM" slides in (entering the app, reload).
-// "content": sidebar and top bar stay, a small van loader sits in the content area (moving between app pages).
-// The loader hides itself when the page makes <body> visible (both app shells already do that when ready).
-// This file is included as the first thing inside <body>: the loader runs at once,
-// the rest of the file waits until the page is parsed and jQuery is loaded.
+ 
 (function () {
   "use strict";
 
