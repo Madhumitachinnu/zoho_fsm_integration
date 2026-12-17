@@ -68,9 +68,6 @@ a {
   padding: 50px 52px 0 50px;
 }
 
-
-
-
 .zoho_logo {
   width: 100px;
   height: 40px;
@@ -246,9 +243,13 @@ a {
   height: 18px;
 }
 
-.f_google { background: #f2f2f2; }
-.f_linkedin { background: #0867c2; }
+.f_google {
+  background: #f2f2f2;
+}
 
+.f_linkedin {
+  background: #0867c2;
+}
 
 .signup_text {
   margin: 36px 0 0;
@@ -256,16 +257,6 @@ a {
   color: #555;
   line-height: 20px;
 }
-
-
-
-
-
-
-
-
-
-
 
 /* footer */
 .footer_text {
@@ -278,7 +269,6 @@ a {
   line-height: 20px;
   color: #727272;
 }
-
 
 /* small screens */
 @media (max-width: 560px) {

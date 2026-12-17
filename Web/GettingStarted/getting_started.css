@@ -1,5 +1,8 @@
 /* sizes, spacing and colors are measured from the real Zoho FSM onboarding pages */
-* { box-sizing: border-box; margin: 0; }
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
 
 body {
   font-family: PuviRegular, "Zoho Puvi", "Albert Sans", "Segoe UI", sans-serif;
@@ -45,7 +48,9 @@ body {
   gap: 24px;
 }
 
-.business_form { align-items: stretch; }
+.business_form {
+  align-items: stretch;
+}
 
 .avatar {
   position: fixed;
@@ -63,8 +68,16 @@ body {
   cursor: pointer;
 }
 
-.logo_row { display: flex; align-items: center; height: 31px; }
-.logo_row img { display: block; height: 31px; }
+.logo_row {
+  display: flex;
+  align-items: center;
+  height: 31px;
+}
+
+.logo_row img {
+  display: block;
+  height: 31px;
+}
 
 h1 {
   font-size: 40px;
@@ -85,7 +98,11 @@ h1 {
   letter-spacing: 0.3px;
 }
 
-.btn_arrow { width: 16px; height: 16px; margin-left: -5px; }
+.btn_arrow {
+  width: 16px;
+  height: 16px;
+  margin-left: -5px;
+}
 
 .green_btn {
   display: inline-flex;
@@ -104,7 +121,10 @@ h1 {
   cursor: pointer;
 }
 
-.green_btn:disabled { opacity: 0.6; cursor: default; }
+.green_btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
 
 .group {
   display: flex;
@@ -120,9 +140,14 @@ h1 {
   color: rgb(85, 97, 122);
 }
 
-.label.dark { color: rgb(17, 17, 25); line-height: 22px; }
+.label.dark {
+  color: rgb(17, 17, 25);
+  line-height: 22px;
+}
 
-.industry_group { margin-top: -16px; }
+.industry_group {
+  margin-top: -16px;
+}
 
 .input {
   width: 100%;
@@ -145,11 +170,22 @@ select.input {
   background-position: right 12px center;
 }
 
-.input:focus { border-color: rgb(39, 182, 121); }
+.input:focus {
+  border-color: rgb(39, 182, 121);
+}
+
 /* dropdown with a search box, like zoho's */
-.dd { position: relative; }
-.dd[hidden] { display: none; }
-.dd select { display: none; }
+.dd {
+  position: relative;
+}
+
+.dd[hidden] {
+  display: none;
+}
+
+.dd select {
+  display: none;
+}
 
 .dd_btn {
   display: block;
@@ -180,7 +216,9 @@ select.input {
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
 }
 
-.dd_box.open { display: block; }
+.dd_box.open {
+  display: block;
+}
 
 .dd_search {
   display: block;
@@ -210,9 +248,20 @@ select.input {
   cursor: pointer;
 }
 
-.dd_item:hover, .dd_item.active { background: rgb(245, 248, 250); }
-.dd_item.selected { background: rgb(226, 247, 236); }
-.dd_empty { padding: 7px 15px 12px 25px; font-size: 15px; color: rgb(153, 153, 153); }
+.dd_item:hover,
+.dd_item.active {
+  background: rgb(245, 248, 250);
+}
+
+.dd_item.selected {
+  background: rgb(226, 247, 236);
+}
+
+.dd_empty {
+  padding: 7px 15px 12px 25px;
+  font-size: 15px;
+  color: rgb(153, 153, 153);
+}
 
 .hint {
   font-size: 12px;
@@ -221,7 +270,10 @@ select.input {
   margin-bottom: 12px;
 }
 
-.radio_row { display: flex; gap: 16px; }
+.radio_row {
+  display: flex;
+  gap: 16px;
+}
 
 .radio_row label {
   display: flex;
@@ -233,7 +285,10 @@ select.input {
   cursor: pointer;
 }
 
-.radio_row label:has(input:checked) { color: rgb(17, 17, 25); font-weight: 600; }
+.radio_row label:has(input:checked) {
+  color: rgb(17, 17, 25);
+  font-weight: 600;
+}
 
 .radio_row input {
   width: 13px;
@@ -260,22 +315,63 @@ select.input {
   row-gap: 0;
 }
 
-.two_cols > .group > .label { margin-bottom: 8px; }
-.two_cols > .group > .error { align-self: start; margin-top: 8px; }
-.two_cols > .group > .error:empty { display: block; margin-top: 0; }
+.two_cols > .group > .label {
+  margin-bottom: 8px;
+}
 
-.error { color: rgb(242, 123, 119); font-size: 12px; }
-.error:empty { display: none; }
+.two_cols > .group > .error {
+  align-self: start;
+  margin-top: 8px;
+}
 
-.submit_row { padding-top: 24px; }
+.two_cols > .group > .error:empty {
+  display: block;
+  margin-top: 0;
+}
 
-.pref_title { max-width: 520px; }
-.content_side.timezone { padding-bottom: 62px; }
+.error {
+  color: rgb(242, 123, 119);
+  font-size: 12px;
+}
+
+.error:empty {
+  display: none;
+}
+
+.submit_row {
+  padding-top: 24px;
+}
+
+.pref_title {
+  max-width: 520px;
+}
+
+.content_side.timezone {
+  padding-bottom: 62px;
+}
 
 @media (max-width: 500px) {
-  .page_wrap { grid-template-columns: 1fr; }
-  .art_side { display: none; }
-  .content_side { box-sizing: border-box; width: 100%; padding: 60px 24px 30px; }
-  h1 { font-size: 24px; line-height: 30px; }
-  .two_cols { grid-template-columns: 1fr; gap: 16px; }
+  .page_wrap {
+    grid-template-columns: 1fr;
+  }
+
+  .art_side {
+    display: none;
+  }
+
+  .content_side {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 60px 24px 30px;
+  }
+
+  h1 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .two_cols {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
 }
