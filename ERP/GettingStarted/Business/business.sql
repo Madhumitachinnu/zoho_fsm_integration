@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS business (
   signup_id INT NOT NULL,
   business_name VARCHAR(150) NOT NULL,
   industry VARCHAR(20) NOT NULL,
-  industry_type VARCHAR(100) NOT NULL,
+  industry_type VARCHAR(100) NOT NULL DEFAULT '',
   country VARCHAR(60) NOT NULL,
   state VARCHAR(100) NOT NULL,
   currency VARCHAR(60) NOT NULL,
