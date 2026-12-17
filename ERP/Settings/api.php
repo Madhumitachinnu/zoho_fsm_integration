@@ -240,7 +240,7 @@ switch ($action) {
     );
     $logo = settings()["logo_stored"];
     $conn->begin_transaction();
-    foreach (["catalog_items", "catalog_job_sheets", "catalog_views", "price_books", "service_locations", "org_currencies", "org_settings", "business"] as $t) {
+    foreach (["catalog_items", "catalog_job_sheets", "catalog_views", "price_books", "service_locations", "org_currencies", "org_settings", "tax_rate", "tax_configuration", "business"] as $t) {
       q("DELETE FROM `$t` WHERE signup_id = ?", [$uid]);
     }
     $conn->commit();

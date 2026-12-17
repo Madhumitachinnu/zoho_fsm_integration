@@ -2,8 +2,6 @@ $(document).ready(function() {
 
   var AUTH = "../authentication/";
   var SIGNIN_PAGE = "../SignIn/signin.html";
-  // the page that opens after everything is filled in
-  var APP_PAGE = "../../ERP/Catalogue%20%26%20Pricing/Services%20%26%20Parts/services_parts.html";
 
   var industries = {
     "Residential": ["Roofing", "Garage Door", "Chimney Sweep", "General Contracting", "Swimming pool", "Pest control", "Escalator and Lift", "Garbage and waste collection", "Solar installation and maintenance", "Home services", "Landscaping and Lawn", "Handyman", "Window cleaning", "Pressure washing", "Carpet cleaning", "Plumbing", "HVAC", "Electrical Contracting", "Handyman Services", "Mechanical Contracting", "Security System Installation", "Asset Maintenance", "Painting", "Property Rental"],
@@ -198,7 +196,7 @@ $(document).ready(function() {
     $.ajax({ url: "timezone.php", type: "POST", dataType: "json", data: { timezone: $("#timezone").val(), language: $("#language").val() } })
       .done(function(res) {
         if (res.success) {
-          location.href = APP_PAGE;
+          location.href = "../Tax/tax.html";
         } else {
           $("#form_error").text(res.message);
         }

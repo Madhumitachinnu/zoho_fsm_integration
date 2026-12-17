@@ -1,0 +1,347 @@
+/* values are taken from zoho fsm's own startup-tax stylesheet */
+.tax_body {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  overflow: auto;
+}
+
+.tax_header,
+.tax_footer {
+  width: 100%;
+  height: 57px;
+  flex-shrink: 0;
+  background: #fff;
+}
+
+.tax_footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-right: 40px;
+  font-size: 14px;
+  line-height: 29px;
+  color: #a6acb9;
+}
+
+.tax_container {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 100%;
+  place-items: center;
+}
+
+.tax_left {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.tax_left img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  max-width: 700px;
+}
+
+.tax_right {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: calc(100% - 90px);
+  max-width: 600px;
+}
+
+.tax_details {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  align-items: flex-start;
+  justify-content: safe center;
+  margin: 0 60px 0 30px;
+}
+
+.tax_heading {
+  margin: 40px 0;
+  font-size: 40px;
+  font-weight: 600;
+  letter-spacing: 0.64px;
+  line-height: 46px;
+}
+
+.tax_radios {
+  margin-top: 24px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+}
+
+.tax_radios label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  line-height: 16px;
+  letter-spacing: 0.26px;
+  color: #212129;
+  cursor: pointer;
+}
+
+.tax_radios input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #27b679;
+  cursor: pointer;
+}
+
+.tax_fields {
+  width: 100%;
+}
+
+.tax_fields[hidden],
+.tax_fields [hidden],
+.tax_guide[hidden],
+.tax_example[hidden] {
+  display: none !important;
+}
+
+.tax_guide,
+.tax_message {
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 25px;
+  color: #55617a;
+}
+
+.tax_form_body {
+  width: 85%;
+}
+
+.tax_field {
+  display: flex;
+  flex-direction: column;
+  margin-top: 8px;
+}
+
+.tax_field label,
+.rate_head span {
+  font-size: 16px;
+  line-height: 29px;
+  color: #111119;
+}
+
+.tax_field input,
+.rate_row input {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border: 1px solid #d9e3e8;
+  border-radius: 4px;
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  color: #111119;
+  outline: none;
+}
+
+.tax_field input:focus,
+.rate_row input:focus {
+  border-color: #27b679;
+}
+
+.tax_field input.invalid,
+.rate_row input.invalid {
+  border-color: red;
+}
+
+.tax_error {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: #f27b77;
+}
+
+.tax_error:empty {
+  display: none;
+}
+
+.tax_rates {
+  margin-top: 8px;
+}
+
+.rate_head,
+.rate_row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 24px;
+  column-gap: 16px;
+}
+
+.tax_rates.two_fields .rate_head,
+.tax_rates.two_fields .rate_row {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) 24px;
+}
+
+.tax_rates.two_fields .authority {
+  display: none;
+}
+
+.rate_rows {
+  max-height: 176px;
+  overflow-y: auto;
+}
+
+.tax_rates.two_fields .rate_rows {
+  max-height: 140px;
+}
+
+.rate_row {
+  align-items: start;
+  padding-bottom: 8px;
+}
+
+.rate_cell {
+  min-width: 0;
+}
+
+.rate_remove {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 34px;
+  margin-top: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f27b77;
+  cursor: pointer;
+}
+
+.rate_remove:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.new_tax {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  color: #0e9159;
+  cursor: pointer;
+}
+
+.tax_save {
+  margin-top: 32px;
+}
+
+.tax_example {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 29px;
+  color: #55617a;
+}
+
+@media (max-width: 900px) and (min-width: 501px) {
+  .tax_container {
+    grid-template-columns: 1fr 1.4fr;
+  }
+
+  .tax_right {
+    width: 100%;
+  }
+
+  .tax_details {
+    margin: 0 24px;
+  }
+
+  .tax_heading {
+    font-size: 30px;
+    line-height: 36px;
+  }
+
+  .tax_form_body {
+    width: 100%;
+  }
+}
+
+@media (max-width: 500px) {
+  .tax_header,
+  .tax_left {
+    display: none;
+  }
+
+  .tax_container {
+    display: block;
+  }
+
+  .tax_right {
+    height: auto;
+    width: auto;
+  }
+
+  .tax_details {
+    margin: 56px 25px 24px;
+  }
+
+  .tax_heading {
+    margin: 24px 0 0;
+    font-size: 24px;
+    line-height: 32px;
+  }
+
+  .tax_radios label,
+  .tax_guide,
+  .tax_message {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .tax_form_body {
+    width: 100%;
+  }
+
+  .rate_head {
+    display: none;
+  }
+
+  .rate_rows,
+  .tax_rates.two_fields .rate_rows {
+    max-height: none;
+  }
+
+  .rate_row,
+  .tax_rates.two_fields .rate_row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 0;
+    border-bottom: 1px dashed #d9e3e8;
+  }
+
+  .tax_example {
+    display: none !important;
+  }
+
+  .tax_footer {
+    justify-content: center;
+    height: auto;
+    padding: 8px 16px 16px;
+    font-size: 12px;
+    line-height: 20px;
+    text-align: center;
+  }
+}

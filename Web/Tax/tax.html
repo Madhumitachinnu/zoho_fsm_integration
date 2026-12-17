@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zoho FSM</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../GettingStarted/getting_started.css?v=5">
+<link rel="stylesheet" href="tax.css?v=1">
+</head>
+<body>
+<button class="avatar" id="avatar"></button>
+<div class="tax_body">
+  <div class="tax_header"></div>
+  <main class="tax_container">
+    <div class="tax_left"><img src="../../Assets/Tax/startup-tax.svg" alt=""></div>
+    <div class="tax_right">
+      <form class="tax_details" id="tax_form" novalidate>
+        <h3 class="tax_heading">Does your organization collect Tax?</h3>
+        <div class="tax_radios">
+          <label><input type="radio" name="choice" value="yes"><span>Yes</span></label>
+          <label><input type="radio" name="choice" value="no"><span>No</span></label>
+          <label><input type="radio" name="choice" value="later" checked><span>Configure Later</span></label>
+        </div>
+
+        <div class="tax_fields" id="tax_fields" hidden>
+          <p class="tax_message">Define Taxes in accordance with the state you are rendering service for.</p>
+          <div class="tax_form_body">
+            <div class="tax_field" id="reg_no_field" hidden>
+              <label for="tax_reg_no" id="reg_no_label"></label>
+              <input type="text" id="tax_reg_no" maxlength="50" autocomplete="off">
+              <p class="tax_error" data-error="tax_reg_no"></p>
+            </div>
+            <div class="tax_field" id="date_field" hidden>
+              <label for="tax_date" id="date_label"></label>
+              <input type="date" id="tax_date">
+              <p class="tax_error" data-error="tax_date"></p>
+            </div>
+            <div class="tax_rates" id="tax_rates" hidden>
+              <div class="rate_head">
+                <span>Tax Name</span><span>Rate(%)</span><span class="authority">Tax Authority</span><i></i>
+              </div>
+              <div class="rate_rows" id="rate_rows"></div>
+              <p class="tax_error" data-error="taxes"></p>
+              <button type="button" class="new_tax" id="new_tax">
+                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M8 5v6M5 8h6"/></svg>
+                New Tax
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p class="tax_guide" id="tax_guide">You can change this setting anytime under Settings &gt; Integrations &gt; Zoho Invoice &gt; Taxes.</p>
+        <p class="tax_error" id="tax_form_error"></p>
+        <button class="green_btn tax_save" type="submit">Save &amp; Finish</button>
+        <p class="tax_example" id="tax_example" hidden>Eg. Tax Authority for the tax you are adding. Eg: Illinois Department of Revenue.</p>
+      </form>
+    </div>
+  </main>
+  <div class="tax_footer">* Invoicing and Payments in Zoho FSM is powered by Zoho Invoice</div>
+</div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="../GettingStarted/getting_started.js?v=5"></script>
+<script src="tax.js?v=1"></script>
+</body>
+</html>

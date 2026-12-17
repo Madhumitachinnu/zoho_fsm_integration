@@ -196,7 +196,7 @@ try {
     $mark->close();
   }
 
-  $business = $conn->prepare("SELECT 1 FROM business WHERE signup_id = ? AND timezone IS NOT NULL LIMIT 1");
+  $business = $conn->prepare("SELECT 1 FROM business b JOIN tax_configuration t ON t.signup_id = b.signup_id WHERE b.signup_id = ? AND b.timezone IS NOT NULL LIMIT 1");
   $business->bind_param("i", $id);
   $business->execute();
   $setup_done = (bool) $business->get_result()->fetch_row();

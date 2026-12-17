@@ -222,7 +222,8 @@ try {
       $type = in_array($t, ["service", "services"], true) ? "Service" : (in_array($t, ["goods", "part", "parts"], true) ? "Goods" : "");
       $price = trim((string) ($r["unit_price"] ?? ""));
       if ($name === "" || $type === "" || ($price !== "" && (!is_numeric($price) || $price < 0))) { $skipped++; continue; }
-      $unit = in_array($r["unit"] ?? "", $UNITS, true) ? $r["unit"] : "";
+      $unit = $r["unit"] ?? "";
+      if (!in_array($unit, $UNITS, true)) $unit = "";
       q("INSERT INTO catalog_items (signup_id, type, name, description, unit, qty_mode, unit_price, sku) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         [$uid, $type, mb_substr($name, 0, 255), trim((string) ($r["description"] ?? "")), $unit, $type === "Service" ? "Manual" : "", $price === "" ? 0 : $price, mb_substr(trim((string) ($r["sku"] ?? "")), 0, 100)]);
       log_event(new_id(), ($type === "Service" ? "Service" : "Part") . " created");

@@ -118,7 +118,7 @@ try {
   $_SESSION["user_name"] = $user["full_name"];
 
   // a user who has not filled in the business details goes to getting started
-  $business = $conn->prepare("SELECT 1 FROM business WHERE signup_id = ? AND timezone IS NOT NULL LIMIT 1");
+  $business = $conn->prepare("SELECT 1 FROM business b JOIN tax_configuration t ON t.signup_id = b.signup_id WHERE b.signup_id = ? AND b.timezone IS NOT NULL LIMIT 1");
   $business->bind_param("i", $user["signup_id"]);
   $business->execute();
   $business->store_result();

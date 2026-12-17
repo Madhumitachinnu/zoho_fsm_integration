@@ -78,7 +78,7 @@
     var scheme = b.pricing_scheme || "Unit Pricing";
     var discount = b.include_discount == 1;
     var dir = b.percent_type || "Markup";
-    var round = src && b.type === "All Items" ? b.round_off : "";
+    var round = (src && b.type === "All Items" && b.round_off) || "No Rounding";
     var places = String(b.decimal_places || 1);
     // one group per product; unit pricing uses the first range only
     var groups = [], page = 1;
