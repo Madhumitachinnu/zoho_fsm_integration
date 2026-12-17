@@ -132,13 +132,6 @@ $(document).ready(function() {
     window.location.href = "ForgotPassword/forgot_password.html";
   });
 
-  // google and linkedin buttons show only when their keys are set up
-  $.getJSON("../../DB/authentication/oauth.php", { status: 1 }).done(function(ready) {
-    $(".f_google").toggle(!!ready.google);
-    $(".f_linkedin").toggle(!!ready.linkedin);
-    $(".fed_wrap").prop("hidden", !(ready.google || ready.linkedin));
-  });
-
   // sign in with google or linkedin
   $(".f_google").click(function() {
     window.location.href = "../../DB/authentication/oauth.php?provider=google&from=signin";

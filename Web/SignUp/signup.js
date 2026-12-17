@@ -136,13 +136,6 @@ $(document).ready(function() {
     });
   });
 
-  // google and linkedin buttons show only when their keys are set up
-  $.getJSON("../../DB/authentication/oauth.php", { status: 1 }).done(function(ready) {
-    $(".social_btn.google").toggle(!!ready.google);
-    $(".social_btn.linkedin").toggle(!!ready.linkedin);
-    $(".social_row").prop("hidden", !(ready.google || ready.linkedin));
-  });
-
   // sign up with google or linkedin
   $(".social_btn.google").click(function() {
     window.location.href = "../../DB/authentication/oauth.php?provider=google&from=signup";
