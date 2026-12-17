@@ -915,8 +915,9 @@ class PHPMailer
             return;
         }
         //Is this a PSR-3 logger?
-        if ($this->Debugoutput instanceof \Psr\Log\LoggerInterface) {
-            $this->Debugoutput->debug(rtrim($str, "\r\n"));
+        //Checked by name, as the PSR-3 package is optional and not installed here
+        if (is_object($this->Debugoutput) && is_a($this->Debugoutput, 'Psr\Log\LoggerInterface')) {
+            call_user_func([$this->Debugoutput, 'debug'], rtrim($str, "\r\n"));
 
             return;
         }
@@ -2593,6 +2594,7 @@ class PHPMailer
 
             //Try and find a readable language file for the requested language.
             $foundFile = false;
+            $lang_file = '';
             foreach ($langcodes as $code) {
                 $lang_file = $lang_path . 'phpmailer.lang-' . $code . '.php';
                 if (static::fileIsAccessible($lang_file)) {

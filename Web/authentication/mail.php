@@ -1,9 +1,10 @@
 <?php
 // sends one email with phpmailer. returns true when it was sent, false when it failed
 
-require_once __DIR__ . "/../../Assets/PHPMailer/src/Exception.php";
-require_once __DIR__ . "/../../Assets/PHPMailer/src/PHPMailer.php";
-require_once __DIR__ . "/../../Assets/PHPMailer/src/SMTP.php";
+require_once __DIR__ . "/../../DB/PHPMailer/src/Exception.php";
+require_once __DIR__ . "/../../DB/PHPMailer/src/OAuthTokenProvider.php";
+require_once __DIR__ . "/../../DB/PHPMailer/src/PHPMailer.php";
+require_once __DIR__ . "/../../DB/PHPMailer/src/SMTP.php";
 
 use PHPMailer\PHPMailer\PHPMailer;
 
