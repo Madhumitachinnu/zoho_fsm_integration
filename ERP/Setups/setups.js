@@ -132,16 +132,6 @@ $(function () {
      5. START-UP
      ========================================================== */
 
-  // the loader stays at least 2.4 seconds so the van animation can finish
-  var loaderStart = Date.now();
-  function hideLoader() {
-    var wait = Math.max(0, 2400 - (Date.now() - loaderStart));
-    setTimeout(function () {
-      $("#loader").addClass("fsm_ld_out");
-      setTimeout(function () { $("#loader").remove(); }, 200);
-    }, wait);
-  }
-
   // who is signed in -> fill the profile panel -> show the page
   $.ajax({ url: API, data: { action: "me" }, dataType: "json", cache: false }).done(function (res) {
     if (res.signed_in === false) { location.replace(SIGNIN_PAGE); return; }
@@ -151,10 +141,8 @@ $(function () {
     $("#u_business").text(user.business_name || "My Business");
     $("#u_email").text(user.email);
     $(".user_letter").text((user.full_name || "?").trim().charAt(0).toUpperCase());
-    hideLoader();
   }).fail(function () {
     showToast("Could not reach the server, please try again");
-    hideLoader();
   });
 
 });

@@ -433,6 +433,72 @@ $(function () {
     drawList();
   });
 
+  // mass update the ticked rows
+  $("#btn_mass_update").on("click", function () {
+    if (!selectedIds().length) return;
+    $("#mu_field").val("");
+    $("#mu_val_box").empty();
+    $("#mu_val_wrap").prop("hidden", true);
+    $("#mu_err").prop("hidden", true).text("");
+    $("#mass_update_modal").prop("hidden", false);
+  });
+
+  $("#mu_field").on("change", function () {
+    var field = this.value;
+    var $box = $("#mu_val_box").empty();
+    $("#mu_err").prop("hidden", true).text("");
+    if (!field) { $("#mu_val_wrap").prop("hidden", true); return; }
+
+    var $inp;
+    if (field === "description") {
+      $inp = $("<textarea class='inp' id='mu_val'></textarea>");
+    } else if (field === "unit") {
+      $inp = $("<select class='inp' id='mu_val'></select>").append($("<option></option>").val("").text("Select"));
+      $.each(UNITS, function (i, u) { $inp.append($("<option></option>").val(u).text(u)); });
+    } else if (field === "qty_mode") {
+      $inp = $("<select class='inp' id='mu_val'></select>").append(
+        $("<option></option>").val("").text("Select"),
+        $("<option></option>").val("Manual").text("Manual"),
+        $("<option></option>").val("Auto (Timesheet based)").text("Auto (Timesheet based)")
+      );
+    } else if (field === "unit_price") {
+      $inp = $("<input type='text' class='inp' id='mu_val' inputmode='decimal'>");
+    } else {
+      $inp = $("<input type='text' class='inp' id='mu_val' maxlength='255'>");
+    }
+    $box.append($inp);
+    $("#mu_val_wrap").prop("hidden", false);
+    $inp.trigger("focus");
+  });
+
+  $("#mu_cancel").on("click", function () { $("#mass_update_modal").prop("hidden", true); });
+
+  $("#mu_save").on("click", function () {
+    var ids = selectedIds();
+    var field = $("#mu_field").val();
+    var val = $.trim($("#mu_val").val() || "");
+    if (!field) { showToast("Please select a field"); return; }
+    if (!val) {
+      $("#mu_err").text("Please enter valid value").prop("hidden", false);
+      $("#mu_val").trigger("focus");
+      return;
+    }
+    if (field === "unit_price" && (isNaN(Number(val)) || Number(val) < 0)) {
+      $("#mu_err").text("Please enter a valid amount").prop("hidden", false);
+      $("#mu_val").trigger("focus");
+      return;
+    }
+    $("#mu_err").prop("hidden", true).text("");
+    callApi("item_mass_update", { ids: ids, field: field, value: val }, "POST").then(function () {
+      $("#mass_update_modal").prop("hidden", true);
+      selected = {};
+      return loadItems();
+    }).then(function () {
+      showToast("Updated Successfully");
+      showListPage();
+    });
+  });
+
   // delete the ticked rows
   $("#btn_bulk_delete").on("click", function () {
     var ids = selectedIds();
@@ -1357,16 +1423,6 @@ $(function () {
   }
   $(window).on("hashchange", route);
 
-  // the loader stays at least 2.4 seconds so the van animation can finish
-  var loaderStart = Date.now();
-  function hideLoader() {
-    var wait = Math.max(0, 2400 - (Date.now() - loaderStart));
-    setTimeout(function () {
-      $("#loader").addClass("fsm_ld_out");
-      setTimeout(function () { $("#loader").remove(); }, 200);
-    }, wait);
-  }
-
   // start: who is signed in -> load the records -> show the right page
   callApi("me", {}, "GET").then(function (res) {
     user = res.user;
@@ -1384,7 +1440,6 @@ $(function () {
       sessionStorage.removeItem("fsm_create");
       openForm("create", pending);
     }
-    hideLoader();
-  }, hideLoader);
+  });
 
 });

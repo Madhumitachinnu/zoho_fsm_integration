@@ -786,16 +786,6 @@ $(function () {
   }
   $(window).on("hashchange", route);
 
-  // the loader stays at least 2.4 seconds so the van animation can finish
-  var loaderStart = Date.now();
-  function hideLoader() {
-    var wait = Math.max(0, 2400 - (Date.now() - loaderStart));
-    setTimeout(function () {
-      $("#loader").addClass("fsm_ld_out");
-      setTimeout(function () { $("#loader").remove(); }, 200);
-    }, wait);
-  }
-
   // start: who is signed in -> load the price books -> show the right page
   callApi("me", {}, "GET").then(function (res) {
     user = res.user;
@@ -807,7 +797,6 @@ $(function () {
     return loadBooks();
   }).then(function () {
     route();
-    hideLoader();
-  }, hideLoader);
+  });
 
 });

@@ -90,7 +90,7 @@ if ($action === "download") {
   exit;
 }
 
-$writes = ["item_save", "item_delete", "item_merge", "item_import", "note_save", "note_delete", "note_pin", "file_upload", "file_delete",
+$writes = ["item_save", "item_delete", "item_mass_update", "item_merge", "item_import", "note_save", "note_delete", "note_pin", "file_upload", "file_delete",
   "task_add", "jobsheet_create", "jobsheet_link", "jobsheet_unlink", "view_save", "view_delete"];
 if (in_array($action, $writes, true)) {
   // a custom header cannot be sent cross-site without a preflight, which blocks forged requests
@@ -176,6 +176,47 @@ try {
       q("DELETE FROM catalog_items WHERE item_id = ? AND signup_id = ?", [(int) $id, $uid]);
       remove_files($files);
     }
+    respond(["success" => true]);
+
+  case "item_mass_update":
+    $ids = array_values(array_unique(array_filter(array_map("intval", (array) ($in["ids"] ?? [])))));
+    if (!$ids) fail("Select at least one record");
+    $field = (string) ($in["field"] ?? "");
+    $allowed = ["name" => "Name", "description" => "Description", "unit" => "Unit", "qty_mode" => "Quantity Calculation Mode", "unit_price" => "Unit Price"];
+    if (!isset($allowed[$field])) fail("Please select a valid field");
+    $raw = $in["value"] ?? "";
+    if ($field === "name") {
+      $val = trim((string) $raw);
+      if ($val === "" || mb_strlen($val) > 255) fail("Please enter valid value");
+    } elseif ($field === "description") {
+      $val = trim((string) $raw);
+      if ($val === "") fail("Please enter valid value");
+    } elseif ($field === "unit") {
+      $val = (string) $raw;
+      if ($val === "" || !in_array($val, $UNITS, true)) fail("Please select a valid unit");
+    } elseif ($field === "qty_mode") {
+      $val = (string) $raw;
+      if (!in_array($val, $QTY_MODES, true)) fail("Please select a valid Quantity Calculation Mode");
+    } else {
+      if (trim((string) $raw) === "") fail("Please enter valid value");
+      $val = price_value($raw);
+    }
+    $items = [];
+    foreach ($ids as $id) {
+      $row = own_item($id);
+      if ($field === "qty_mode" && $row["type"] !== "Service") fail("Quantity Calculation Mode only applies to Services");
+      $items[] = $row;
+    }
+    $newText = $field === "unit_price" ? number_format($val, 2, ".", "") : (string) $val;
+    $conn->begin_transaction();
+    foreach ($items as $row) {
+      $id = (int) $row["item_id"];
+      q("UPDATE catalog_items SET $field = ?, modified_at = NOW() WHERE item_id = ? AND signup_id = ?", [$val, $id, $uid]);
+      if ((string) $row[$field] !== $newText) {
+        log_event($id, $allowed[$field] . " was updated from " . ((string) $row[$field] === "" ? "blank value" : $row[$field]) . " to " . ($newText === "" ? "blank value" : $newText));
+      }
+    }
+    $conn->commit();
     respond(["success" => true]);
 
   case "item_merge":
