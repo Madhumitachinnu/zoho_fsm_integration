@@ -22,7 +22,7 @@ $(function () {
   var API = "contacts.php";
   var SIGNIN_PAGE = "../../../Web/SignIn/signin.html";
   var SIGNOUT_URL = "../../../Web/SignOut/signout.php";
-  var SETTINGS_PAGE = "../../../ERP/Setups/setups.html";
+  var SETTINGS_PAGE = "../../../ERP/Settings/Organization/organization.html";
 
   var EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   var PHONE_OK = /^[0-9 +\-()]+$/;

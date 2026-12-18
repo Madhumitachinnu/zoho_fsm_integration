@@ -20,7 +20,7 @@ $(function () {
   var API = "price_books.php";
   var SIGNIN_PAGE = "../../../Web/SignIn/signin.html";
   var SIGNOUT_URL = "../../../Web/SignOut/signout.php";
-  var SETTINGS_PAGE = "../../../ERP/Setups/setups.html";
+  var SETTINGS_PAGE = "../../../ERP/Settings/Organization/organization.html";
   var SERVICES_PAGE = "../Services%20and%20Parts/services_and_parts.html";
 
   var PER_PAGE = 100;       // product groups per page in the form, rows per page in the detail tab

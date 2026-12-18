@@ -22,7 +22,7 @@ $(function () {
   var API = "services_and_parts.php";
   var SIGNIN_PAGE = "../../../Web/SignIn/signin.html";
   var SIGNOUT_URL = "../../../Web/SignOut/signout.php";
-  var SETTINGS_PAGE = "../../../ERP/Setups/setups.html";
+  var SETTINGS_PAGE = "../../../ERP/Settings/Organization/organization.html";
 
   var UNITS = ["Box", "Carton", "Dozen", "Each", "Hours", "Impressions", "Lb", "M", "Pack", "Pages", "Pieces", "Quantity", "Reams", "Sheet", "Spiral Binder", "Sq Ft"];
 
