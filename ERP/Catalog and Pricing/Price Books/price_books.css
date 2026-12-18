@@ -55,11 +55,8 @@ a {
   display: none !important;
 }
 
-.hide_until_ready {
-  visibility: hidden;
-}
-
 /* sidebar */
+
 .sidebar {
   position: fixed;
   left: 0;
@@ -271,6 +268,7 @@ body.side_small .side_toggle i {
 }
 
 /* top navbar */
+
 .topbar {
   position: fixed;
   left: var(--side_w);
@@ -320,18 +318,6 @@ body.side_small .side_toggle i {
 
 .top_plan {
   font-size: 12px;
-}
-
-.top_dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--muted);
-  margin: 0 8px;
-}
-
-.top_upgrade {
-  color: var(--green);
 }
 
 .top_div {
@@ -417,6 +403,7 @@ body.side_small .side_toggle i {
 }
 
 /* buttons */
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -443,11 +430,6 @@ body.side_small .side_toggle i {
 
 .btn.green:hover {
   filter: brightness(.95);
-}
-
-.btn.outline_green {
-  border-color: var(--green);
-  color: var(--green);
 }
 
 .btn.red {
@@ -504,6 +486,7 @@ body.side_small .side_toggle i {
 }
 
 /* popup menu */
+
 .pop {
   position: fixed;
   z-index: 80;
@@ -536,12 +519,6 @@ body.side_small .side_toggle i {
   color: var(--green);
 }
 
-.pop_item .more {
-  margin-left: auto;
-  font-size: 11px;
-  color: var(--muted);
-}
-
 .pop_title {
   padding: 10px 10px 6px;
   font-size: 11px;
@@ -549,126 +526,7 @@ body.side_small .side_toggle i {
   color: var(--muted);
 }
 
-.pop_search {
-  position: relative;
-  margin-bottom: 4px;
-}
-
-.pop_search input {
-  width: 100%;
-  height: 30px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  padding: 0 10px 0 30px;
-  outline: none;
-  font-size: 13px;
-}
-
-.pop_search input:focus {
-  border-color: var(--green);
-}
-
-.pop_search i {
-  position: absolute;
-  left: 10px;
-  top: 7px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.pop_empty {
-  padding: 10px;
-  color: var(--muted);
-  font-size: 13px;
-  text-align: center;
-}
-
-.pop_foot {
-  border-top: 1px solid var(--soft);
-  margin-top: 4px;
-  padding-top: 4px;
-}
-
-.pop_foot .pop_item {
-  color: var(--green);
-}
-
-.pop_item .del {
-  margin-left: auto;
-  color: var(--muted);
-  visibility: hidden;
-  padding-left: 12px;
-}
-
-.pop_item:hover .del {
-  visibility: visible;
-}
-
-.pop_item .del:hover {
-  color: var(--red);
-}
-
 /* select widget */
-.sel {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  width: 350px;
-  min-height: 34px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: #fff;
-  padding: 0 10px;
-  cursor: pointer;
-  position: relative;
-  user-select: none;
-}
-
-.sel.req {
-  border-left: 2px solid var(--red);
-}
-
-.sel.open {
-  border-color: var(--green);
-}
-
-.sel.req.open {
-  border-left-color: var(--red);
-}
-
-.sel.disabled {
-  background: var(--head);
-  color: var(--muted);
-  cursor: default;
-}
-
-.sel .val {
-  flex: 1;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.sel .val.ph {
-  color: rgb(140, 150, 168);
-}
-
-.sel .caret {
-  font-size: 10px;
-  color: var(--muted);
-}
-
-.sel.multi {
-  flex-wrap: wrap;
-  padding: 3px 24px 3px 4px;
-  gap: 4px;
-}
-
-.sel.multi .caret {
-  position: absolute;
-  right: 9px;
-  top: 11px;
-}
 
 .tag {
   display: inline-flex;
@@ -702,10 +560,6 @@ body.side_small .side_toggle i {
   border-left: 2px solid var(--red);
 }
 
-.inp.bad {
-  border-color: var(--red);
-}
-
 textarea.inp {
   height: 46px;
   padding: 6px 10px;
@@ -732,6 +586,7 @@ input[type="radio"] {
 }
 
 /* help button on the pages */
+
 .help_link {
   display: inline-flex;
   align-items: center;
@@ -741,6 +596,7 @@ input[type="radio"] {
 }
 
 /* empty state */
+
 .empty {
   flex: 1;
   position: relative;
@@ -791,6 +647,7 @@ input[type="radio"] {
 }
 
 /* list view */
+
 .list {
   flex: 1;
   display: flex;
@@ -840,13 +697,6 @@ input[type="radio"] {
   align-items: center;
 }
 
-.list_top .sep {
-  width: 1px;
-  height: 18px;
-  background: var(--line);
-  margin: 0 6px;
-}
-
 .list_body {
   flex: 1;
   min-height: 0;
@@ -893,8 +743,7 @@ input[type="radio"] {
 }
 
 .filter.closed .filter_head span,
-.filter.closed .filter_scroll,
-.filter.closed .filter_foot {
+.filter.closed .filter_scroll {
   display: none;
 }
 
@@ -920,54 +769,8 @@ input[type="radio"] {
   font-size: 13px;
 }
 
-.f_field .inp,
-.f_field .sel {
+.f_field .inp {
   width: 100%;
-}
-
-.f_switch {
-  color: var(--green);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.f_check {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.f_sub {
-  padding: 0 0 8px 25px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.f_sub .inp,
-.f_sub .sel {
-  width: 100%;
-}
-
-.f_search {
-  margin-bottom: 8px;
-}
-
-.filter_foot {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 10px 12px;
-  border-top: 1px solid var(--soft);
-}
-
-.filter_foot .btn {
-  height: 30px;
-  padding: 0 12px;
-  font-size: 13px;
 }
 
 .grid {
@@ -1018,32 +821,6 @@ input[type="radio"] {
   text-overflow: ellipsis;
 }
 
-.grid th .th_more {
-  margin-left: auto;
-  visibility: hidden;
-  color: var(--muted);
-  border-radius: 4px;
-  padding: 2px;
-}
-
-.grid th:hover .th_more {
-  visibility: visible;
-}
-
-.grid th .resize {
-  position: absolute;
-  right: 0;
-  top: 8px;
-  bottom: 8px;
-  width: 5px;
-  cursor: col-resize;
-  border-right: 1px solid transparent;
-}
-
-.grid th:hover .resize {
-  border-right-color: var(--line);
-}
-
 .grid td {
   height: 43px;
   padding: 0 12px;
@@ -1052,12 +829,6 @@ input[type="radio"] {
   white-space: nowrap;
   text-overflow: ellipsis;
   background: #fff;
-}
-
-.grid table.wrap td {
-  white-space: normal;
-  word-break: break-word;
-  padding: 8px 12px;
 }
 
 .grid .pinned {
@@ -1102,25 +873,6 @@ input[type="radio"] {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-
-.grid_gear {
-  position: absolute;
-  right: 6px;
-  top: 7px;
-  z-index: 4;
-  width: 28px;
-  height: 28px;
-  border-radius: 6px;
-  background: var(--head);
-  color: var(--muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.grid_gear:hover {
-  background: var(--soft);
 }
 
 .grid_none {
@@ -1221,6 +973,7 @@ input[type="radio"] {
 }
 
 /* modal */
+
 .modal_wrap {
   position: fixed;
   inset: 0;
@@ -1260,8 +1013,7 @@ input[type="radio"] {
   color: var(--label);
 }
 
-.modal_body .inp,
-.modal_body .sel {
+.modal_body .inp {
   width: 100%;
 }
 
@@ -1279,6 +1031,7 @@ input[type="radio"] {
 }
 
 /* toast */
+
 .toast {
   position: fixed;
   left: 50%;
@@ -1315,6 +1068,7 @@ input[type="radio"] {
 }
 
 /* drawer */
+
 .drawer_wrap {
   position: fixed;
   inset: 0;
@@ -1358,15 +1112,6 @@ input[type="radio"] {
 .drawer_head h2 {
   font-size: 16px;
   font-weight: 500;
-}
-
-.drawer_head .sel {
-  width: auto;
-  min-width: 100px;
-  min-height: 31px;
-  border-radius: 6px;
-  font-size: 13px;
-  color: var(--muted);
 }
 
 .drawer_head .x {
@@ -1417,13 +1162,6 @@ input[type="radio"] {
   margin-top: 4px;
 }
 
-.sec_title .q {
-  color: var(--green);
-  font-size: 14px;
-  font-weight: 400;
-  cursor: help;
-}
-
 .row {
   display: flex;
   align-items: flex-start;
@@ -1443,6 +1181,7 @@ input[type="radio"] {
 }
 
 /* side panels (notifications, profile) */
+
 .panel_wrap {
   position: fixed;
   inset: 0;
@@ -1476,12 +1215,6 @@ input[type="radio"] {
 .p_head button {
   margin-left: auto;
   color: #fff;
-}
-
-.p_warn {
-  background: rgb(254, 246, 222);
-  padding: 10px 16px;
-  font-size: 12px;
 }
 
 .p_search {
@@ -1596,22 +1329,6 @@ input[type="radio"] {
   margin-top: 4px;
 }
 
-.u_grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px 6px;
-  text-align: center;
-  font-size: 12px;
-  margin-top: 12px;
-}
-
-.u_grid i {
-  display: block;
-  font-size: 20px;
-  color: var(--muted);
-  margin-bottom: 6px;
-}
-
 .u_foot {
   margin-top: auto;
   padding: 16px;
@@ -1621,6 +1338,7 @@ input[type="radio"] {
 }
 
 /* narrow windows: keep one-line labels, let the table scroll sideways instead */
+
 .crumb,
 .crumb span,
 .top_plan,
@@ -1669,6 +1387,7 @@ input[type="radio"] {
 }
 
 /* Price Books: create/edit drawer and the record drawer */
+
 .pb_form .row > label {
   width: 191px;
 }
@@ -1734,14 +1453,6 @@ input[type="radio"] {
   border: 1px solid var(--line);
   border-left: 2px solid var(--red);
   border-radius: 4px;
-}
-
-.pct .dir .sel {
-  width: 130px;
-  min-height: 32px;
-  border: 0;
-  border-right: 1px solid var(--line);
-  border-radius: 0;
 }
 
 .pct input {
@@ -1883,11 +1594,6 @@ input[type="radio"] {
   min-width: 190px;
 }
 
-.pb_tbl .prod .sel {
-  width: 100%;
-  min-height: 30px;
-}
-
 .pb_tbl .rate {
   padding-top: 15px;
   white-space: nowrap;
@@ -1961,6 +1667,7 @@ input[type="radio"] {
 }
 
 /* record drawer, opened over the list */
+
 .pb_view .drawer {
   width: 653px;
 }
@@ -2120,6 +1827,7 @@ input[type="radio"] {
 }
 
 /* Zoho FSM page loader, see loader.js */
+
 .fsm_loader {
   position: fixed;
   inset: 0;
@@ -2138,44 +1846,6 @@ input[type="radio"] {
 }
 
 /* content loader: placeholders for the sidebar and top bar, small van in the content area */
-.fsm_ld_side {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: var(--fsm_ld_side, 240px);
-  background: rgb(31, 37, 50);
-}
-
-.fsm_ld_light .fsm_ld_side {
-  background: #fff;
-  border-right: 1px solid rgb(217, 227, 232);
-}
-
-.fsm_ld_top {
-  position: absolute;
-  left: var(--fsm_ld_side, 240px);
-  right: 0;
-  top: 0;
-  height: 48px;
-  border-bottom: 1px solid rgb(236, 241, 243);
-}
-
-.fsm_ld_area {
-  position: absolute;
-  left: var(--fsm_ld_side, 240px);
-  right: 0;
-  top: 48px;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.fsm_loader_content .fsm_ld_logo {
-  width: 80px;
-  height: 80px;
-}
 
 .fsm_loader_start .fsm_ld_logo {
   width: 280px;
@@ -2212,6 +1882,7 @@ input[type="radio"] {
 }
 
 /* the line is drawn along the van (pathLength = 1000): a green trail with a red, yellow and blue head */
+
 .fsm_ld_body {
   stroke-dasharray: 1200 3000;
   animation: fsm_ld_body var(--fsm_ld_t) linear infinite;
@@ -2237,11 +1908,6 @@ input[type="radio"] {
 
 .fsm_ld_blue {
   animation-name: fsm_ld_blue;
-}
-
-.fsm_loader_content {
-  --fsm_ld_t: 3s;
-  --fsm_ld_draw: 50%;
 }
 
 .fsm_loader_start {
@@ -2323,6 +1989,7 @@ input[type="radio"] {
 }
 
 /* start loader: the van is drawn in the middle, then moves left while "Zoho FSM" appears */
+
 .fsm_loader_start .fsm_ld_van {
   animation: fsm_ld_slide var(--fsm_ld_t) ease-in-out infinite;
 }
@@ -2362,6 +2029,7 @@ input[type="radio"] {
 }
 
 /* start loader timing: van drawn by 40%, slides left and "Zoho FSM" appears by 55% */
+
 .fsm_loader_start .fsm_ld_body {
   animation-name: fsm_ld_body_s;
 }
@@ -2472,9 +2140,6 @@ input[type="radio"] {
 }
 
 /* copy of the previous page's sidebar and top bar, it cannot be clicked */
-.fsm_ld_chrome {
-  pointer-events: none;
-}
 
 /* ================= mobile responsive ================= */
 
@@ -2551,16 +2216,12 @@ input[type="radio"] {
     white-space: normal;
   }
 
-  .inp,
-  .sel {
+  .inp {
     max-width: 100%;
   }
 
-  .sel {
-    min-width: 0;
-  }
-
   /* empty state */
+
   .empty .help_link {
     right: 16px;
     top: 16px;
@@ -2589,6 +2250,7 @@ input[type="radio"] {
   }
 
   /* list view */
+
   .list_top {
     height: auto;
     min-height: 58px;
@@ -2604,10 +2266,6 @@ input[type="radio"] {
   .list_top .right {
     flex-wrap: wrap;
     justify-content: flex-end;
-  }
-
-  .list_top .sep {
-    display: none;
   }
 
   .sel_info {
@@ -2653,6 +2311,7 @@ input[type="radio"] {
   }
 
   /* modal */
+
   .modal_wrap {
     padding: 16px 12px;
   }
@@ -2680,31 +2339,24 @@ input[type="radio"] {
   }
 
   /* drawers */
+
   .drawer,
-  .set_drawer .drawer,
   .pb_view .drawer {
     width: 100%;
     min-width: 0;
     border-radius: 0;
   }
 
-  .drawer_head,
-  .set_drawer .drawer_head {
+  .drawer_head {
     padding: 0 10px 0 16px;
     gap: 10px;
   }
 
-  .drawer_head .sel {
-    min-width: 0;
-  }
-
-  .drawer_body,
-  .set_drawer .drawer_body {
+  .drawer_body {
     padding: 14px 16px 40px;
   }
 
-  .drawer_foot,
-  .set_drawer .drawer_foot {
+  .drawer_foot {
     padding: 0 16px;
   }
 
@@ -2712,51 +2364,31 @@ input[type="radio"] {
     flex-wrap: wrap;
   }
 
-  .row,
-  .drow {
+  .row {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .row > label,
-  .drow > label,
-  .drow > .lbl {
+  .row > label {
     width: auto;
     text-align: left;
     padding: 0 0 6px;
   }
 
-  .row > .field,
-  .drow > .field {
+  .row > .field {
     width: 100%;
     max-width: 100%;
     min-width: 0;
   }
 
   /* side panels */
+
   .panel {
     width: 100%;
     max-width: 360px;
   }
 
   /* page loader */
-  .fsm_ld_side {
-    width: 56px;
-  }
-
-  .fsm_ld_top,
-  .fsm_ld_area {
-    left: 56px;
-  }
-
-  .fsm_ld_light .fsm_ld_side {
-    display: none;
-  }
-
-  .fsm_ld_light .fsm_ld_top,
-  .fsm_ld_light .fsm_ld_area {
-    left: 0;
-  }
 
   .fsm_loader_start .fsm_ld_logo {
     width: min(280px, 80%);
@@ -2764,8 +2396,7 @@ input[type="radio"] {
 }
 
 @media (max-width: 420px) {
-  .topbar .top_btn,
-  .set_top .top_btn {
+  .topbar .top_btn {
     width: 28px;
   }
 
@@ -2775,13 +2406,9 @@ input[type="radio"] {
 }
 
 /* touch screens have no hover, so hover-only buttons stay visible */
+
 @media (hover: none) and (max-width: 1024px) {
-  .side_arrow,
-  .grid th .th_more,
-  .row_tools button,
-  .pop_item .del,
-  .tab_tbl .acts,
-  .note .acts {
+  .side_arrow {
     visibility: visible;
   }
 }
@@ -2815,10 +2442,6 @@ input[type="radio"] {
 
   .pct {
     width: 100%;
-  }
-
-  .pct .dir .sel {
-    width: 110px;
   }
 
   .pills {
@@ -2871,4 +2494,65 @@ input[type="radio"] {
   .pv_foot {
     flex-wrap: wrap;
   }
+}
+
+/* native drop-downs look like the Zoho ones */
+
+select.inp,
+select.per_btn {
+  font-family: inherit;
+  font-size: 14px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path d='M0 0h10L5 6z' fill='%23667085'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 28px;
+}
+
+select.per_btn {
+  height: 28px;
+  padding-left: 10px;
+}
+
+/* sortable column titles */
+
+.grid th.sortable {
+  cursor: pointer;
+}
+
+.grid th .sort_icon {
+  margin-left: 6px;
+  font-size: 12px;
+  color: var(--green);
+}
+
+/* the drop-down inside the percentage box and in the product table */
+
+.pct .dir select {
+  width: 130px;
+  height: 32px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.pb_tbl .prod select {
+  width: 100%;
+  height: 30px;
+}
+
+#f_round,
+#f_places {
+  width: 350px;
+  max-width: 100%;
+}
+
+/* Volume pricing and discount columns are only shown when they are switched on */
+
+.pb_tbl:not(.is_vol) .col_vol,
+.pb_tbl:not(.is_disc) .col_disc {
+  display: none;
 }

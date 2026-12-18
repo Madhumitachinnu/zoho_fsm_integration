@@ -1,12 +1,190 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Organization Details - Zoho FSM</title>
-<meta http-equiv="refresh" content="0; url=../Settings/Organization/organization.html">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setup Home - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="setups.css?v=31">
 </head>
-<body>
-<p>Opening Organization Details… <a href="../Settings/Organization/organization.html">Continue</a></p>
+<body data-layout="settings">
+
+  <!-- =====================================================
+       1. LOADER (the animated van, hidden by setups.js)
+       ===================================================== -->
+  <div class="fsm_loader fsm_loader_start" id="loader" role="status" aria-label="Loading">
+    <svg class="fsm_ld_logo" viewBox="0 0 680 240" aria-hidden="true">
+      <g class="fsm_ld_van">
+        <path class="fsm_ld_body" pathLength="1000" d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155"/>
+        <path class="fsm_ld_bar" pathLength="1000" d="M72,76 H149.4"/>
+        <path class="fsm_ld_head fsm_ld_red" pathLength="1000" d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155"/>
+        <path class="fsm_ld_head fsm_ld_yellow" pathLength="1000" d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155"/>
+        <path class="fsm_ld_head fsm_ld_blue" pathLength="1000" d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155"/>
+      </g>
+      <g class="fsm_ld_text">
+        <path d="M359,112.5h75.7v17.3h-53.4v33.9h42.5v16.9h-42.5v46.8H359V112.5z"/>
+        <path d="M458.2,192.7c4.7,13.1,16.3,19.9,30.3,19.9c10.6,0,21.7-5.6,21.7-17.6c0-12.7-12.6-15-26.5-17.5 c-17.8-3.2-37.4-7-37.4-33.4c0-22.1,19.8-33.3,39.6-33.3c18.4,0,34.6,7.5,41.7,25.4l-16.3,7.4c-4.9-10.1-14-16.2-25.7-16.2 c-9.3,0-18.7,3.9-18.7,15.1c0,12.4,11.6,14.6,25.6,17.1c18,3.2,38.8,6.8,38.8,33.7c0,23.3-21.7,35.6-42.9,35.6 c-20.6,0-41.4-7.4-47.6-28.7L458.2,192.7z"/>
+        <path d="M549.1,112.5h28.2l33.1,83.7l32.9-83.7h27.5v114.9h-20.6v-87.6l-36.2,87.6h-9.9l-35-87.6v87.6h-20.1V112.5z"/>
+        <path d="M359.2,76.1l37-53.4h-33.2V12.1h50.6v5.2l-36.1,53.4h35v10.5h-53.3V76.1z"/>
+        <path d="M445.2,29.6c15.4,0,27.2,10.8,27.2,26.3c0,15.9-12.4,26.4-27.7,26.4c-15.4,0-27.8-10.7-27.8-26.1 C416.9,40.3,430,29.6,445.2,29.6z M459.4,56c0-9.3-4.7-17.1-14.7-17.1c-10.2,0-14.3,8.1-14.3,17.4c0,9,4.8,16.6,14.6,16.6 C455.1,73,459.4,64.8,459.4,56z"/>
+        <path d="M481.2,7.8h12.1v31c3.3-6.3,9.9-9.1,16.9-9.1c12.1,0,18.2,8.5,18.2,20v31.7h-12.2V50.9c0-7.3-3.8-11.3-10.8-11.3 c-7.8,0-12.1,4.8-12.1,12v29.7h-12.1V7.8z"/>
+        <path d="M564.6,29.6c15.4,0,27.2,10.8,27.2,26.3c0,15.9-12.4,26.4-27.7,26.4c-15.4,0-27.8-10.7-27.8-26.1 C536.2,40.3,549.3,29.6,564.6,29.6z M578.7,56c0-9.3-4.7-17.1-14.7-17.1c-10.2,0-14.3,8.1-14.3,17.4c0,9,4.8,16.6,14.6,16.6 C574.5,73,578.7,64.8,578.7,56z"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- =====================================================
+       2. SETUP SIDE MENU (the same menu is on every Setup page)
+       ===================================================== -->
+  <aside class="set_side">
+    <div class="ss_head">
+      <a class="round_back" id="set_back" href="../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" aria-label="Back"><i class="bi bi-arrow-left"></i></a>
+      <a class="title" href="setups.html">Setup Home</a>
+    </div>
+    <div class="ss_search"><i class="bi bi-search"></i><input type="text" id="menu_search" placeholder="Search" aria-label="Search settings"></div>
+    <nav class="ss_nav">
+      <div class="ss_group open"><i class="bi bi-caret-down-fill"></i><span>General</span></div>
+      <div class="ss_items">
+        <a class="ss_item" href="../Settings/Organization/organization.html">Organization Details</a>
+        <a class="ss_item" href="../Settings/Currency/currency.html">Currency</a>
+        <a class="ss_item" href="../Settings/ServiceLocations/service_locations.html">Service Locations</a>
+      </div>
+      <div class="ss_none" id="menu_none" hidden>No results found</div>
+    </nav>
+  </aside>
+
+  <!-- =====================================================
+       3. TOP BAR
+       ===================================================== -->
+  <header class="set_top">
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <a class="top_btn on" href="setups.html" aria-label="Setup"><i class="i_gear"></i></a>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       4. PAGE CONTENT (every Setup page you can open)
+       ===================================================== -->
+  <main class="set_main">
+    <div class="set_card">
+      <div class="page_head">
+        <div>
+          <h2>Setup Home</h2>
+          <p>Set up your organization, customers and catalog from one place. Choose a page to open it.</p>
+        </div>
+        <div class="org_actions">
+          <input class="inp home_search" id="home_search" placeholder="Search Setup" aria-label="Search Setup pages">
+        </div>
+      </div>
+      <div class="home_body">
+      <section class="home_group">
+        <h3>General</h3>
+        <div class="tile_grid">
+        <a class="tile" href="../Settings/Organization/organization.html">
+          <span class="tile_icon"><i class="bi bi-building"></i></span>
+          <span class="tile_text"><span class="tile_name">Organization Details</span><span class="tile_desc">Company profile, address, business hours and fiscal year</span></span>
+        </a>
+        <a class="tile" href="../Settings/Currency/currency.html">
+          <span class="tile_icon"><i class="bi bi-currency-exchange"></i></span>
+          <span class="tile_text"><span class="tile_name">Currency</span><span class="tile_desc">Base currency and exchange rates</span></span>
+        </a>
+        <a class="tile" href="../Settings/ServiceLocations/service_locations.html">
+          <span class="tile_icon"><i class="bi bi-geo-alt"></i></span>
+          <span class="tile_text"><span class="tile_name">Service Locations</span><span class="tile_desc">Addresses you reuse across records</span></span>
+        </a>
+        </div>
+      </section>
+
+      <section class="home_group">
+        <h3>Customers</h3>
+        <div class="tile_grid">
+        <a class="tile" href="../Customers/Contacts/contacts.html">
+          <span class="tile_icon"><i class="bi bi-person-lines-fill"></i></span>
+          <span class="tile_text"><span class="tile_name">Contacts</span><span class="tile_desc">Customers and the people you work with</span></span>
+        </a>
+        </div>
+      </section>
+
+      <section class="home_group">
+        <h3>Catalog and Pricing</h3>
+        <div class="tile_grid">
+        <a class="tile" href="../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html">
+          <span class="tile_icon"><i class="bi bi-tools"></i></span>
+          <span class="tile_text"><span class="tile_name">Services And Parts</span><span class="tile_desc">Services you offer and parts you sell</span></span>
+        </a>
+        <a class="tile" href="../Catalog%20and%20Pricing/Price%20Books/price_books.html">
+          <span class="tile_icon"><i class="bi bi-tags"></i></span>
+          <span class="tile_text"><span class="tile_name">Price Books</span><span class="tile_desc">Special prices for services and parts</span></span>
+        </a>
+        </div>
+      </section>
+        <div class="si_none" id="home_none" hidden style="text-align:center">No Setup pages found</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================
+       5. QUICK CREATE POP-UP
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">SERVICE AND PART</div>
+    <div class="pop_item" data-create="Service">Service</div>
+    <div class="pop_item" data-create="Goods">Part</div>
+  </div>
+
+  <!-- =====================================================
+       10. NOTIFICATIONS AND PROFILE PANELS
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card"><h4 id="u_business"></h4><span id="u_email"></span></div>
+      <div class="u_card"><h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small></div>
+      <div class="u_foot">Get Zoho FSM mobile application</div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       11. TOAST (the green / red message at the top)
+       ===================================================== -->
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="setups.js?v=30"></script>
 </body>
 </html>

@@ -1,18 +1,599 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Price Books - Zoho FSM</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="price_books.css?v=21">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Price Books - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="price_books.css?v=31">
 </head>
-<body data-api="price_books.php" class="hide_until_ready">
-<script src="price_books.js?v=21"></script>
-<main class="main" id="page"></main>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<body>
+
+  <!-- =====================================================
+       1. LOADER (the animated van, hidden by price_books.js)
+       ===================================================== -->
+  <div class="fsm_loader fsm_loader_start" id="loader" role="status" aria-label="Loading">
+    <svg class="fsm_ld_logo" viewBox="0 0 680 240" aria-hidden="true">
+      <g class="fsm_ld_van">
+        <path class="fsm_ld_body" pathLength="1000" d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155"/>
+        <path class="fsm_ld_bar" pathLength="1000" d="M72,76 H149.4"/>
+        <path class="fsm_ld_head fsm_ld_red" pathLength="1000" d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155"/>
+        <path class="fsm_ld_head fsm_ld_yellow" pathLength="1000" d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155"/>
+        <path class="fsm_ld_head fsm_ld_blue" pathLength="1000" d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155"/>
+      </g>
+      <g class="fsm_ld_text">
+        <path d="M359,112.5h75.7v17.3h-53.4v33.9h42.5v16.9h-42.5v46.8H359V112.5z"/>
+        <path d="M458.2,192.7c4.7,13.1,16.3,19.9,30.3,19.9c10.6,0,21.7-5.6,21.7-17.6c0-12.7-12.6-15-26.5-17.5 c-17.8-3.2-37.4-7-37.4-33.4c0-22.1,19.8-33.3,39.6-33.3c18.4,0,34.6,7.5,41.7,25.4l-16.3,7.4c-4.9-10.1-14-16.2-25.7-16.2 c-9.3,0-18.7,3.9-18.7,15.1c0,12.4,11.6,14.6,25.6,17.1c18,3.2,38.8,6.8,38.8,33.7c0,23.3-21.7,35.6-42.9,35.6 c-20.6,0-41.4-7.4-47.6-28.7L458.2,192.7z"/>
+        <path d="M549.1,112.5h28.2l33.1,83.7l32.9-83.7h27.5v114.9h-20.6v-87.6l-36.2,87.6h-9.9l-35-87.6v87.6h-20.1V112.5z"/>
+        <path d="M359.2,76.1l37-53.4h-33.2V12.1h50.6v5.2l-36.1,53.4h35v10.5h-53.3V76.1z"/>
+        <path d="M445.2,29.6c15.4,0,27.2,10.8,27.2,26.3c0,15.9-12.4,26.4-27.7,26.4c-15.4,0-27.8-10.7-27.8-26.1 C416.9,40.3,430,29.6,445.2,29.6z M459.4,56c0-9.3-4.7-17.1-14.7-17.1c-10.2,0-14.3,8.1-14.3,17.4c0,9,4.8,16.6,14.6,16.6 C455.1,73,459.4,64.8,459.4,56z"/>
+        <path d="M481.2,7.8h12.1v31c3.3-6.3,9.9-9.1,16.9-9.1c12.1,0,18.2,8.5,18.2,20v31.7h-12.2V50.9c0-7.3-3.8-11.3-10.8-11.3 c-7.8,0-12.1,4.8-12.1,12v29.7h-12.1V7.8z"/>
+        <path d="M564.6,29.6c15.4,0,27.2,10.8,27.2,26.3c0,15.9-12.4,26.4-27.7,26.4c-15.4,0-27.8-10.7-27.8-26.1 C536.2,40.3,549.3,29.6,564.6,29.6z M578.7,56c0-9.3-4.7-17.1-14.7-17.1c-10.2,0-14.3,8.1-14.3,17.4c0,9,4.8,16.6,14.6,16.6 C574.5,73,578.7,64.8,578.7,56z"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- =====================================================
+       2. SIDEBAR (the same menu is on every module)
+       ===================================================== -->
+  <aside class="sidebar">
+    <div class="side_logo"><i class="logo_icon"></i><span>Zoho FSM</span></div>
+
+    <nav class="side_menu">
+      <div class="side_group" title="Home">
+        <i class="ico18" style="background-position:-20px -30px"></i><span class="side_label">Home</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <!-- Customers is the open group because we are on Contacts -->
+      <div class="side_group" title="Customers">
+        <i class="ico18" style="background-position:-99px -30px"></i><span class="side_label">Customers</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Customers/Contacts/contacts.html">
+          <i class="bi bi-person-lines-fill" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Contacts</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Work Order Management">
+        <i class="ico18" style="background-position:-174px -30px"></i><span class="side_label">Work Order Management</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Work Plan">
+        <i class="ico18" style="background-position:-501px -279px"></i><span class="side_label">Work Plan</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Billing">
+        <i class="ico18" style="background-position:-326px -30px"></i><span class="side_label">Billing</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group open current" title="Catalog &amp; Pricing">
+        <i class="ico18" style="background-position:-128px -281px"></i><span class="side_label">Catalog &amp; Pricing</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../Services%20and%20Parts/services_and_parts.html">
+          <i class="ico16" style="background-position:-43px -183px"></i><span>Services And Parts</span>
+        </a>
+        <a class="side_item active" href="price_books.html">
+          <i class="ico16" style="background-position:-425px -248px"></i><span>Price Books</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Workforce">
+        <i class="ico18" style="background-position:-250px -30px"></i><span class="side_label">Workforce</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Team Hub">
+        <i class="ico18" style="background-position:-318px -280px"></i><span class="side_label">Team Hub</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Reports">
+        <i class="ico18" style="background-position:-403px -30px"></i><span class="side_label">Reports</span>
+      </div>
+      <div class="side_sub"></div>
+    </nav>
+
+    <button type="button" class="side_toggle" id="side_toggle" aria-label="Collapse sidebar"><i></i></button>
+  </aside>
+
+  <!-- =====================================================
+       3. TOP BAR
+       ===================================================== -->
+  <header class="topbar">
+    <div class="crumb">
+      <span class="c_root">Catalog &amp; Pricing</span><i class="c_sep"></i><span>Price Books</span>
+    </div>
+
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <button type="button" class="top_btn" id="btn_settings" aria-label="Settings"><i class="i_gear"></i></button>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       4. PAGE CONTENT (the empty page or the list)
+       ===================================================== -->
+  <main class="main">
+
+    <!-- 4a. Empty state, shown when there are no price books -->
+    <section class="empty" id="empty_page" hidden>
+      <button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button>
+      <div class="empty_box">
+        <img src="../../../Assets/CataloguePricing/price-books-empty.svg" alt="">
+        <div class="empty_text">
+          <h1>Price Books</h1>
+          <p>Easily manage pricing for your services and parts. Apply global markups or markdowns, or set custom prices for individual items. Price Books help you maintain consistency, control margins, and speed up billing across all your field operations.</p>
+          <div class="empty_actions">
+            <button type="button" class="btn green create_book">Create Price Book</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4b. List of price books -->
+    <section class="list" id="list_page" hidden>
+
+      <!-- toolbar (normal) -->
+      <div class="list_top" id="top_normal">
+        <button type="button" class="view_btn" id="btn_view"><span id="view_label">All Price Books</span><i class="bi bi-chevron-down"></i></button>
+        <div class="right">
+          <button type="button" class="btn green create_book">Create</button>
+          <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
+        </div>
+      </div>
+
+      <!-- toolbar (when rows are ticked) -->
+      <div class="list_top" id="top_selected" hidden>
+        <div class="sel_info">
+          <span id="sel_count">0 Records Selected</span>
+          <span class="top_div"></span>
+          <button type="button" class="link" id="btn_clear_selection">Clear Selection</button>
+        </div>
+        <div class="right">
+          <button type="button" class="btn red" id="btn_bulk_delete">Delete</button>
+          <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
+        </div>
+      </div>
+
+      <div class="list_body">
+
+        <!-- filter panel -->
+        <div class="filter" id="filter">
+          <div class="filter_head">
+            <button type="button" class="f_toggle" id="btn_filter_toggle" aria-label="Toggle filter"><i class="bi bi-chevron-left"></i></button>
+            <span>Filter Price Books</span>
+          </div>
+          <div class="filter_scroll">
+            <div class="f_field"><label for="f_name">Price Book Name</label><div><input class="inp" id="f_name" placeholder="Type here"></div></div>
+            <div class="f_field">
+              <label for="f_active">Is Active</label>
+              <div>
+                <select class="inp" id="f_active">
+                  <option value="">Select</option>
+                  <option value="Selected">Selected</option>
+                  <option value="Not Selected">Not Selected</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- table -->
+        <div class="grid">
+          <div class="grid_scroll">
+            <table id="book_table">
+              <colgroup>
+                <col style="width:31px">
+                <col style="width:240px">
+                <col style="width:130px">
+                <col style="width:170px">
+                <col style="width:200px">
+                <col style="width:200px">
+                <col style="width:40px">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="chk"><input type="checkbox" id="chk_all" aria-label="Select all"></th>
+                  <th class="pinned sortable" style="left:31px" data-sort="name"><div class="th_in"><span class="th_label">Price Book Name</span><i class="bi bi-pin-angle"></i><i class="sort_icon bi"></i></div></th>
+                  <th class="sortable" data-sort="is_active"><div class="th_in"><span class="th_label">Is Active</span><i class="sort_icon bi"></i></div></th>
+                  <th class="sortable" data-sort="type"><div class="th_in"><span class="th_label">Price Book Type</span><i class="sort_icon bi"></i></div></th>
+                  <th class="sortable" data-sort="created_by"><div class="th_in"><span class="th_label">Created By</span><i class="sort_icon bi"></i></div></th>
+                  <th class="sortable" data-sort="created_at"><div class="th_in"><span class="th_label">Created Time</span><i class="sort_icon bi"></i></div></th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="book_rows"></tbody>
+            </table>
+            <div class="grid_none" id="no_rows" hidden>No Records Found</div>
+          </div>
+
+          <div class="grid_foot">
+            <span class="total">Total records : <b id="total_count" title="Click to show the count">###</b></span>
+            <div class="pager">
+              <button type="button" class="prev" id="btn_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+              <span class="num" id="page_number">1</span>
+              <button type="button" class="next" id="btn_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <select class="per_btn" id="per_page" aria-label="Records per page">
+              <option value="10">10 Records per page</option>
+              <option value="20">20 Records per page</option>
+              <option value="30">30 Records per page</option>
+              <option value="40">40 Records per page</option>
+              <option value="50">50 Records per page</option>
+              <option value="100">100 Records per page</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =====================================================
+       5. SMALL POP-UP MENUS (shown next to the button that opens them)
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">SERVICE AND PART</div>
+    <div class="pop_item" id="quick_service">Service</div>
+    <div class="pop_item" id="quick_part">Part</div>
+  </div>
+
+  <div class="pop" id="pop_view" hidden>
+    <div class="pop_title">DEFAULT VIEWS</div>
+    <div class="pop_item" data-view="Active Price Books">Active Price Books</div>
+    <div class="pop_item" data-view="All Price Books">All Price Books</div>
+    <div class="pop_item" data-view="Inactive Price Books">Inactive Price Books</div>
+  </div>
+
+  <div class="pop" id="pop_more" hidden>
+    <div class="pop_item" id="more_delete">Delete</div>
+    <div class="pop_item" id="more_active">Mark as Inactive</div>
+  </div>
+
+  <div class="pop" id="pop_examples" hidden>
+    <table class="ex_tbl">
+      <caption>Rounding Examples</caption>
+      <thead><tr><th>Round Off No</th><th>Input Value</th><th>Round Value</th></tr></thead>
+      <tbody>
+        <tr><td>Never Mind</td><td>1000.678</td><td>1000.678</td></tr>
+        <tr><td>Nearest Whole No</td><td>1000.678</td><td>1001</td></tr>
+        <tr><td>0.99</td><td>1000.678</td><td>1000.99</td></tr>
+        <tr><td>0.50</td><td>1000.678</td><td>1000.50</td></tr>
+        <tr><td>0.49</td><td>1000.678</td><td>1000.49</td></tr>
+        <tr><td>Decimal Places</td><td>--</td><td>--</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- =====================================================
+       6. PRICE BOOK DETAIL (slides in from the right, #/view/5)
+       ===================================================== -->
+  <div class="drawer_wrap pb_view" id="view_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Price Book">
+      <div class="drawer_head">
+        <h2>Price Book</h2>
+        <div class="head_extra"></div>
+        <button type="button" class="x" id="view_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <div class="drawer_body">
+        <div class="pv_head">
+          <div style="min-width:0">
+            <div class="nm" id="v_name"></div>
+            <div class="own"><i class="bi bi-award"></i><span class="owner_name"></span></div>
+          </div>
+          <span class="split">
+            <button type="button" class="btn green" id="v_edit">Edit</button>
+            <button type="button" class="btn green" id="v_more" aria-label="More actions"><i class="bi bi-caret-down-fill"></i></button>
+          </span>
+        </div>
+
+        <div class="pv_tabs">
+          <button type="button" class="pv_tab on" data-tab="overview">Overview</button>
+          <button type="button" class="pv_tab" data-tab="rows" id="tab_rows">Services and parts</button>
+        </div>
+
+        <div class="pv_body">
+          <!-- Overview tab -->
+          <div id="tab_overview">
+            <div class="pv_card">
+              <h4>Price Books Information</h4>
+              <div class="pv_kv"><div class="k"><i class="bi bi-toggle-on"></i>Is Active</div><div class="v" id="v_active"></div></div>
+              <div class="pv_kv"><div class="k"><i class="bi bi-journal-bookmark"></i>Price Book Type</div><div class="v" id="v_type"></div></div>
+              <div class="pv_kv" id="v_scheme_row"><div class="k"><i class="bi bi-sliders"></i>Pricing Scheme</div><div class="v" id="v_scheme"></div></div>
+              <div class="pv_kv" id="v_percent_row"><div class="k"><i class="bi bi-percent"></i>Percentage</div><div class="v" id="v_percent"></div></div>
+              <div class="pv_kv" id="v_round_row"><div class="k"><i class="bi bi-bullseye"></i>Round Off To</div><div class="v" id="v_round"></div></div>
+              <div class="pv_kv" id="v_desc_row"><div class="k"><i class="bi bi-text-left"></i>Description</div><div class="v" id="v_desc"></div></div>
+            </div>
+            <div class="pv_card">
+              <h4>Other Information</h4>
+              <div class="pv_kv"><div class="k"><i class="bi bi-person"></i>Owner</div><div class="v"><span class="g owner_name"></span><small class="owner_email"></small></div></div>
+              <div class="pv_kv"><div class="k"><i class="bi bi-person-plus"></i>Created By</div><div class="v"><span class="g owner_name"></span><small id="v_created"></small></div></div>
+              <div class="pv_kv"><div class="k"><i class="bi bi-person-gear"></i>Modified By</div><div class="v"><span class="g owner_name"></span><small id="v_modified"></small></div></div>
+            </div>
+          </div>
+
+          <!-- Services and parts tab (only for "Individual Items" price books) -->
+          <div id="tab_rows_panel" hidden>
+            <div class="pv_tools">
+              <button type="button" class="link" id="v_add_page"><i class="bi bi-plus-lg"></i> Add New Page</button>
+              <button type="button" class="btn" id="v_edit_rows">Edit</button>
+            </div>
+            <div class="pb_tbl_wrap">
+              <table class="pb_tbl pv_tbl" id="v_table">
+                <thead>
+                  <tr>
+                    <th>Service / Parts</th>
+                    <th>Sales Rate</th>
+                    <th class="col_vol">Start Quantity</th>
+                    <th class="col_vol">End Quantity</th>
+                    <th>Custom Rate</th>
+                    <th class="col_disc">Discount (%) <i class="tip bi bi-info-circle" title="When a price list is applied, the discount percentage will be applied only if discount is enabled at the line-item level."></i></th>
+                  </tr>
+                </thead>
+                <tbody id="v_rows"></tbody>
+              </table>
+            </div>
+            <div class="pv_foot">
+              <span>Total records : <span id="v_total">0</span></span>
+              <span class="pager">
+                <button type="button" id="v_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+                <span class="num" id="v_page">1</span>
+                <button type="button" id="v_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       7. CREATE / EDIT PRICE BOOK (slides in from the right)
+       ===================================================== -->
+  <div class="drawer_wrap" id="book_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Price Book">
+      <div class="drawer_head">
+        <h2 id="drawer_title">Create Price Book</h2>
+        <div class="head_extra"></div>
+        <button type="button" class="x" id="drawer_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <div class="drawer_body pb_form">
+        <div class="sec_title">Price Books Information</div>
+
+        <div class="row">
+          <label for="f_book_name">Price Book Name</label>
+          <div class="field">
+            <input class="inp req" id="f_book_name" maxlength="255" autocomplete="off" aria-required="true">
+            <div class="err" id="e_name" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="f_desc">Description</label>
+          <div class="field"><textarea class="inp" id="f_desc"></textarea></div>
+        </div>
+
+        <div class="row">
+          <label>Price Book Type</label>
+          <div class="field wide">
+            <div class="type_cards">
+              <button type="button" class="type_card" data-type="All Items"><b>All Items</b><small>Mark up or mark down the rates of all items</small><i class="bi bi-check-circle-fill"></i></button>
+              <button type="button" class="type_card" data-type="Individual Items"><b>Individual Items</b><small>Customize the rate of each item</small><i class="bi bi-check-circle-fill"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- shown when the type is "All Items" -->
+        <div id="variant_all">
+          <div class="row">
+            <label for="f_pct">Percentage</label>
+            <div class="field">
+              <div class="pct">
+                <div class="dir"><select class="inp" id="f_dir"><option>Markup</option><option>Markdown</option></select></div>
+                <input id="f_pct" inputmode="decimal"><em>%</em>
+              </div>
+              <div class="err" id="e_pct" role="alert" hidden></div>
+            </div>
+          </div>
+          <div class="row">
+            <label for="f_round">Round Off To</label>
+            <div class="field">
+              <select class="inp req" id="f_round">
+                <option>No Rounding</option>
+                <option>Nearest Whole Number</option>
+                <option>0.99</option>
+                <option>0.50</option>
+                <option>0.49</option>
+                <option>Decimal Places</option>
+              </select>
+              <div class="err" id="e_round" role="alert" hidden></div>
+              <div class="examples"><button type="button" class="link" id="btn_examples">View Examples</button></div>
+            </div>
+          </div>
+          <div class="row places" id="row_places">
+            <label for="f_places">Decimal Places</label>
+            <div class="field">
+              <select class="inp req" id="f_places"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- shown when the type is "Individual Items" -->
+        <div id="variant_individual" hidden>
+          <div class="row">
+            <label>Pricing Scheme</label>
+            <div class="field wide">
+              <div class="pills">
+                <button type="button" class="pill" data-scheme="Unit Pricing">Unit Pricing</button>
+                <button type="button" class="pill" data-scheme="Volume Pricing">Volume Pricing</button>
+                <i class="tip bi bi-info-circle" title="Choose Unit Pricing for a flat rate per unit, or Volume Pricing to apply tiered rates based on quantity ranges."></i>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <label>Discount</label>
+            <div class="field wide">
+              <label class="check_line"><input type="checkbox" id="f_disc"> I want to include discount percentage for the items</label>
+              <p class="pb_note" id="disc_note" hidden><i class="bi bi-info-circle"></i><span>When a price list is applied, the discount percentage will be applied only if discount is enabled at the line-item level.</span></p>
+            </div>
+          </div>
+
+          <div class="pb_sec">
+            <h4>Service &amp; Parts Pricing</h4>
+            <span class="pb_pages">
+              <span class="pager" id="form_pager" style="display:inline-flex;margin-right:12px">
+                <button type="button" id="form_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+                <span class="num" id="form_page">1</span>
+                <button type="button" id="form_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+              </span>
+              <button type="button" class="link" id="btn_add_page"><i class="bi bi-plus-lg"></i> Add New Page</button>
+            </span>
+          </div>
+
+          <div class="pb_tbl_wrap">
+            <table class="pb_tbl" id="form_table">
+              <thead>
+                <tr>
+                  <th>Service / Parts</th>
+                  <th>Sales Rate</th>
+                  <th class="col_vol">Start Quantity</th>
+                  <th class="col_vol">End Quantity</th>
+                  <th>Custom Rate</th>
+                  <th class="col_disc">Discount (%)</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="form_rows"></tbody>
+            </table>
+          </div>
+          <div class="err pb_err" id="e_rows" role="alert" hidden></div>
+          <button type="button" class="link pb_add" id="btn_add_product"><i class="bi bi-plus-lg"></i> Add New Product</button>
+        </div>
+      </div>
+
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="drawer_cancel">Cancel</button>
+        <button type="button" class="btn green" id="drawer_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       9. CONFIRM WINDOW (used for every "Are you sure?")
+       ===================================================== -->
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true">
+      <div class="modal_body">
+        <h3 id="confirm_title">Confirm Delete</h3>
+        <p id="confirm_text"></p>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="confirm_cancel">Cancel</button>
+        <button type="button" class="btn red" id="confirm_ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       10. NOTIFICATIONS AND PROFILE PANELS
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card"><h4 id="u_business"></h4><span id="u_email"></span></div>
+      <div class="u_card"><h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small></div>
+      <div class="u_foot">Get Zoho FSM mobile application</div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       11. TOAST (the green / red message at the top)
+       ===================================================== -->
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <!-- =====================================================
+       12. TEMPLATES (copied by price_books.js for every row)
+       ===================================================== -->
+  <template id="row_template">
+    <tr>
+      <td class="chk"><input type="checkbox" class="row_chk" aria-label="Select row"></td>
+      <td class="first pinned" style="left:31px"></td>
+      <td><span class="pill_active">Active</span><span class="pill_inactive">Inactive</span></td>
+      <td></td>
+      <td><span class="person"><span class="avatar sm user_letter"></span><span class="owner_name"></span></span></td>
+      <td></td>
+      <td></td>
+    </tr>
+  </template>
+
+  <!-- one product line in the create / edit form -->
+  <template id="line_template">
+    <tr class="line">
+      <td class="prod">
+        <select class="inp prod_select"></select>
+        <span class="tag prod_chip" hidden><span></span><i class="bi bi-x"></i></span>
+      </td>
+      <td class="rate"></td>
+      <td class="col_vol"><input class="inp q_start" inputmode="decimal"></td>
+      <td class="col_vol"><input class="inp q_end" inputmode="decimal"></td>
+      <td><span class="money"><em></em><input class="q_rate" inputmode="decimal"></span></td>
+      <td class="col_disc"><input class="inp q_disc" inputmode="decimal"></td>
+      <td><button type="button" class="rm" aria-label="Remove line"><i class="bi bi-dash-circle"></i></button></td>
+    </tr>
+  </template>
+
+  <!-- "Add New Range" line under a product (volume pricing) -->
+  <template id="range_add_template">
+    <tr class="range_add"><td colspan="2"></td><td colspan="5"><button type="button" class="link"><i class="bi bi-plus-lg"></i> Add New Range</button></td></tr>
+  </template>
+
+  <!-- one line of the "Services and parts" tab -->
+  <template id="view_line_template">
+    <tr><td></td><td></td><td class="col_vol"></td><td class="col_vol"></td><td></td><td class="col_disc"></td></tr>
+  </template>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="price_books.js?v=31"></script>
 </body>
 </html>

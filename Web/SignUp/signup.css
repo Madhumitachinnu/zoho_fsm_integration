@@ -1,3 +1,58 @@
+/* ==========================================================
+   0. BASIC RESET (small, our own; the page needs no Bootstrap)
+   ========================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  margin: 0 0 0.5rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+a {
+  color: #0d6efd;
+}
+
+img,
+svg {
+  vertical-align: middle;
+}
+
+label {
+  display: inline-block;
+}
+
+button,
+input {
+  margin: 0;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+button {
+  border-radius: 0;
+}
+
+[hidden] {
+  display: none !important;
+}
+
 body {
   font-family: "Albert Sans", sans-serif;
   font-size: 14px;
@@ -85,7 +140,11 @@ h1 {
   margin-bottom: 13px;
 }
 
-.form-control {
+.field_input {
+  display: block;
+  width: 100%;
+  color: #212529;
+  background-color: #fff;
   height: 65px;
   border: 1px solid rgba(0, 0, 0, 0.55);
   border-radius: 8px;
@@ -94,7 +153,7 @@ h1 {
   font-weight: 500;
 }
 
-.form-control:focus {
+.field_input:focus {
   border-color: #000;
   box-shadow: none;
 }
@@ -111,13 +170,13 @@ h1 {
   transition: all 0.15s;
 }
 
-.form-control:focus ~ .float_label,
-.form-control:not(:placeholder-shown) ~ .float_label {
+.field_input:focus ~ .float_label,
+.field_input:not(:placeholder-shown) ~ .float_label {
   top: 8px;
   font-size: 12px;
 }
 
-.phone_field .form-control {
+.phone_field .field_input {
   padding-left: 80px;
 }
 
@@ -130,8 +189,8 @@ h1 {
   font-weight: 500;
 }
 
-.phone_field .form-control:focus ~ .dial_code,
-.phone_field .form-control:not(:placeholder-shown) ~ .dial_code {
+.phone_field .field_input:focus ~ .dial_code,
+.phone_field .field_input:not(:placeholder-shown) ~ .dial_code {
   display: block;
 }
 
@@ -164,7 +223,7 @@ h1 {
   text-decoration: underline;
 }
 
-.has_error .form-control {
+.has_error .field_input {
   border-color: #e42527;
 }
 
@@ -173,7 +232,7 @@ h1 {
 }
 
 /* the field the cursor jumps to turns blue, like Zoho */
-.has_error .form-control:focus {
+.has_error .field_input:focus {
   border-color: #0047ff;
 }
 
@@ -191,7 +250,7 @@ h1 {
   color: rgba(0, 0, 0, 0.55);
 }
 
-.form-check-input {
+.terms_box {
   flex-shrink: 0;
   width: 17px;
   height: 17px;
@@ -200,7 +259,7 @@ h1 {
   border-color: rgba(0, 0, 0, 0.55);
 }
 
-.form-check-input:checked {
+.terms_box:checked {
   background-color: #0047ff;
   border-color: #0047ff;
 }

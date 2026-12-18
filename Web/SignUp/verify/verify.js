@@ -1,4 +1,18 @@
-$(document).ready(function() {
+// Verify page: enter the 6 digit code mailed to you, or ask for a new one.
+// The markup lives in verify.html (the page uses its own verify.css, no Bootstrap).
+
+// Sections:
+//   1. Settings and the email shown on the page
+//   2. Resend timer and resend link
+//   3. Checking the code
+//   4. Start-up
+
+$(function () {
+
+
+  /* ==========================================================
+     1. SETTINGS AND THE EMAIL SHOWN ON THE PAGE
+     ========================================================== */
 
   var seconds = 60;
   var timer = null;
@@ -15,6 +29,10 @@ $(document).ready(function() {
     $("#otp_field").removeClass("has_error");
     $("#form_msg").hide();
   });
+
+  /* ==========================================================
+     2. RESEND TIMER AND RESEND LINK
+     ========================================================== */
 
   // count down before the resend link comes back
   function startTimer() {
@@ -58,6 +76,10 @@ $(document).ready(function() {
     });
   });
 
+  /* ==========================================================
+     3. CHECKING THE CODE
+     ========================================================== */
+
   // check the otp when verify is clicked
   $("#verify_form").submit(function(e) {
     e.preventDefault();
@@ -96,6 +118,10 @@ $(document).ready(function() {
       });
     }
   });
+
+  /* ==========================================================
+     4. START-UP
+     ========================================================== */
 
   // the first otp could not be sent at signup, so let the user ask again
   var notice = sessionStorage.getItem("otp_notice");

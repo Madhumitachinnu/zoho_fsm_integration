@@ -1,4 +1,18 @@
-$(document).ready(function() {
+// Sign In page: step 1 asks for the email or mobile number, step 2 asks for the password.
+// The markup lives in signin.html (the page uses its own signin.css, no Bootstrap).
+
+// Sections:
+//   1. Settings and messages
+//   2. Small field helpers
+//   3. The two steps (email or mobile, then password)
+//   4. Links (change, forgot password, Google, LinkedIn)
+
+$(function () {
+
+
+  /* ==========================================================
+     1. SETTINGS AND MESSAGES
+     ========================================================== */
 
   var timer = null;
 
@@ -11,6 +25,10 @@ $(document).ready(function() {
       $("#top_msg").hide();
     }, 3000);
   }
+
+  /* ==========================================================
+     2. SMALL FIELD HELPERS
+     ========================================================== */
 
   // show and hide password when eye is clicked
   $(".eye_icon").click(function() {
@@ -36,6 +54,10 @@ $(document).ready(function() {
     $(this).removeClass("error_box");
     $(this).closest("#step_one, #step_two").find(".field_error").removeClass("show").text("");
   });
+
+  /* ==========================================================
+     3. THE TWO STEPS (email or mobile, then password)
+     ========================================================== */
 
   // next button and sign in button both submit the form
   $("#signin_form").submit(function(e) {
@@ -137,6 +159,10 @@ $(document).ready(function() {
       }
     });
   });
+
+  /* ==========================================================
+     4. LINKS (change, forgot password, Google, LinkedIn)
+     ========================================================== */
 
   // change goes back to the first step
   $("#change_link").click(function(e) {
