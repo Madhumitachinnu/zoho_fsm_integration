@@ -81,7 +81,7 @@ function insert_address($contact_id, $v) {
 
 $action = $_GET["action"] ?? "";
 
-$writes = ["save", "delete", "address_save", "address_delete"];
+$writes = ["save", "delete", "import", "address_save", "address_delete"];
 if (in_array($action, $writes, true)) {
   // a custom header cannot be sent cross-site without a preflight, which blocks forged requests
   if ($_SERVER["REQUEST_METHOD"] !== "POST" || ($_SERVER["HTTP_X_REQUESTED_WITH"] ?? "") !== "XMLHttpRequest") fail("Invalid request");
@@ -197,6 +197,48 @@ try {
     q("UPDATE contacts SET service_address_id = ?, billing_address_id = ? WHERE contact_id = ? AND signup_id = ?", [$svc_id, $bil_id, $id, $uid]);
     $conn->commit();
     respond(["success" => true, "id" => $id]);
+
+  case "import":
+    $rows = (array) ($in["rows"] ?? []);
+    if (!$rows || count($rows) > 50000) fail("The file has no records to import");
+    $book_map = [];
+    foreach (q("SELECT price_book_id, name FROM price_books WHERE signup_id = ?", [$uid]) as $b) {
+      $book_map[strtolower(trim($b["name"]))] = (int) $b["price_book_id"];
+    }
+    $sal_map = [];
+    foreach ($SALUTATIONS as $s) {
+      $sal_map[strtolower($s)] = $s;
+      $sal_map[rtrim(strtolower($s), ".")] = $s;
+    }
+    $added = 0;
+    $skipped = 0;
+    $conn->begin_transaction();
+    foreach ($rows as $r) {
+      if (!is_array($r)) { $skipped++; continue; }
+      $last = text($r["last_name"] ?? "");
+      $email = text($r["email"] ?? "");
+      if ($last === "" || mb_strlen($last) > 80 || $email === "" || mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $skipped++;
+        continue;
+      }
+      $phone = text($r["phone"] ?? "");
+      $mobile = text($r["mobile"] ?? "");
+      if (($phone !== "" && (mb_strlen($phone) > 30 || !preg_match('/^[0-9 +\-()]+$/', $phone))) ||
+          ($mobile !== "" && (mb_strlen($mobile) > 30 || !preg_match('/^[0-9 +\-()]+$/', $mobile)))) {
+        $skipped++;
+        continue;
+      }
+      $sal_raw = strtolower(text($r["salutation"] ?? ""));
+      $sal = $sal_map[$sal_raw] ?? "";
+      $first = mb_substr(text($r["first_name"] ?? ""), 0, 40);
+      $book_name = strtolower(text($r["price_book"] ?? ""));
+      $book_id = $book_name !== "" && isset($book_map[$book_name]) ? $book_map[$book_name] : null;
+      q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, signup_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        [blank_null($sal), blank_null($first), $last, $email, blank_null($phone), blank_null($mobile), $book_id, $uid]);
+      $added++;
+    }
+    $conn->commit();
+    respond(["success" => true, "added" => $added, "skipped" => $skipped]);
 
   case "delete":
     // one id or a list of ids, every one has to be this account's

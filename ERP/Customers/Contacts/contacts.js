@@ -10,7 +10,8 @@
 //   5. Create / edit contact form
 //   6. Address windows (select an address, new address)
 //   7. Contact detail page
-//   8. Routing and start-up
+//   8. Import page
+//   9. Routing and start-up
 
 $(function () {
 
@@ -48,6 +49,7 @@ $(function () {
   var lookup = {};
   var addrForm = {};
   var confirmAction = null;
+  var imp = {};
 
 
   /* ==========================================================
@@ -382,7 +384,8 @@ $(function () {
 
   // create buttons (empty page and list page)
   $(".create_contact").on("click", function () { openForm(null); });
-  $("#btn_import").on("click", function () { showToast("Importing contacts is not available yet."); });
+  $("#btn_list_more").on("click", function () { openPopup($("#pop_list_more"), $(this), true); });
+  $("#btn_import, #more_import").on("click", function () { closePopups(); location.hash = "#/import"; });
 
 
   /* ==========================================================
@@ -913,16 +916,133 @@ $(function () {
 
 
   /* ==========================================================
-     8. ROUTING AND START-UP
+     8. IMPORT PAGE
      ========================================================== */
 
-  // shows one of the three page sections: "empty", "list" or "detail"
+  // splits the text of a .csv file into rows of cells (understands "quoted, cells")
+  function parseCsv(text) {
+    var rows = [], row = [], cell = "", inQuotes = false;
+    text = text.replace(/^\uFEFF/, "");
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inQuotes) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') inQuotes = false;
+        else cell += c;
+      } else if (c === '"') inQuotes = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n" || c === "\r") {
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(cell); cell = ""; rows.push(row); row = [];
+      } else cell += c;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(function (r) { return r.join("").trim() !== ""; });
+  }
+
+  function showImport() {
+    imp = { file: null, rows: null, step: 1 };
+    $("#csv_name").text("Drag and drop your file here");
+    showImportStep(1);
+  }
+  function showImportStep(step) {
+    imp.step = step;
+    $("#import_step1").prop("hidden", step !== 1);
+    $("#import_step2").prop("hidden", step !== 2);
+    $("#import_step3").prop("hidden", step !== 3);
+    $(".steps span").removeClass("on").filter("[data-step='" + step + "']").addClass("on");
+    $("#import_next").text(step === 2 ? "Import" : "Next").toggle(step < 3).prop("disabled", step === 1 && !imp.rows);
+    $("#import_cancel").toggle(step < 3);
+  }
+
+  // a file was chosen or dropped
+  function takeCsv(file) {
+    if (!file) return;
+    if (!/\.csv$/i.test(file.name)) { showToast("Only .csv files are supported", true); return; }
+    if (file.size > 5 * 1024 * 1024) { showToast("File size should not exceed 5MB", true); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var rows = parseCsv(String(reader.result));
+      if (rows.length < 2) { showToast("The file has no records to import", true); return; }
+      imp.file = file;
+      imp.rows = rows;
+      $("#csv_name").text(file.name + " (" + (rows.length - 1) + " records)");
+      showImportStep(1);
+    };
+    reader.readAsText(file);
+  }
+  $("#btn_choose_csv").on("click", function () { $("#csv_picker")[0].click(); });
+  $("#csv_picker").on("change", function () { takeCsv(this.files[0]); this.value = ""; });
+  $("#import_drop").on("dragover", function (e) { e.preventDefault(); $(this).addClass("over"); })
+    .on("dragleave", function () { $(this).removeClass("over"); })
+    .on("drop", function (e) { e.preventDefault(); $(this).removeClass("over"); takeCsv(e.originalEvent.dataTransfer.files[0]); });
+  $("#btn_sample").on("click", function () {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["Salutation,First Name,Last Name,Email,Phone,Mobile,Price Book\n"], { type: "text/csv" }));
+    a.download = "contacts_sample.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  // step 2: one drop-down per field, pre-selected when a column has the same name
+  function showMapStep() {
+    var headers = $.map(imp.rows[0], function (h) { return $.trim(h); });
+    $(".map_select").each(function () {
+      var $select = $(this);
+      var label = $select.closest("tr").children("td").first().text().replace("*", "").trim().toLowerCase();
+      $select.empty().append("<option value=''>-None-</option>");
+      $.each(headers, function (i, h) { if (h) $select.append($("<option></option>").val(h).text(h)); });
+      var same = $.grep(headers, function (h) { return h.toLowerCase() === label; })[0];
+      $select.val(same || "");
+    });
+    showImportStep(2);
+  }
+  function runImport() {
+    var missing = $(".map_select[data-required='1']").filter(function () { return !this.value; }).first();
+    if (missing.length) {
+      showToast("Map the mandatory field: " + missing.closest("tr").children("td").first().text().replace("*", "").trim(), true);
+      return;
+    }
+    var headers = $.map(imp.rows[0], function (h) { return $.trim(h); });
+    var picked = {};
+    $(".map_select").each(function () { picked[$(this).data("field")] = this.value; });
+    var rows = [];
+    $.each(imp.rows.slice(1), function (i, r) {
+      var o = {};
+      $.each(picked, function (field, header) {
+        o[field] = header ? $.trim(r[headers.indexOf(header)] || "") : "";
+      });
+      rows.push(o);
+    });
+    callApi("import", { rows: rows }, "POST").then(function (res) {
+      return loadContacts().then(function () {
+        $("#import_result").text(res.added + " record(s) imported, " + res.skipped + " skipped.");
+        showImportStep(3);
+      });
+    });
+  }
+  $("#import_next").on("click", function () { if (imp.step === 1) showMapStep(); else runImport(); });
+  $("#import_cancel").on("click", function () {
+    askConfirm("Exit Data Import?", "Uploaded files will be permanently deleted and data import will be discarded. Do you want to exit?", "Yes, Exit", function () {
+      location.hash = "#/";
+    });
+  });
+  $("#import_done").on("click", function () { location.hash = "#/"; });
+
+
+  /* ==========================================================
+     9. ROUTING AND START-UP
+     ========================================================== */
+
+  // shows one of the four page sections: "empty", "list", "detail" or "import"
   function showOnly(name) {
     $("#empty_page").prop("hidden", name !== "empty");
     $("#list_page").prop("hidden", name !== "list");
     $("#detail_page").prop("hidden", name !== "detail");
-    $("#crumb_list").prop("hidden", name === "detail");
-    $("#crumb_detail").prop("hidden", name !== "detail");
+    $("#import_page").prop("hidden", name !== "import");
+    var listCrumb = name === "empty" || name === "list";
+    $("#crumb_list").prop("hidden", !listCrumb);
+    $("#crumb_detail").prop("hidden", listCrumb);
   }
 
   function showListPage() {
@@ -932,12 +1052,13 @@ $(function () {
     drawList();
   }
 
-  // the address bar decides the page: #/ is the list, #/view/5 is contact 5
+  // the address bar decides the page: #/ is the list, #/view/5 is contact 5, #/import is import
   function route() {
     closePopups();
     $("#contact_drawer, .modal_wrap").prop("hidden", true);
     var match = /^#\/view\/(\d+)$/.exec(location.hash);
     if (match) loadDetail(parseInt(match[1], 10));
+    else if (location.hash === "#/import") { currentId = 0; showOnly("import"); showImport(); }
     else showListPage();
   }
   $(window).on("hashchange", route);

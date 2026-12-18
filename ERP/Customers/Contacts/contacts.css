@@ -2701,3 +2701,240 @@ select.per_btn {
 .dt_val b.blk:empty {
   display: none;
 }
+
+/* ==========================================================
+   Import Data page
+   ========================================================== */
+
+.full {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #fff;
+}
+
+.full_head {
+  height: 58px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--soft);
+  gap: 12px;
+}
+
+.full_head h2 {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.full_head .right {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.full_body {
+  flex: 1;
+  overflow: auto;
+  padding: 20px 24px;
+}
+
+.steps {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 0 24px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.steps b {
+  display: inline-flex;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  align-items: center;
+  justify-content: center;
+  font-weight: 400;
+  margin-right: 8px;
+}
+
+.steps .on {
+  color: #000;
+}
+
+.steps .on b {
+  background: var(--green);
+  border-color: var(--green);
+  color: #fff;
+}
+
+.imp {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.imp_cards {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.imp_card {
+  border: 1px dashed var(--line);
+  border-radius: 12px;
+  padding: 30px 20px;
+  text-align: center;
+}
+
+.imp_card.over {
+  border-color: var(--green);
+  background: rgb(242, 251, 246);
+}
+
+.imp_card h4 {
+  font-size: 15px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+
+.imp_card p {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.imp_card .btn {
+  margin-top: 4px;
+}
+
+.imp_card small {
+  display: block;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.imp_info {
+  width: 320px;
+  flex: none;
+  background: var(--head);
+  border-radius: 12px;
+  padding: 20px;
+  font-size: 13px;
+  line-height: 19px;
+}
+
+.imp_info h4 {
+  font-size: 14px;
+  font-weight: 500;
+  margin: 16px 0 8px;
+}
+
+.imp_info h4:first-child {
+  margin-top: 0;
+}
+
+.imp_info ul {
+  padding-left: 18px;
+}
+
+.imp_info li {
+  margin-bottom: 6px;
+}
+
+.map_tbl {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  border-collapse: collapse;
+}
+
+.map_tbl th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--muted);
+  background: var(--head);
+  padding: 11px 14px;
+  font-size: 13px;
+}
+
+.map_tbl td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--soft);
+}
+
+.map_tbl .star {
+  color: var(--red);
+}
+
+.map_tbl select.inp {
+  width: 260px;
+}
+
+.done_box {
+  text-align: center;
+  padding: 60px 20px;
+}
+
+.done_box i {
+  font-size: 56px;
+  color: var(--green);
+}
+
+.done_box h3 {
+  margin: 16px 0 8px;
+  font-size: 16px;
+}
+
+.done_box p {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 900px) {
+  .imp {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .imp_info {
+    width: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .full_head {
+    height: auto;
+    min-height: 58px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+
+  .full_body {
+    padding: 16px 12px;
+  }
+
+  .steps {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .map_tbl th,
+  .map_tbl td {
+    padding: 9px 6px;
+  }
+
+  .map_tbl select.inp {
+    width: 100%;
+  }
+}
