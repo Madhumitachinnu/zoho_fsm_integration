@@ -54,3 +54,72 @@ CREATE TABLE IF NOT EXISTS addresses (
 -- contacts and addresses point at each other, so these two are added once addresses exists
 ALTER TABLE contacts ADD CONSTRAINT fk_contacts_service_address FOREIGN KEY (service_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL;
 ALTER TABLE contacts ADD CONSTRAINT fk_contacts_billing_address FOREIGN KEY (billing_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL;
+
+-- ---------------------------------------------------------------------------
+-- Upgrade for the full Contacts module (email optional, address geo code, notes, attachments,
+-- timeline, custom views and import history). Safe to run more than once.
+-- ---------------------------------------------------------------------------
+
+ALTER TABLE contacts MODIFY email VARCHAR(150) NULL;
+ALTER TABLE addresses MODIFY address_name VARCHAR(100) NULL;
+ALTER TABLE addresses ADD COLUMN IF NOT EXISTS territory VARCHAR(100) NULL AFTER country;
+ALTER TABLE addresses ADD COLUMN IF NOT EXISTS latitude DECIMAL(10,7) NULL AFTER territory;
+ALTER TABLE addresses ADD COLUMN IF NOT EXISTS longitude DECIMAL(10,7) NULL AFTER latitude;
+
+CREATE TABLE IF NOT EXISTS contact_notes (
+  note_id INT AUTO_INCREMENT,
+  contact_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_contact_notes PRIMARY KEY (note_id),
+  CONSTRAINT fk_contact_notes_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  contact_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name CHAR(32) NOT NULL,
+  size INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_contact_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_contact_attachments_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
+  CONSTRAINT fk_contact_attachments_note FOREIGN KEY (note_id) REFERENCES contact_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_timeline (
+  event_id INT AUTO_INCREMENT,
+  contact_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  detail VARCHAR(1000) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_contact_timeline PRIMARY KEY (event_id),
+  CONSTRAINT fk_contact_timeline_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_views (
+  view_id INT AUTO_INCREMENT,
+  signup_id INT NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  criteria TEXT NOT NULL,
+  columns_json TEXT NOT NULL,
+  CONSTRAINT pk_contact_views PRIMARY KEY (view_id),
+  CONSTRAINT fk_contact_views_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_imports (
+  import_id INT AUTO_INCREMENT,
+  signup_id INT NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  module VARCHAR(50) NOT NULL DEFAULT 'Contacts',
+  status ENUM('Scheduled', 'Completed', 'Failed') NOT NULL DEFAULT 'Scheduled',
+  total INT NOT NULL DEFAULT 0,
+  added INT NOT NULL DEFAULT 0,
+  updated INT NOT NULL DEFAULT 0,
+  skipped INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_contact_imports PRIMARY KEY (import_id),
+  CONSTRAINT fk_contact_imports_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
