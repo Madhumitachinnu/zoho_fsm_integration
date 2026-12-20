@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Appointments - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="service_appointments.css?v=1">
+</head>
+
+<body>
+
+  <!-- =====================================================
+       1. SIDEBAR (the same menu is on every module)
+       ===================================================== -->
+  <aside class="sidebar">
+    <div class="side_logo"><i class="logo_icon"></i><span>Zoho FSM</span></div>
+
+    <nav class="side_menu">
+      <div class="side_group" title="Home">
+        <i class="ico18" style="background-position:-20px -30px"></i><span class="side_label">Home</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Customers">
+        <i class="ico18" style="background-position:-99px -30px"></i><span class="side_label">Customers</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Customers/Contacts/contacts.html">
+          <i class="bi bi-person-lines-fill" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Contacts</span>
+        </a>
+      </div>
+
+      <!-- Work Order Management is the open group because we are on Service Appointments -->
+      <div class="side_group open current" title="Work Order Management">
+        <i class="ico18" style="background-position:-174px -30px"></i><span class="side_label">Work Order Management</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item active" href="service_appointments.html">
+          <i class="bi bi-calendar-check" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Service Appointments</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Work Plan">
+        <i class="ico18" style="background-position:-501px -279px"></i><span class="side_label">Work Plan</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Work%20Plan/Dispatch%20Console/dispatch_console.html">
+          <i class="bi bi-columns-gap" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Dispatch Console</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Billing">
+        <i class="ico18" style="background-position:-326px -30px"></i><span class="side_label">Billing</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Catalog &amp; Pricing">
+        <i class="ico18" style="background-position:-128px -281px"></i><span class="side_label">Catalog &amp; Pricing</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html">
+          <i class="ico16" style="background-position:-43px -183px"></i><span>Services And Parts</span>
+        </a>
+        <a class="side_item" href="../../Catalog%20and%20Pricing/Price%20Books/price_books.html">
+          <i class="ico16" style="background-position:-398px -248px"></i><span>Price Books</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Workforce">
+        <i class="ico18" style="background-position:-250px -30px"></i><span class="side_label">Workforce</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Team Hub">
+        <i class="ico18" style="background-position:-318px -280px"></i><span class="side_label">Team Hub</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Reports">
+        <i class="ico18" style="background-position:-403px -30px"></i><span class="side_label">Reports</span>
+      </div>
+      <div class="side_sub"></div>
+    </nav>
+
+    <button type="button" class="side_toggle" id="side_toggle" aria-label="Collapse sidebar"><i></i></button>
+  </aside>
+
+
+  <!-- =====================================================
+       2. TOP BAR
+       ===================================================== -->
+  <header class="topbar">
+    <!-- breadcrumb on the list page -->
+    <div class="crumb" id="crumb_list">
+      <span class="c_root">Work Order Management</span><i class="c_sep"></i><span>Service Appointments</span>
+    </div>
+    <!-- breadcrumb on the detail page: Service Appointments becomes a link back to the list -->
+    <div class="crumb" id="crumb_detail" hidden>
+      <span class="c_root">Work Order Management</span><i class="c_sep"></i><a href="#/">Service Appointments</a>
+    </div>
+
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <button type="button" class="top_btn" id="btn_settings" aria-label="Settings"><i class="i_gear"></i></button>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+
+  <!-- =====================================================
+       3. PAGE CONTENT (only one of these three is shown)
+       ===================================================== -->
+  <main class="main">
+
+    <!-- 3a. Empty state, shown when there are no service appointments -->
+    <section class="empty" id="empty_page" hidden>
+      <button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button>
+      <div class="empty_box">
+        <img src="../../../Assets/WorkOrderManagement/service_appointments_empty.svg" alt="" width="278" height="175">
+        <div class="empty_text">
+          <h1>Service Appointments</h1>
+          <p>Book a visit for every work order, pick the day and time window, and give it to the right field agent.
+            Follow each visit from scheduled to dispatched, in progress and completed, and keep a full history of what
+            happened on the way.</p>
+          <div class="empty_actions">
+            <button type="button" class="btn green create_appointment">Create Service Appointment</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3b. List of service appointments -->
+    <section class="list" id="list_page" hidden>
+
+      <div class="list_top" id="top_normal">
+        <div class="left">
+          <button type="button" class="icon_btn" id="btn_filter_open" aria-label="Filter"><i class="bi bi-funnel"></i></button>
+          <button type="button" class="view_btn" id="btn_view"><span id="view_label">All Service Appointments</span><i class="bi bi-chevron-down"></i></button>
+          <button type="button" class="icon_btn sm" id="btn_view_refresh" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        <div class="right">
+          <button type="button" class="btn green create_appointment">Create</button>
+          <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
+        </div>
+      </div>
+
+      <div class="list_top" id="top_selected" hidden>
+        <div class="sel_info">
+          <span id="sel_count">0 Records Selected</span>
+          <span class="top_div"></span>
+          <button type="button" class="link" id="btn_clear_selection">Clear Selection</button>
+        </div>
+        <div class="right">
+          <button type="button" class="btn red" id="btn_bulk_delete">Delete</button>
+        </div>
+      </div>
+
+      <div class="list_body">
+
+        <div class="filter closed" id="filter">
+          <div class="filter_head">
+            <span>Filter Service Appointments</span>
+            <button type="button" class="f_toggle" id="btn_filter_toggle" aria-label="Close filter"><i class="bi bi-chevron-left"></i></button>
+          </div>
+          <div class="filter_scroll">
+            <div class="f_field"><label for="f_number">Appointment Number</label><input class="inp" id="f_number" data-filter="number" placeholder="Type here"></div>
+            <div class="f_field"><label for="f_work_order">Work Order</label><input class="inp" id="f_work_order" data-filter="work_order" placeholder="Type here"></div>
+            <div class="f_field"><label for="f_contact">Contact</label><input class="inp" id="f_contact" data-filter="contact" placeholder="Type here"></div>
+            <div class="f_field"><label for="f_resource">Assigned To</label><input class="inp" id="f_resource" data-filter="resource" placeholder="Type here"></div>
+            <div class="f_field">
+              <label for="f_status">Status</label>
+              <select class="inp" id="f_status" data-filter="status">
+                <option value="">All</option>
+                <option>Scheduled</option>
+                <option>Dispatched</option>
+                <option>In Progress</option>
+                <option>Completed</option>
+                <option>Cannot Complete</option>
+                <option>Cancelled</option>
+              </select>
+            </div>
+            <div class="f_field"><label for="f_from">Scheduled on or after</label><input class="inp" type="date" id="f_from" data-filter="from"></div>
+            <div class="f_field"><label for="f_to">Scheduled on or before</label><input class="inp" type="date" id="f_to" data-filter="to"></div>
+            <button type="button" class="link f_switch" id="btn_filter_clear">Clear all filters</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="grid_scroll">
+            <table id="appointment_table">
+              <colgroup id="col_group"></colgroup>
+              <thead><tr id="head_row"></tr></thead>
+              <tbody id="appointment_rows"></tbody>
+            </table>
+            <div class="grid_none" id="no_rows" hidden>No Records Found</div>
+          </div>
+
+          <div class="grid_foot">
+            <span class="total">Total records : <b id="total_count" title="Click to show the count">###</b></span>
+            <div class="pager">
+              <button type="button" class="prev" id="btn_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+              <span class="num" id="page_number">1</span>
+              <button type="button" class="next" id="btn_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <select class="per_btn" id="per_page" aria-label="Records per page">
+              <option value="10">10 Records per page</option>
+              <option value="20">20 Records per page</option>
+              <option value="30">30 Records per page</option>
+              <option value="50">50 Records per page</option>
+              <option value="100">100 Records per page</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3c. One service appointment -->
+    <section class="dt" id="detail_page" hidden>
+      <div class="dt_head">
+        <div class="dt_title">
+          <h1><span id="d_number"></span> <span class="sa_badge" id="d_status"></span></h1>
+          <div class="dt_meta">
+            <span><i class="bi bi-clipboard-check"></i><span id="d_meta_wo"></span></span>
+            <span><i class="bi bi-person-fill"></i><span id="d_meta_contact"></span></span>
+            <span><i class="bi bi-clock"></i><span id="d_meta_time"></span></span>
+          </div>
+        </div>
+        <div class="dt_acts">
+          <div class="sa_status_btns" id="status_btns"></div>
+          <button type="button" class="btn green" id="dt_edit">Edit</button>
+          <button type="button" class="btn" id="dt_delete">Delete</button>
+          <button type="button" class="nav_btn" id="dt_prev" aria-label="Previous appointment"><i class="bi bi-chevron-left"></i></button>
+          <button type="button" class="nav_btn" id="dt_next" aria-label="Next appointment"><i class="bi bi-chevron-right"></i></button>
+        </div>
+      </div>
+
+      <div class="dt_main">
+        <div class="dt_left">
+          <section class="dt_card">
+            <div class="dt_card_h"><span>Appointment Details</span></div>
+            <div class="dt_card_b">
+              <div class="dt_row"><span class="dt_lbl">Work Order</span><span class="dt_val"><b class="blk" id="d_wo_number"></b><span class="blk" id="d_wo_summary"></span></span></div>
+              <div class="dt_row"><span class="dt_lbl">Status</span><span class="dt_val" id="d_status_text"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Assigned To</span><span class="dt_val" id="d_resource"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Scheduled Start</span><span class="dt_val" id="d_start"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Scheduled End</span><span class="dt_val" id="d_end"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Duration</span><span class="dt_val" id="d_duration"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Earliest Start</span><span class="dt_val" id="d_earliest"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Due Date</span><span class="dt_val" id="d_due"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Actual Start</span><span class="dt_val" id="d_actual_start"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Actual End</span><span class="dt_val" id="d_actual_end"></span></div>
+            </div>
+          </section>
+
+          <section class="dt_card">
+            <div class="dt_card_h"><span>Customer</span></div>
+            <div class="dt_card_b">
+              <div class="dt_row"><span class="dt_lbl">Contact</span><span class="dt_val"><b class="blk" id="d_contact"></b><span class="blk" id="d_contact_email"></span></span></div>
+              <div class="dt_row"><span class="dt_lbl">Phone</span><span class="dt_val" id="d_contact_phone"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Service Address</span><span class="dt_val"><b class="blk" id="d_addr_name"></b><span class="blk" id="d_addr_line"></span></span></div>
+            </div>
+          </section>
+
+          <section class="dt_card">
+            <div class="dt_card_b">
+              <div class="dt_row"><span class="dt_lbl">Created Time</span><span class="dt_val" id="d_created"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Modified Time</span><span class="dt_val" id="d_modified"></span></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="dt_right">
+          <div class="tabs" id="detail_tabs">
+            <button type="button" class="tab on" data-tab="timeline">Timeline</button>
+            <button type="button" class="tab" data-tab="description">Description</button>
+          </div>
+          <div class="tab_body">
+            <div id="tab_timeline">
+              <div class="tab_top"><p class="desc">Every action on this service appointment is recorded here, newest first.</p></div>
+              <div id="tl_list"></div>
+            </div>
+            <div id="tab_description" hidden>
+              <div class="sa_desc" id="d_description"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+
+  <!-- =====================================================
+       4. SMALL POP-UP MENUS (shown next to the button that opens them)
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">WORK ORDER MANAGEMENT</div>
+    <div class="pop_item" id="quick_appointment">Service Appointment</div>
+  </div>
+
+  <div class="pop pop_views" id="pop_view" hidden>
+    <input class="inp" id="view_search" placeholder="Search" autocomplete="off">
+    <div id="view_items"></div>
+  </div>
+
+
+  <!-- =====================================================
+       5. CHOOSE WORK ORDER (the first step of Create, a list plus a quick New Work Order form)
+       ===================================================== -->
+  <div class="modal_wrap" id="wo_modal" hidden>
+    <div class="modal wo_modal" role="dialog" aria-modal="true" aria-label="Choose Work Order">
+      <div class="wo_head">
+        <h3>Create Service Appointment</h3>
+        <button type="button" class="x" id="wo_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <!-- step 1: pick an existing new work order -->
+      <div class="wo_body" id="wo_pick">
+        <div class="row">
+          <label>Choose Work Order</label>
+          <div class="field">
+            <input class="inp req" id="wo_search" placeholder="Search Work Order" autocomplete="off">
+            <div class="wo_list" id="wo_list"></div>
+            <div class="hint">Note : Only new work orders will be listed here.</div>
+            <div class="err" id="e_wo_pick" role="alert" hidden></div>
+          </div>
+        </div>
+        <button type="button" class="link" id="wo_new_link"><i class="bi bi-plus-lg"></i> New Work Order</button>
+      </div>
+
+      <!-- step 2 (optional): a quick work order, because the Work Orders module is not built yet -->
+      <div class="wo_body" id="wo_new" hidden>
+        <div class="row">
+          <label for="nw_summary">Summary</label>
+          <div class="field"><input class="inp req" id="nw_summary" maxlength="255" autocomplete="off"><div class="err" id="e_nw_summary" role="alert" hidden></div></div>
+        </div>
+        <div class="row">
+          <label for="nw_priority">Priority</label>
+          <div class="field">
+            <select class="inp" id="nw_priority"><option value="">Select</option><option>Low</option><option>Medium</option><option>High</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <label for="nw_contact">Contact</label>
+          <div class="field"><select class="inp req" id="nw_contact"><option value="">Select</option></select><div class="err" id="e_nw_contact" role="alert" hidden></div></div>
+        </div>
+        <div class="row">
+          <label for="nw_address">Service Address</label>
+          <div class="field"><select class="inp" id="nw_address"><option value="">Select</option></select><div class="err" id="e_nw_address" role="alert" hidden></div></div>
+        </div>
+      </div>
+
+      <div class="modal_foot">
+        <button type="button" class="btn" id="wo_back" hidden>Back</button>
+        <button type="button" class="btn" id="wo_cancel">Cancel</button>
+        <button type="button" class="btn green" id="wo_next">Next</button>
+        <button type="button" class="btn green" id="wo_save" hidden>Save Work Order</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       6. CREATE / EDIT SERVICE APPOINTMENT (slides in from the right)
+       ===================================================== -->
+  <div class="drawer_wrap ct_drawer" id="appointment_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Service Appointment">
+      <div class="drawer_head">
+        <h2 id="drawer_title">Create Service Appointment</h2>
+        <button type="button" class="x" id="drawer_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <div class="drawer_body">
+        <div class="sec_title">Appointment Information</div>
+
+        <div class="row">
+          <label>Work Order</label>
+          <div class="field"><input class="inp" id="f_wo_text" disabled><div class="hint" id="f_wo_contact"></div></div>
+        </div>
+
+        <div class="row">
+          <label for="a_assigned">Assigned To</label>
+          <div class="field">
+            <select class="inp" id="a_assigned"><option value="">Select</option></select>
+            <div class="err" id="e_assigned_to" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="a_start">Scheduled Start Time</label>
+          <div class="field"><input class="inp req" type="datetime-local" id="a_start"><div class="err" id="e_scheduled_start" role="alert" hidden></div></div>
+        </div>
+
+        <div class="row">
+          <label for="a_end">Scheduled End Time</label>
+          <div class="field"><input class="inp req" type="datetime-local" id="a_end"><div class="err" id="e_scheduled_end" role="alert" hidden></div></div>
+        </div>
+
+        <div class="row">
+          <label for="a_earliest">Earliest Start Time</label>
+          <div class="field"><input class="inp" type="datetime-local" id="a_earliest"><div class="err" id="e_earliest_start" role="alert" hidden></div></div>
+        </div>
+
+        <div class="row">
+          <label for="a_due">Due Date</label>
+          <div class="field"><input class="inp" type="datetime-local" id="a_due"><div class="err" id="e_due_date" role="alert" hidden></div></div>
+        </div>
+
+        <div class="sec_title sec_gap">Address</div>
+
+        <div class="row">
+          <label for="a_address">Service Address</label>
+          <div class="field">
+            <select class="inp" id="a_address"><option value="">Select</option></select>
+            <div class="err" id="e_service_address_id" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="sec_title sec_gap">Description</div>
+
+        <div class="row">
+          <label for="a_description">Description</label>
+          <div class="field"><textarea class="inp area" id="a_description" maxlength="5000"></textarea><div class="err" id="e_description" role="alert" hidden></div></div>
+        </div>
+      </div>
+
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="drawer_cancel">Cancel</button>
+        <button type="button" class="btn green" id="drawer_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       7. CONFIRM WINDOW
+       ===================================================== -->
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true">
+      <div class="modal_body">
+        <h3 id="confirm_title">Confirm Delete</h3>
+        <p id="confirm_text"></p>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="confirm_cancel">Cancel</button>
+        <button type="button" class="btn red" id="confirm_ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       10. NOTIFICATIONS AND PROFILE PANELS
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i
+            class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to
+        display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card">
+        <h4 id="u_business"></h4><span id="u_email"></span>
+      </div>
+      <div class="u_card">
+        <h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small>
+      </div>
+      <div class="u_foot">Get the mobile application</div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       11. TOAST (the green / red message at the top)
+       ===================================================== -->
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="service_appointments.js?v=1"></script>
+</body>
+
+</html>

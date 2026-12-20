@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 278 175" width="278" height="175" role="img" aria-label="Calendar with a checked visit">
+  <ellipse cx="139" cy="160" rx="96" ry="8" fill="#e8f3ee"/>
+  <rect x="52" y="22" width="174" height="124" rx="12" fill="#ffffff" stroke="#1f2532" stroke-width="2.5"/>
+  <path d="M52 34a12 12 0 0 1 12-12h150a12 12 0 0 1 12 12v18H52z" fill="#089949"/>
+  <rect x="86" y="12" width="8" height="22" rx="4" fill="#1f2532"/>
+  <rect x="184" y="12" width="8" height="22" rx="4" fill="#1f2532"/>
+  <g fill="#d9e3e8">
+    <rect x="70" y="66" width="22" height="16" rx="3"/><rect x="100" y="66" width="22" height="16" rx="3"/>
+    <rect x="130" y="66" width="22" height="16" rx="3"/><rect x="160" y="66" width="22" height="16" rx="3"/>
+    <rect x="190" y="66" width="22" height="16" rx="3"/>
+    <rect x="70" y="90" width="22" height="16" rx="3"/><rect x="130" y="90" width="22" height="16" rx="3"/>
+    <rect x="160" y="90" width="22" height="16" rx="3"/><rect x="70" y="114" width="22" height="16" rx="3"/>
+    <rect x="100" y="114" width="22" height="16" rx="3"/>
+  </g>
+  <rect x="100" y="90" width="22" height="16" rx="3" fill="#27b679"/>
+  <rect x="190" y="90" width="22" height="16" rx="3" fill="#ffd36b"/>
+  <circle cx="204" cy="126" r="24" fill="#ffffff" stroke="#1f2532" stroke-width="2.5"/>
+  <circle cx="204" cy="126" r="18" fill="#27b679"/>
+  <path d="M195 126l7 7 12-14" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
