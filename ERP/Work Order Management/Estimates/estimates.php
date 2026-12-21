@@ -1,0 +1,432 @@
+<?php
+// backend of Work Order Management > Estimates
+session_start();
+header("X-Content-Type-Options: nosniff");
+
+function respond($data) {
+  header("Content-Type: application/json");
+  echo json_encode($data);
+  exit;
+}
+function fail($message, $errors = null) {
+  $out = ["success" => false, "message" => $message];
+  if ($errors) $out["errors"] = $errors;
+  respond($out);
+}
+
+if (empty($_SESSION["user_id"])) {
+  respond(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
+}
+$uid = (int) $_SESSION["user_id"];
+session_write_close();
+
+require "../../../DB/db.php";
+mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
+
+$STATUSES = ["New", "Waiting For Approval", "Approved", "Converted to Work Order", "Rejected", "Expired", "Cancelled"];
+
+// uploaded files are saved inside ERP/Settings/Attachments, every file starts with this line so opening it by its URL shows nothing
+$FILES_DIR = dirname(__DIR__, 2) . "/Settings/Attachments";
+const FILE_GUARD = '<?php exit; __halt_compiler();';
+function read_saved($path) { return substr(file_get_contents($path), strlen(FILE_GUARD)); }
+
+// run a prepared statement, every value is bound
+function q($sql, $params = []) {
+  global $conn;
+  $st = $conn->prepare($sql);
+  if ($params) $st->bind_param(str_repeat("s", count($params)), ...$params);
+  $st->execute();
+  $res = $st->get_result();
+  return $res === false ? [] : $res->fetch_all(MYSQLI_ASSOC);
+}
+function new_id() { global $conn; return (int) $conn->insert_id; }
+function text($v) { return trim((string) ($v ?? "")); }
+function blank_null($v) { return $v === "" ? null : $v; }
+
+// "2026-12-20" -> same, null when empty, false when it is not a date
+function read_day($v) {
+  $v = text($v);
+  if ($v === "") return null;
+  $d = DateTime::createFromFormat("Y-m-d", $v);
+  return $d && $d->format("Y-m-d") === $v ? $v : false;
+}
+
+function own_estimate($id) {
+  global $uid;
+  $rows = q("SELECT * FROM estimates WHERE estimate_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  if (!$rows) fail("Estimate not found");
+  return $rows[0];
+}
+function own_contact($id) {
+  global $uid;
+  $rows = q("SELECT * FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  if (!$rows) fail("Contact not found");
+  return $rows[0];
+}
+// an address that belongs to the contact
+function own_address($id, $contact_id) {
+  global $uid;
+  $rows = q("SELECT * FROM addresses WHERE address_id = ? AND contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, (int) $contact_id, $uid]);
+  return $rows ? $rows[0] : null;
+}
+function log_event($estimate_id, $title, $detail = null) {
+  global $uid;
+  q("INSERT INTO estimate_timeline (estimate_id, title, detail, created_by) VALUES (?, ?, ?, ?)",
+    [$estimate_id, mb_substr($title, 0, 255), $detail === null ? null : mb_substr($detail, 0, 1000), $uid]);
+}
+function remove_files($rows) {
+  global $FILES_DIR;
+  foreach ($rows as $r) {
+    $path = $FILES_DIR . "/" . $r["stored_name"] . ".php";
+    if (is_file($path)) unlink($path);
+  }
+}
+function store_uploads($estimate_id, $note_id) {
+  global $FILES_DIR;
+  $count = 0;
+  if (empty($_FILES["files"])) return 0;
+  if (!is_dir($FILES_DIR)) mkdir($FILES_DIR, 0775, true);
+  $f = $_FILES["files"];
+  foreach ($f["name"] as $i => $name) {
+    if ($f["error"][$i] !== UPLOAD_ERR_OK) fail("Could not upload " . $name);
+    if ($f["size"][$i] > 20 * 1024 * 1024) fail("File size should not exceed 20 MB");
+    $stored = bin2hex(random_bytes(16));
+    if (!is_uploaded_file($f["tmp_name"][$i]) || file_put_contents($FILES_DIR . "/" . $stored . ".php", FILE_GUARD . file_get_contents($f["tmp_name"][$i])) === false) fail("Could not upload " . $name);
+    q("INSERT INTO estimate_attachments (estimate_id, note_id, file_name, stored_name, size) VALUES (?, ?, ?, ?, ?)",
+      [$estimate_id, $note_id, mb_substr(basename($name), 0, 255), $stored, $f["size"][$i]]);
+    $count++;
+  }
+  return $count;
+}
+
+
+// the price of a service or part for a price book: a price book of all items marks every price up or down, an individual one has its own rates
+function book_price($item, $book, $rates) {
+  $price = (float) $item["unit_price"];
+  if (!$book) return $price;
+  if ($book["type"] === "Individual Items") {
+    return isset($rates[$item["item_id"]]) ? (float) $rates[$item["item_id"]] : $price;
+  }
+  $pct = (float) $book["percentage"] / 100;
+  return round($book["percent_type"] === "Markdown" ? $price * (1 - $pct) : $price * (1 + $pct), 2);
+}
+
+// the columns every list row and the detail page need
+$SELECT = "SELECT e.*, c.full_name AS contact_name, o.full_name AS owner_name, o.email AS owner_email, b.business_name AS territory,
+    a.name AS asset_name, pb.name AS price_book_name, rq.request_number, w.work_order_number,
+    sa.address_name AS service_name, sa.street_1 AS service_street_1, sa.street_2 AS service_street_2, sa.city AS service_city,
+    sa.state AS service_state, sa.zip_code AS service_zip, sa.country AS service_country,
+    ba.address_name AS billing_name, ba.street_1 AS billing_street_1, ba.street_2 AS billing_street_2, ba.city AS billing_city,
+    ba.state AS billing_state, ba.zip_code AS billing_zip, ba.country AS billing_country
+  FROM estimates e
+  JOIN contacts c ON c.contact_id = e.contact_id
+  JOIN signup o ON o.signup_id = e.owner_id
+  LEFT JOIN business b ON b.signup_id = e.signup_id
+  LEFT JOIN assets a ON a.asset_id = e.asset_id
+  LEFT JOIN price_books pb ON pb.price_book_id = e.price_book_id
+  LEFT JOIN requests rq ON rq.request_id = e.request_id
+  LEFT JOIN work_orders w ON w.work_order_id = e.work_order_id
+  LEFT JOIN addresses sa ON sa.address_id = e.service_address_id
+  LEFT JOIN addresses ba ON ba.address_id = e.billing_address_id";
+
+$action = $_GET["action"] ?? "";
+
+if ($action === "download") {
+  $rows = q("SELECT a.* FROM estimate_attachments a JOIN estimates e ON e.estimate_id = a.estimate_id WHERE a.attachment_id = ? AND e.signup_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
+  if (!$rows || !is_file($FILES_DIR . "/" . $rows[0]["stored_name"] . ".php")) { http_response_code(404); exit("File not found"); }
+  header("Content-Type: application/octet-stream");
+  header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($rows[0]["file_name"]));
+  $data = read_saved($FILES_DIR . "/" . $rows[0]["stored_name"] . ".php");
+  header("Content-Length: " . strlen($data));
+  echo $data;
+  exit;
+}
+
+$writes = ["save", "delete", "status", "convert", "owner_change", "note_save", "note_delete", "file_upload", "file_delete"];
+if (in_array($action, $writes, true)) {
+  // a custom header cannot be sent cross-site without a preflight, which blocks forged requests
+  if ($_SERVER["REQUEST_METHOD"] !== "POST" || ($_SERVER["HTTP_X_REQUESTED_WITH"] ?? "") !== "XMLHttpRequest") fail("Invalid request");
+}
+$in = json_decode($_POST["data"] ?? "{}", true);
+if (!is_array($in)) $in = [];
+
+try {
+  switch ($action) {
+
+  case "me":
+    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.signup_id = s.signup_id WHERE s.signup_id = ?", [$uid]);
+    if (!$u) fail("Account not found");
+    respond(["success" => true, "user" => $u[0] + ["id" => $uid]]);
+
+  case "list":
+    respond(["success" => true, "rows" => q($SELECT . " WHERE e.signup_id = ? AND e.deleted_at IS NULL ORDER BY e.estimate_id DESC LIMIT 5000", [$uid])]);
+
+  case "get":
+    $e = own_estimate($_GET["id"] ?? 0);
+    $rows = q($SELECT . " WHERE e.estimate_id = ?", [$e["estimate_id"]]);
+    respond(["success" => true, "estimate" => $rows[0],
+      "lines" => q("SELECT * FROM estimate_line_items WHERE estimate_id = ? ORDER BY sort_order, line_id", [$e["estimate_id"]]),
+      "timeline" => q("SELECT t.title, t.detail, t.created_at, s.full_name AS by_name FROM estimate_timeline t LEFT JOIN signup s ON s.signup_id = t.created_by WHERE t.estimate_id = ? ORDER BY t.event_id DESC", [$e["estimate_id"]]),
+      "notes" => q("SELECT note_id, title, body, created_at FROM estimate_notes WHERE estimate_id = ? ORDER BY note_id DESC", [$e["estimate_id"]]),
+      "files" => q("SELECT attachment_id, note_id, file_name, size, created_at FROM estimate_attachments WHERE estimate_id = ? ORDER BY attachment_id DESC", [$e["estimate_id"]])]);
+
+  case "request":
+    // the values the Convert to Estimate form starts with
+    $r = q("SELECT request_id, request_number, summary, contact_id, asset_id, email, phone, mobile, service_address_id, billing_address_id FROM requests WHERE request_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) ($_GET["id"] ?? 0), $uid]);
+    if (!$r) fail("Request not found");
+    respond(["success" => true, "request" => $r[0]]);
+
+  case "contacts":
+    $s = "%" . text($_GET["search"] ?? "") . "%";
+    respond(["success" => true, "rows" => q("SELECT c.contact_id, c.full_name, c.email, c.phone, c.mobile, c.company_id, c.price_book_id, p.name AS price_book_name
+      FROM contacts c LEFT JOIN price_books p ON p.price_book_id = c.price_book_id
+      WHERE c.signup_id = ? AND c.deleted_at IS NULL AND (c.full_name LIKE ? OR c.email LIKE ?) ORDER BY c.full_name LIMIT 100", [$uid, $s, $s])]);
+
+  case "assets":
+    $sql = "SELECT asset_id, name, asset_number FROM assets WHERE signup_id = ? AND deleted_at IS NULL";
+    $p = [$uid];
+    if (!empty($_GET["contact_id"])) { $sql .= " AND contact_id = ?"; $p[] = (int) $_GET["contact_id"]; }
+    respond(["success" => true, "rows" => q($sql . " ORDER BY name LIMIT 100", $p)]);
+
+  case "addresses":
+    $c = own_contact($_GET["contact_id"] ?? 0);
+    respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country FROM addresses
+      WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
+
+  case "items":
+    // services or parts, each with the price it has in the chosen price book
+    $type = ($_GET["kind"] ?? "") === "Part" ? "Goods" : "Service";
+    $items = q("SELECT item_id, name, description, unit, unit_price FROM catalog_items WHERE signup_id = ? AND type = ? ORDER BY name LIMIT 500", [$uid, $type]);
+    $book = null;
+    $rates = [];
+    if (!empty($_GET["price_book_id"])) {
+      $b = q("SELECT * FROM price_books WHERE price_book_id = ? AND signup_id = ?", [(int) $_GET["price_book_id"], $uid]);
+      if ($b) {
+        $book = $b[0];
+        foreach (q("SELECT item_id, custom_rate FROM price_book_items WHERE price_book_id = ?", [$book["price_book_id"]]) as $row) $rates[$row["item_id"]] = $row["custom_rate"];
+      }
+    }
+    foreach ($items as &$it) $it["list_price"] = book_price($it, $book, $rates);
+    respond(["success" => true, "rows" => $items]);
+
+  case "save":
+    $id = (int) ($in["estimate_id"] ?? 0);
+    $old = $id ? own_estimate($id) : null;
+    $err = [];
+    $summary = text($in["summary"] ?? "");
+    if ($summary === "") $err["summary"] = "Summary is mandatory";
+    elseif (mb_strlen($summary) > 2000) $err["summary"] = "Use at most 2000 characters";
+    $expiry = read_day($in["expiry_date"] ?? "");
+    if ($expiry === false) $err["expiry_date"] = "Enter a valid date";
+    $email = text($in["email"] ?? "");
+    if ($email === "") $err["email"] = "Email is mandatory";
+    elseif (mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) $err["email"] = "Please enter a valid Email.";
+    $phone = text($in["phone"] ?? "");
+    $mobile = text($in["mobile"] ?? "");
+    if (mb_strlen($phone) > 30) $err["phone"] = "Use at most 30 characters";
+    if (mb_strlen($mobile) > 30) $err["mobile"] = "Use at most 30 characters";
+    $terms = text($in["terms"] ?? "");
+    if (mb_strlen($terms) > 5000) $err["terms"] = "Use at most 5000 characters";
+
+    $c = null;
+    if (empty($in["contact_id"])) $err["contact_id"] = "Contact is mandatory";
+    else $c = own_contact($in["contact_id"]);
+    $service = $billing = null;
+    if ($c) {
+      if (empty($in["service_address_id"])) $err["service_address_id"] = "Service Address is mandatory";
+      elseif (!($service = own_address($in["service_address_id"], $c["contact_id"]))) $err["service_address_id"] = "Address not found";
+      if (!empty($in["billing_address_id"]) && !($billing = own_address($in["billing_address_id"], $c["contact_id"]))) $err["billing_address_id"] = "Address not found";
+    }
+    $asset_id = null;
+    if (!empty($in["asset_id"])) {
+      $a = q("SELECT asset_id FROM assets WHERE asset_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $in["asset_id"], $uid]);
+      if (!$a) $err["asset_id"] = "Asset not found"; else $asset_id = (int) $a[0]["asset_id"];
+    }
+    $book_id = null;
+    if (!empty($in["price_book_id"])) {
+      $b = q("SELECT price_book_id FROM price_books WHERE price_book_id = ? AND signup_id = ?", [(int) $in["price_book_id"], $uid]);
+      if ($b) $book_id = (int) $b[0]["price_book_id"];
+    }
+    $request_id = null;
+    if (!empty($in["request_id"])) {
+      $rq = q("SELECT request_id, status FROM requests WHERE request_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $in["request_id"], $uid]);
+      if ($rq) $request_id = (int) $rq[0]["request_id"];
+    }
+    $dtype = ($in["discount_type"] ?? "Percent") === "Currency" ? "Currency" : "Percent";
+    $discount = (float) ($in["discount"] ?? 0);
+    $adjust = (float) ($in["adjustment"] ?? 0);
+    if ($discount < 0) $err["discount"] = "Discount cannot be negative";
+    if ($dtype === "Percent" && $discount > 100) $err["discount"] = "Discount cannot be more than 100%";
+
+    // the lines: every line needs a name, the amounts are worked out here, never taken from the page
+    $lines = [];
+    $services = 0;
+    foreach (($in["lines"] ?? []) as $i => $ln) {
+      $name = text($ln["item_name"] ?? "");
+      if ($name === "") continue;
+      $kind = ($ln["kind"] ?? "") === "Part" ? "Part" : "Service";
+      $opt = !empty($ln["is_optional"]) ? 1 : 0;
+      $qty = (float) ($ln["quantity"] ?? 0);
+      $price = (float) ($ln["list_price"] ?? 0);
+      if ($qty <= 0) { $err["lines"] = "Quantity must be more than zero"; break; }
+      if ($price < 0) { $err["lines"] = "List Price cannot be negative"; break; }
+      $item = null;
+      if (!empty($ln["item_id"])) {
+        $row = q("SELECT item_id FROM catalog_items WHERE item_id = ? AND signup_id = ?", [(int) $ln["item_id"], $uid]);
+        if ($row) $item = (int) $row[0]["item_id"];
+      }
+      if ($kind === "Service" && !$opt) $services++;
+      $lines[] = [$kind, $opt, $item, mb_substr($name, 0, 255), blank_null(text($ln["description"] ?? "")), $qty, mb_substr(text($ln["unit"] ?? ""), 0, 30),
+        ($ln["quantity_type"] ?? "") === "Auto" ? "Auto" : "Manual", $price, round($qty * $price, 2), count($lines)];
+    }
+    if (!$old && !$services && empty($err["lines"])) $err["lines"] = "Atleast one Service must be selected";
+    if ($err) fail("Please fix the highlighted fields", $err);
+
+    $sub = 0;
+    foreach ($lines as $l) if (!$l[1]) $sub += $l[9];
+    $off = $dtype === "Percent" ? round($sub * $discount / 100, 2) : $discount;
+    $grand = round($sub - $off + $adjust, 2);
+
+    $conn->begin_transaction();
+    $vals = [$summary, $expiry, $c["contact_id"], $c["company_id"], $asset_id, $email, blank_null($phone), blank_null($mobile),
+      $service["address_id"], $billing ? $billing["address_id"] : null, $book_id, $discount, $dtype, $adjust, $sub, $grand, blank_null($terms), !empty($in["retainer_invoice"]) ? 1 : 0];
+    if ($old) {
+      q("UPDATE estimates SET summary = ?, expiry_date = ?, contact_id = ?, company_id = ?, asset_id = ?, email = ?, phone = ?, mobile = ?, service_address_id = ?, billing_address_id = ?,
+         price_book_id = ?, discount = ?, discount_type = ?, adjustment = ?, sub_total = ?, grand_total = ?, terms = ?, retainer_invoice = ? WHERE estimate_id = ? AND signup_id = ?", array_merge($vals, [$id, $uid]));
+      q("DELETE FROM estimate_line_items WHERE estimate_id = ?", [$id]);
+      log_event($id, "Estimate updated");
+      $msg = "Updated Successfully";
+    } else {
+      q("INSERT INTO estimates (summary, expiry_date, contact_id, company_id, asset_id, email, phone, mobile, service_address_id, billing_address_id, price_book_id, discount, discount_type,
+         adjustment, sub_total, grand_total, terms, retainer_invoice, signup_id, owner_id, request_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        array_merge($vals, [$uid, $uid, $request_id]));
+      $id = new_id();
+      q("UPDATE estimates SET estimate_number = ? WHERE estimate_id = ?", ["ES" . $id, $id]);
+      log_event($id, "Estimate created");
+      if ($request_id) {
+        // the request moves on to "Estimate Created"
+        q("UPDATE requests SET status = 'Estimate Created' WHERE request_id = ? AND status IN ('Draft', 'New', 'Estimate Rejected')", [$request_id]);
+        q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$request_id, "Estimate created", "ES" . $id, $uid]);
+      }
+      $body = text($in["note"] ?? "");
+      if ($body !== "") {
+        q("INSERT INTO estimate_notes (estimate_id, title, body) VALUES (?, ?, ?)", [$id, "", $body]);
+        log_event($id, "Note created", $body);
+      }
+      if (!empty($_FILES["files"])) { store_uploads($id, null); log_event($id, "Attachment added"); }
+      $msg = "Saved Successfully";
+    }
+    foreach ($lines as $l) {
+      q("INSERT INTO estimate_line_items (estimate_id, kind, is_optional, item_id, item_name, description, quantity, unit, quantity_type, list_price, amount, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        array_merge([$id], $l));
+    }
+    $conn->commit();
+    respond(["success" => true, "id" => $id, "message" => $msg]);
+
+  case "status":
+    // send / approve / reject / cancel / expire; each is allowed from certain statuses only
+    $e = own_estimate($in["estimate_id"] ?? 0);
+    $flow = [
+      "send" => [["New"], "Waiting For Approval", "Estimate marked as sent"],
+      "approve" => [["New", "Waiting For Approval"], "Approved", "Estimate approved"],
+      "reject" => [["Waiting For Approval"], "Rejected", "Estimate rejected"],
+      "cancel" => [["New", "Waiting For Approval"], "Cancelled", "Estimate cancelled"],
+      "expire" => [["Waiting For Approval"], "Expired", "Estimate marked as expired"],
+      "resend" => [["Waiting For Approval"], "Waiting For Approval", "Estimate sent again"]
+    ];
+    $do = $in["do"] ?? "";
+    if (!isset($flow[$do])) fail("Invalid status");
+    list($from, $to, $line) = $flow[$do];
+    if (!in_array($e["status"], $from, true)) fail("An estimate that is " . $e["status"] . " cannot be changed to " . $to);
+    $conn->begin_transaction();
+    q("UPDATE estimates SET status = ?, status_changed_at = NOW() WHERE estimate_id = ? AND signup_id = ?", [$to, $e["estimate_id"], $uid]);
+    log_event($e["estimate_id"], $line);
+    if ($to === "Rejected" && $e["request_id"]) {
+      q("UPDATE requests SET status = 'Estimate Rejected' WHERE request_id = ? AND status = 'Estimate Created'", [$e["request_id"]]);
+      q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$e["request_id"], "Estimate rejected", $e["estimate_number"], $uid]);
+    }
+    $conn->commit();
+    respond(["success" => true, "message" => "Updated Successfully"]);
+
+  case "convert":
+    // Convert to Work Order: the Work Orders module is not built yet, so this creates the work order row the other modules already use
+    $e = own_estimate($in["estimate_id"] ?? 0);
+    if ($e["status"] !== "Approved") fail("Only an approved estimate can be converted to a work order");
+    $conn->begin_transaction();
+    q("INSERT INTO work_orders (signup_id, summary, contact_id, service_address_id) VALUES (?, ?, ?, ?)", [$uid, mb_substr($e["summary"], 0, 255), $e["contact_id"], $e["service_address_id"]]);
+    $wid = new_id();
+    q("UPDATE work_orders SET work_order_number = ? WHERE work_order_id = ?", ["WO-" . $wid, $wid]);
+    q("UPDATE estimates SET work_order_id = ?, status = 'Converted to Work Order', status_changed_at = NOW() WHERE estimate_id = ?", [$wid, $e["estimate_id"]]);
+    log_event($e["estimate_id"], "Converted to work order", "WO-" . $wid);
+    if ($e["request_id"]) {
+      q("UPDATE requests SET work_order_id = ?, status = 'Work In Progress' WHERE request_id = ?", [$wid, $e["request_id"]]);
+      q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$e["request_id"], "Converted to work order", "WO-" . $wid, $uid]);
+    }
+    $conn->commit();
+    respond(["success" => true, "message" => "Converted to Work Order Successfully"]);
+
+  case "owner_change":
+    $e = own_estimate($in["estimate_id"] ?? 0);
+    // the account owner is the only user until the Users module exists
+    if ((int) ($in["owner_id"] ?? 0) !== $uid) fail("User not found");
+    q("UPDATE estimates SET owner_id = ? WHERE estimate_id = ?", [$uid, $e["estimate_id"]]);
+    log_event($e["estimate_id"], "Owner changed");
+    respond(["success" => true, "message" => "Updated Successfully"]);
+
+  case "delete":
+    $ids = $in["ids"] ?? [];
+    if (!is_array($ids) || !$ids) fail("Nothing selected");
+    foreach ($ids as $id) {
+      $e = own_estimate($id);
+      q("UPDATE estimates SET deleted_at = NOW() WHERE estimate_id = ? AND signup_id = ?", [$e["estimate_id"], $uid]);
+    }
+    respond(["success" => true, "message" => "Deleted Successfully"]);
+
+  case "note_save":
+    $e = own_estimate($in["id"] ?? 0);
+    $body = text($in["body"] ?? "");
+    $title = mb_substr(text($in["title"] ?? ""), 0, 255);
+    if ($body === "" && empty($_FILES["files"])) fail("Note cannot be empty");
+    $nid = (int) ($in["note_id"] ?? 0);
+    if ($nid) {
+      if (!q("SELECT 1 FROM estimate_notes WHERE note_id = ? AND estimate_id = ?", [$nid, $e["estimate_id"]])) fail("Note not found");
+      q("UPDATE estimate_notes SET title = ?, body = ? WHERE note_id = ?", [$title, $body, $nid]);
+      log_event($e["estimate_id"], "Note updated", $body);
+    } else {
+      q("INSERT INTO estimate_notes (estimate_id, title, body) VALUES (?, ?, ?)", [$e["estimate_id"], $title, $body]);
+      $nid = new_id();
+      log_event($e["estimate_id"], "Note created", $body);
+    }
+    store_uploads($e["estimate_id"], $nid);
+    respond(["success" => true]);
+
+  case "note_delete":
+    $rows = q("SELECT n.* FROM estimate_notes n JOIN estimates e ON e.estimate_id = n.estimate_id WHERE n.note_id = ? AND e.signup_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
+    if (!$rows) fail("Note not found");
+    $files = q("SELECT stored_name FROM estimate_attachments WHERE note_id = ?", [$rows[0]["note_id"]]);
+    q("DELETE FROM estimate_notes WHERE note_id = ?", [$rows[0]["note_id"]]);
+    remove_files($files);
+    log_event($rows[0]["estimate_id"], "Note deleted");
+    respond(["success" => true]);
+
+  case "file_upload":
+    $e = own_estimate($in["id"] ?? 0);
+    if (!store_uploads($e["estimate_id"], null)) fail("Choose a file to upload");
+    log_event($e["estimate_id"], "Attachment added");
+    respond(["success" => true]);
+
+  case "file_delete":
+    $rows = q("SELECT a.* FROM estimate_attachments a JOIN estimates e ON e.estimate_id = a.estimate_id WHERE a.attachment_id = ? AND e.signup_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
+    if (!$rows) fail("File not found");
+    q("DELETE FROM estimate_attachments WHERE attachment_id = ?", [$rows[0]["attachment_id"]]);
+    remove_files($rows);
+    log_event($rows[0]["estimate_id"], "Attachment deleted");
+    respond(["success" => true]);
+
+  default:
+    fail("Unknown request");
+  }
+} catch (Throwable $ex) {
+  try { $conn->rollback(); } catch (Throwable $x) {}
+  fail("Something went wrong, please try again");
+}
