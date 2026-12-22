@@ -365,7 +365,7 @@ $(function () {
     $g.append($head);
 
     $.each(resources, function (i, r) {
-      var mine = today.filter(function (a) { return a.assigned_to === r.id && a.status !== "Cancelled"; });
+      var mine = today.filter(function (a) { return a.assigned_to === r.id && a.status !== "Cancelled" && a.status !== "Terminated"; });
       var busy = 0;
       $.each(mine, function (j, a) { busy += (toDate(a.scheduled_end) - toDate(a.scheduled_start)) / 3600000; });
       var percent = Math.min(100, Math.round(busy / WORK_HOURS * 100));

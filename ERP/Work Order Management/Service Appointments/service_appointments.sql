@@ -63,3 +63,65 @@ CREATE TABLE IF NOT EXISTS service_appointment_timeline (
   CONSTRAINT pk_service_appointment_timeline PRIMARY KEY (event_id),
   CONSTRAINT fk_service_appointment_timeline_appointment FOREIGN KEY (appointment_id) REFERENCES service_appointments (appointment_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
+
+-- ---------------------------------------------------------------------------
+-- Upgrade: fields of Zoho's Create Work Order and Create Service Appointment forms. Safe to run more than once.
+ALTER TABLE work_orders
+  ADD COLUMN IF NOT EXISTS type VARCHAR(40) NOT NULL DEFAULT 'Service',
+  ADD COLUMN IF NOT EXISTS due_date DATE NULL,
+  ADD COLUMN IF NOT EXISTS billing_address_id INT NULL,
+  ADD COLUMN IF NOT EXISTS preferred_date_1 DATE NULL,
+  ADD COLUMN IF NOT EXISTS preferred_date_2 DATE NULL,
+  ADD COLUMN IF NOT EXISTS preference_note VARCHAR(2000) NULL,
+  ADD COLUMN IF NOT EXISTS asset_id INT NULL,
+  MODIFY priority ENUM('Low', 'Medium', 'Critical', 'High') NULL;
+
+-- service lines of a work order (Zoho names them SVC-1, SVC-2 ...)
+CREATE TABLE IF NOT EXISTS work_order_services (
+  line_id INT AUTO_INCREMENT,
+  work_order_id INT NOT NULL,
+  item_id INT NOT NULL,
+  quantity DECIMAL(10,2) NOT NULL DEFAULT 1,
+  CONSTRAINT pk_work_order_services PRIMARY KEY (line_id),
+  CONSTRAINT fk_wos_work_order FOREIGN KEY (work_order_id) REFERENCES work_orders (work_order_id) ON DELETE CASCADE,
+  CONSTRAINT fk_wos_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+ALTER TABLE service_appointments
+  ADD COLUMN IF NOT EXISTS summary VARCHAR(255) NULL,
+  ADD COLUMN IF NOT EXISTS type VARCHAR(40) NULL,
+  ADD COLUMN IF NOT EXISTS asset_id INT NULL,
+  ADD COLUMN IF NOT EXISTS schedule_type ENUM('Time-bound', 'All Day') NOT NULL DEFAULT 'Time-bound',
+  ADD COLUMN IF NOT EXISTS duration_min INT NOT NULL DEFAULT 0,
+  MODIFY status ENUM('Scheduled', 'Dispatched', 'In Progress', 'Completed', 'Cannot Complete', 'Cancelled', 'Terminated') NOT NULL DEFAULT 'Scheduled';
+
+CREATE TABLE IF NOT EXISTS service_appointment_services (
+  appointment_id INT NOT NULL,
+  line_id INT NOT NULL,
+  CONSTRAINT pk_sa_services PRIMARY KEY (appointment_id, line_id),
+  CONSTRAINT fk_sas_appointment FOREIGN KEY (appointment_id) REFERENCES service_appointments (appointment_id) ON DELETE CASCADE,
+  CONSTRAINT fk_sas_line FOREIGN KEY (line_id) REFERENCES work_order_services (line_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS service_appointment_notes (
+  note_id INT AUTO_INCREMENT,
+  appointment_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_sa_notes PRIMARY KEY (note_id),
+  CONSTRAINT fk_san_appointment FOREIGN KEY (appointment_id) REFERENCES service_appointments (appointment_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS service_appointment_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  appointment_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name VARCHAR(64) NOT NULL,
+  size INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_sa_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_saa_appointment FOREIGN KEY (appointment_id) REFERENCES service_appointments (appointment_id) ON DELETE CASCADE,
+  CONSTRAINT fk_saa_note FOREIGN KEY (note_id) REFERENCES service_appointment_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;

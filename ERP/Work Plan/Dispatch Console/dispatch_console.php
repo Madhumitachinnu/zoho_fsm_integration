@@ -87,7 +87,7 @@ try {
   case "schedule":
     // drag and drop: a new resource and / or a new time
     $a = own_appointment($in["appointment_id"] ?? 0);
-    if (in_array($a["status"], ["Completed", "Cannot Complete", "Cancelled"], true)) fail("A " . strtolower($a["status"]) . " appointment cannot be rescheduled");
+    if (in_array($a["status"], ["Completed", "Cannot Complete", "Cancelled", "Terminated"], true)) fail("A " . strtolower($a["status"]) . " appointment cannot be rescheduled");
     $start = read_date($in["scheduled_start"] ?? "");
     $end = read_date($in["scheduled_end"] ?? "");
     if ($start === false || $end === false) fail("Enter a valid date and time");
@@ -96,7 +96,7 @@ try {
     if ($resource !== $uid) fail("Service resource not found");
     // one agent cannot be in two places at once
     $clash = q("SELECT appointment_number FROM service_appointments WHERE signup_id = ? AND assigned_to = ? AND appointment_id <> ? AND deleted_at IS NULL
-      AND status NOT IN ('Completed', 'Cannot Complete', 'Cancelled') AND scheduled_start < ? AND scheduled_end > ? LIMIT 1",
+      AND status NOT IN ('Completed', 'Cannot Complete', 'Cancelled', 'Terminated') AND scheduled_start < ? AND scheduled_end > ? LIMIT 1",
       [$uid, $resource, $a["appointment_id"], $end, $start]);
     if ($clash) fail("The service resource is already booked for " . $clash[0]["appointment_number"] . " at that time");
     q("UPDATE service_appointments SET assigned_to = ?, scheduled_start = ?, scheduled_end = ? WHERE appointment_id = ? AND signup_id = ?",
