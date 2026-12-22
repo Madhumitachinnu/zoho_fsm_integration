@@ -11,7 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="assets.css?v=3">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="assets.css?v=6">
 </head>
 
 <body>
@@ -208,6 +209,7 @@
           <button type="button" class="link" id="btn_clear_selection">Clear Selection</button>
         </div>
         <div class="right">
+          <button type="button" class="btn" id="btn_mass_update">Mass Update</button>
           <button type="button" class="btn red" id="btn_bulk_delete">Delete</button>
           <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
         </div>
@@ -222,12 +224,15 @@
                 class="bi bi-chevron-left"></i></button>
             <span>Filter Assets</span>
           </div>
-          <div class="filter_scroll">
+          <div class="filter_scroll" id="filter_simple">
             <div class="f_field"><label for="f_name">Asset Name</label>
               <div><input class="inp" id="f_name" data-filter="name" placeholder="Type here"></div>
             </div>
             <div class="f_field"><label for="f_number">Asset Number</label>
               <div><input class="inp" id="f_number" data-filter="asset_number" placeholder="Type here"></div>
+            </div>
+            <div class="f_field"><label for="f_giai">GIAI</label>
+              <div><input class="inp" id="f_giai" data-filter="giai" placeholder="Type here"></div>
             </div>
             <div class="f_field"><label for="f_item">Service And Part</label>
               <div><input class="inp" id="f_item" data-filter="item_name" placeholder="Type here"></div>
@@ -235,9 +240,25 @@
             <div class="f_field"><label for="f_contact">Contact</label>
               <div><input class="inp" id="f_contact" data-filter="contact_name" placeholder="Type here"></div>
             </div>
+            <div class="f_field"><label for="f_company">Company</label>
+              <div><input class="inp" id="f_company" data-filter="company" placeholder="Type here"></div>
+            </div>
             <div class="f_field"><label for="f_address">Address</label>
               <div><input class="inp" id="f_address" data-filter="address" placeholder="Type here"></div>
             </div>
+            <div class="f_field"><label for="f_created">Created Time</label>
+              <div><input class="inp" id="f_created" data-filter="created_text" placeholder="Type here"></div>
+            </div>
+            <button type="button" class="link f_switch" id="btn_adv_on">Switch to Advanced Filter &raquo;</button>
+          </div>
+          <div class="filter_adv" id="filter_adv" hidden>
+            <div class="adv_search"><input class="inp" id="adv_search" placeholder="Search" autocomplete="off"></div>
+            <div class="filter_scroll" id="adv_fields"></div>
+            <div class="adv_foot">
+              <button type="button" class="btn" id="adv_clear">Clear</button>
+              <button type="button" class="btn green" id="adv_apply">Apply Filter</button>
+            </div>
+            <button type="button" class="link f_switch" id="btn_adv_off">Switch to Simple Filter &raquo;</button>
           </div>
         </div>
 
@@ -245,44 +266,9 @@
         <div class="grid">
           <div class="grid_scroll">
             <table id="asset_table">
-              <colgroup>
-                <col style="width:31px">
-                <col style="width:200px">
-                <col style="width:150px">
-                <col style="width:180px">
-                <col style="width:180px">
-                <col style="width:150px">
-                <col style="width:230px">
-                <col style="width:190px">
-                <col style="width:40px">
-              </colgroup>
+              <colgroup id="col_group"></colgroup>
               <thead>
-                <tr>
-                  <th class="chk"><input type="checkbox" id="chk_all" aria-label="Select all"></th>
-                  <th class="pinned sortable" style="left:31px" data-sort="name">
-                    <div class="th_in"><span class="th_label">Asset Name</span><i class="bi bi-pin-angle"></i><i
-                        class="sort_icon bi"></i></div>
-                  </th>
-                  <th class="sortable" data-sort="asset_number">
-                    <div class="th_in"><span class="th_label">Asset Number</span><i class="sort_icon bi"></i></div>
-                  </th>
-                  <th class="sortable" data-sort="item_name">
-                    <div class="th_in"><span class="th_label">Service And Part</span><i class="sort_icon bi"></i></div>
-                  </th>
-                  <th class="sortable" data-sort="contact_name">
-                    <div class="th_in"><span class="th_label">Contact</span><i class="sort_icon bi"></i></div>
-                  </th>
-                  <th class="sortable" data-sort="company">
-                    <div class="th_in"><span class="th_label">Company</span><i class="sort_icon bi"></i></div>
-                  </th>
-                  <th class="sortable" data-sort="address">
-                    <div class="th_in"><span class="th_label">Address</span><i class="sort_icon bi"></i></div>
-                  </th>
-                  <th class="sortable" data-sort="created_at">
-                    <div class="th_in"><span class="th_label">Created Time</span><i class="sort_icon bi"></i></div>
-                  </th>
-                  <th></th>
-                </tr>
+                <tr id="head_row"></tr>
               </thead>
               <tbody id="asset_rows"></tbody>
             </table>
@@ -316,9 +302,10 @@
       <div class="dt_head">
         <div class="dt_title">
           <h1 id="d_name"></h1>
+          <p class="dt_desc" id="d_head_desc"></p>
           <div class="dt_meta">
-            <span id="d_meta_number_box"><i class="bi bi-hash"></i><span id="d_meta_number"></span></span>
-            <span id="d_meta_contact_box"><i class="bi bi-person-fill"></i><span id="d_meta_contact"></span></span>
+            <span id="d_meta_number_box"><i class="bi bi-grid-1x2-fill"></i><span id="d_meta_number"></span></span>
+            <span id="d_meta_item_box"><i class="bi bi-box-fill"></i><span id="d_meta_item"></span></span>
             <span><i class="bi bi-person-badge-fill"></i><span class="owner_name"></span></span>
           </div>
         </div>
@@ -336,75 +323,46 @@
       </div>
 
       <div class="dt_main">
-        <!-- left column: small cards -->
+        <!-- left column: the cards scroll together -->
         <div class="dt_left">
           <section class="dt_card">
-            <button type="button" class="dt_card_h" aria-expanded="true"><span>Asset Details</span><i
-                class="bi bi-caret-down-fill"></i></button>
+            <button type="button" class="dt_card_h" aria-expanded="true"><span>Details</span><i class="bi bi-caret-down-fill"></i></button>
             <div class="dt_card_b">
-              <div class="dt_row"><i class="bi bi-hash"></i><span class="dt_lbl">Asset Number</span><span class="dt_val"
-                  id="d_number"></span></div>
-              <div class="dt_row"><i class="bi bi-box-seam"></i><span class="dt_lbl">Service And Part</span><span
-                  class="dt_val" id="d_item"></span></div>
-              <div class="dt_row"><i class="bi bi-diagram-3"></i><span class="dt_lbl">Parent Asset</span><span
-                  class="dt_val" id="d_parent"></span></div>
-              <div class="dt_row"><i class="bi bi-upc"></i><span class="dt_lbl">GIAI</span><span class="dt_val"
-                  id="d_giai"></span></div>
-              <div class="dt_blk"><span class="dt_lbl"><i class="bi bi-text-left"></i>Description</span><span
-                  class="dt_val as_desc" id="d_description"></span></div>
+              <div class="dt_blk dt_item"><span class="dt_lbl"><i class="bi bi-file-earmark-text"></i>Service And Part</span><span class="dt_val g" id="d_item"></span></div>
+              <div class="dt_row"><i class="bi bi-file-earmark-text"></i><span class="dt_lbl">Parent Asset</span><span class="dt_val" id="d_parent"></span></div>
+              <div class="dt_row"><i class="bi bi-input-cursor-text"></i><span class="dt_lbl">GIAI</span><span class="dt_val" id="d_giai"></span></div>
+              <div class="dt_row"><i class="bi bi-calendar-check"></i><span class="dt_lbl">Ordered Date</span><span class="dt_val" id="d_ordered_date"></span></div>
+              <div class="dt_row"><i class="bi bi-calendar2-plus"></i><span class="dt_lbl">Purchased Date</span><span class="dt_val" id="d_purchased_date"></span></div>
+              <div class="dt_row"><i class="bi bi-calendar2-event"></i><span class="dt_lbl">Installation Date</span><span class="dt_val" id="d_installation_date"></span></div>
+              <div class="dt_row"><i class="bi bi-calendar2-x"></i><span class="dt_lbl">Warranty Expiration</span><span class="dt_val" id="d_warranty_expiration"></span></div>
             </div>
           </section>
 
           <section class="dt_card">
-            <button type="button" class="dt_card_h" aria-expanded="true"><span>Dates</span><i
-                class="bi bi-caret-down-fill"></i></button>
+            <button type="button" class="dt_card_h" aria-expanded="true"><span>Company &amp; Contact</span><i class="bi bi-caret-down-fill"></i></button>
             <div class="dt_card_b">
-              <div class="dt_row"><i class="bi bi-cart"></i><span class="dt_lbl">Ordered Date</span><span class="dt_val"
-                  id="d_ordered_date"></span></div>
-              <div class="dt_row"><i class="bi bi-tools"></i><span class="dt_lbl">Installation Date</span><span
-                  class="dt_val" id="d_installation_date"></span></div>
-              <div class="dt_row"><i class="bi bi-bag-check"></i><span class="dt_lbl">Purchased Date</span><span
-                  class="dt_val" id="d_purchased_date"></span></div>
-              <div class="dt_row"><i class="bi bi-shield-check"></i><span class="dt_lbl">Warranty Expiration</span><span
-                  class="dt_val" id="d_warranty_expiration"></span></div>
+              <p class="dt_none" id="d_company"></p>
+              <div class="dt_row"><i class="bi bi-person-circle"></i><a class="dt_val g" id="d_contact"></a></div>
+              <div class="dt_row" id="d_email_row"><i class="bi bi-envelope"></i><span class="dt_val" id="d_contact_email"></span></div>
+              <div class="dt_row" id="d_phone_row"><i class="bi bi-telephone"></i><span class="dt_val" id="d_contact_phone"></span></div>
             </div>
           </section>
 
           <section class="dt_card">
-            <button type="button" class="dt_card_h" aria-expanded="true"><span>Contact Details</span><i
-                class="bi bi-caret-down-fill"></i></button>
-            <div class="dt_card_b">
-              <div class="dt_row"><i class="bi bi-person"></i><span class="dt_lbl">Contact</span><span class="dt_val"
-                  id="d_contact"></span></div>
-              <div class="dt_row"><i class="bi bi-envelope"></i><span class="dt_lbl">Email</span><span class="dt_val"
-                  id="d_contact_email"></span></div>
-              <div class="dt_row"><i class="bi bi-phone"></i><span class="dt_lbl">Mobile</span><span class="dt_val"
-                  id="d_contact_mobile"></span></div>
-              <div class="dt_row"><i class="bi bi-buildings"></i><span class="dt_lbl">Company</span><span class="dt_val"
-                  id="d_company"></span></div>
-            </div>
-          </section>
-
-          <section class="dt_card">
-            <button type="button" class="dt_card_h" aria-expanded="true"><span>Address</span><i
-                class="bi bi-caret-down-fill"></i></button>
+            <button type="button" class="dt_card_h" aria-expanded="true"><span>Address</span><i class="bi bi-caret-down-fill"></i></button>
             <div class="dt_card_b">
               <div class="dt_blk">
                 <span class="dt_lbl"><i class="bi bi-geo-alt"></i>Address</span>
-                <span class="dt_val"><b class="blk" id="d_address_name"></b><span class="blk"
-                    id="d_address_line"></span></span>
+                <span class="dt_val"><b class="blk dt_upper" id="d_address_name"></b><span class="blk" id="d_address_line"></span></span>
               </div>
             </div>
           </section>
 
           <section class="dt_card">
             <div class="dt_card_b">
-              <div class="dt_blk"><span class="dt_lbl">Owner</span><span class="dt_val g owner_name"></span><small
-                  class="owner_email"></small></div>
-              <div class="dt_blk"><span class="dt_lbl">Created By</span><span class="dt_val g owner_name"></span><small
-                  id="d_created"></small></div>
-              <div class="dt_blk"><span class="dt_lbl">Modified By</span><span class="dt_val g owner_name"></span><small
-                  id="d_modified"></small></div>
+              <div class="dt_blk"><span class="dt_lbl"><i class="bi bi-award"></i>Owner</span><span class="dt_val g owner_name"></span><small class="owner_email"></small></div>
+              <div class="dt_blk"><span class="dt_lbl"><i class="bi bi-file-earmark-plus"></i>Created By</span><span class="dt_val g owner_name"></span><small id="d_created"></small></div>
+              <div class="dt_blk"><span class="dt_lbl"><i class="bi bi-file-earmark-diff"></i>Modified By</span><span class="dt_val g owner_name"></span><small id="d_modified"></small></div>
             </div>
           </section>
         </div>
@@ -413,15 +371,21 @@
         <div class="dt_right">
           <div class="dt_tabs" role="tablist">
             <button type="button" role="tab" class="on" aria-selected="true" data-tab="timeline">Timeline</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="addresses">Addresses</button>
             <button type="button" role="tab" aria-selected="false" data-tab="notes">Notes</button>
-            <button type="button" role="tab" aria-selected="false" data-tab="children">Child Assets <span class="dt_tab_n"
-                id="d_child_count">0</span></button>
+            <button type="button" role="tab" aria-selected="false" data-tab="attachments">Attachments</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="related" class="dt_more_tab" title="Related List" aria-label="Related List"><i class="bi bi-three-dots"></i><span>Related list</span></button>
           </div>
           <!-- Timeline -->
           <div class="dt_panel" role="tabpanel" data-panel="timeline">
             <div class="tab_top">
               <p class="desc">All the actions and events related to this Asset are recorded in a chronological order.</p>
               <div class="right">
+                <select class="dd" id="tl_kind" aria-label="Updates">
+                  <option value="all">Show all updates</option>
+                  <option value="module">Show updates only in Assets module</option>
+                  <option value="related">Show updates related to Assets module</option>
+                </select>
                 <select class="dd" id="tl_range" aria-label="Time range">
                   <option>All Time</option>
                   <option>Last 7 days</option>
@@ -456,24 +420,52 @@
               <div class="notes" id="note_list"></div>
             </div>
           </div>
-          <!-- Child Assets: the assets that have this one as their parent -->
-          <div class="dt_panel" role="tabpanel" data-panel="children" hidden>
+          <!-- Addresses: the asset's own address, then the contact's other addresses -->
+          <div class="dt_panel" role="tabpanel" data-panel="addresses" hidden>
+            <div class="dt_sec"><h2>Addresses</h2><button type="button" class="link" id="dt_add_addr"><i class="bi bi-plus-lg"></i> Create</button></div>
+            <div class="rel_scroll"><table class="as_child">
+              <thead><tr><th>Address Name</th><th>Street 1</th><th>Street 2</th><th>City</th><th>State</th><th>Country</th><th>Zip Code</th></tr></thead>
+              <tbody id="own_addr_rows"></tbody>
+            </table></div>
+            <div class="ct_addr_none" id="no_own_addr" hidden>No Records Found</div>
+            <div class="dt_sec"><h2>Contact Addresses</h2></div>
+            <div class="rel_scroll"><table class="as_child">
+              <thead><tr><th>Address Name</th><th>Street 1</th><th>Street 2</th><th>City</th><th>State</th><th>Country</th><th>Zip Code</th></tr></thead>
+              <tbody id="other_addr_rows"></tbody>
+            </table></div>
+            <div class="ct_addr_none" id="no_other_addr" hidden>No Records Found</div>
+          </div>
+          <!-- Attachments -->
+          <div class="dt_panel" role="tabpanel" data-panel="attachments" hidden>
+            <div class="blank" id="files_blank">
+              <div class="art"></div>
+              <h3>Attachments</h3>
+              <p>View, upload, and manage all attachments related to this record in one place. Collaborate by adding notes and reviewing all attached files directly within this Record.</p>
+              <button type="button" class="btn green add_file">Add Attachments</button>
+            </div>
+            <div id="files_box" hidden>
+              <div class="dt_sec"><h2>Attachments</h2><button type="button" class="link add_file"><i class="bi bi-plus-lg"></i> Add</button></div>
+              <table class="as_child">
+                <thead><tr><th>File Name</th><th>Size</th><th>Attached On</th><th></th></tr></thead>
+                <tbody id="file_rows"></tbody>
+              </table>
+            </div>
+            <input type="file" id="file_picker" multiple hidden>
+          </div>
+          <!-- Related list -->
+          <div class="dt_panel" role="tabpanel" data-panel="related" hidden>
             <div class="dt_sec">
               <h2>Child Assets</h2>
               <button type="button" class="link" id="dt_add_child"><i class="bi bi-plus-lg"></i> Create</button>
             </div>
-            <table class="as_child" id="child_table">
+            <div class="rel_scroll"><table class="as_child" id="child_table">
               <thead>
-                <tr>
-                  <th>Asset Name</th>
-                  <th>Asset Number</th>
-                  <th>Service And Part</th>
-                  <th>Contact</th>
-                </tr>
+                <tr><th>Asset Name</th><th>Asset Number</th><th>Service And Part</th><th>Contact</th><th>Company</th><th>Address</th><th>Asset Owner</th><th>Created Time</th></tr>
               </thead>
               <tbody id="child_rows"></tbody>
-            </table>
+            </table></div>
             <div class="ct_addr_none" id="no_children" hidden>No Records Found</div>
+            <div id="related_other"></div>
           </div>
         </div>
       </div>
@@ -600,16 +592,32 @@
   </div>
 
   <div class="pop" id="pop_view" hidden>
-    <div class="pop_title">DEFAULT VIEWS</div>
-    <div class="pop_item on">All Assets</div>
+    <input class="inp view_search" id="view_search" placeholder="Search" autocomplete="off" aria-label="Search views">
+    <div id="view_items"></div>
+    <button type="button" class="pop_item view_new" id="btn_new_view"><i class="bi bi-plus-lg"></i> Create Custom View</button>
   </div>
 
   <div class="pop" id="pop_more" hidden>
+    <div class="pop_item" id="more_owner">Change Owner</div>
+    <div class="pop_item" id="more_clone">Clone</div>
     <div class="pop_item" id="more_delete">Delete</div>
   </div>
 
   <div class="pop" id="pop_list_more" hidden>
     <div class="pop_item" id="more_import">Import Data</div>
+  </div>
+
+  <div class="pop" id="pop_col_menu" hidden>
+    <div class="pop_item" id="col_manage"><i class="bi bi-sliders2"></i> Manage Column</div>
+    <div class="pop_item" id="col_reset"><i class="bi bi-arrow-repeat"></i> Reset Column Size</div>
+    <div class="pop_item" id="col_wrap"><i class="bi bi-text-wrap"></i> Wrap Text</div>
+  </div>
+
+  <div class="pop pop_cols" id="pop_cols" hidden>
+    <h4>Manage Column</h4>
+    <input class="inp" id="cols_search" placeholder="Search" autocomplete="off">
+    <div class="cols_list" id="cols_list"></div>
+    <div class="cols_foot"><button type="button" class="btn" id="cols_cancel">Cancel</button><button type="button" class="btn green" id="cols_apply">Apply</button></div>
   </div>
 
 
@@ -630,7 +638,7 @@
         <div class="row">
           <label for="name">Asset Name</label>
           <div class="field">
-            <input class="inp req" id="name" maxlength="255" autocomplete="off" aria-required="true">
+            <input class="inp req" id="name" autocomplete="off" aria-required="true">
             <div class="err" id="e_name" role="alert" hidden></div>
           </div>
         </div>
@@ -638,7 +646,7 @@
         <div class="row">
           <label for="description">Description</label>
           <div class="field">
-            <textarea class="inp as_area" id="description" maxlength="2000" rows="2"></textarea>
+            <textarea class="inp as_area" id="description" rows="2"></textarea>
             <div class="err" id="e_description" role="alert" hidden></div>
           </div>
         </div>
@@ -646,7 +654,7 @@
         <div class="row">
           <label for="asset_number">Asset Number</label>
           <div class="field">
-            <input class="inp" id="asset_number" maxlength="100" autocomplete="off">
+            <input class="inp" id="asset_number" autocomplete="off">
             <div class="err" id="e_asset_number" role="alert" hidden></div>
           </div>
         </div>
@@ -684,7 +692,7 @@
         <div class="row">
           <label for="giai">GIAI</label>
           <div class="field">
-            <input class="inp" id="giai" maxlength="100" autocomplete="off">
+            <input class="inp" id="giai" autocomplete="off">
             <div class="err" id="e_giai" role="alert" hidden></div>
           </div>
         </div>
@@ -692,7 +700,7 @@
         <div class="row">
           <label for="ordered_date">Ordered Date</label>
           <div class="field as_wide">
-            <input class="inp as_date" id="ordered_date" placeholder="MMM DD, YYYY" readonly>
+            <input class="inp as_date" id="ordered_date" placeholder="MMM DD, YYYY" autocomplete="off">
             <div class="err" id="e_ordered_date" role="alert" hidden></div>
           </div>
         </div>
@@ -700,7 +708,7 @@
         <div class="row">
           <label for="installation_date">Installation Date</label>
           <div class="field as_wide">
-            <input class="inp as_date" id="installation_date" placeholder="MMM DD, YYYY" readonly>
+            <input class="inp as_date" id="installation_date" placeholder="MMM DD, YYYY" autocomplete="off">
             <div class="err" id="e_installation_date" role="alert" hidden></div>
           </div>
         </div>
@@ -708,7 +716,7 @@
         <div class="row">
           <label for="purchased_date">Purchased Date</label>
           <div class="field as_wide">
-            <input class="inp as_date" id="purchased_date" placeholder="MMM DD, YYYY" readonly>
+            <input class="inp as_date" id="purchased_date" placeholder="MMM DD, YYYY" autocomplete="off">
             <div class="err" id="e_purchased_date" role="alert" hidden></div>
           </div>
         </div>
@@ -716,7 +724,7 @@
         <div class="row">
           <label for="warranty_expiration">Warranty Expiration</label>
           <div class="field as_wide">
-            <input class="inp as_date" id="warranty_expiration" placeholder="MMM DD, YYYY" readonly>
+            <input class="inp as_date" id="warranty_expiration" placeholder="MMM DD, YYYY" autocomplete="off">
             <div class="err" id="e_warranty_expiration" role="alert" hidden></div>
           </div>
         </div>
@@ -760,8 +768,17 @@
               <button type="button" class="as_x" data-kind="address" aria-label="Clear" hidden><i class="bi bi-x"></i></button>
               <button type="button" class="lk_btn as_open" data-kind="address" aria-label="Select address"><i
                   class="bi bi-geo-alt"></i></button>
+              <div class="ac_list" data-kind="address" hidden></div>
             </div>
-            <div class="ct_addr_text" id="txt_address"></div>
+            <div class="addr_card" id="addr_card" hidden>
+              <div class="ac_body"><b id="card_name"></b><span id="card_lines"></span></div>
+              <button type="button" class="ac_x" id="card_clear" aria-label="Clear address"><i class="bi bi-x-lg"></i></button>
+              <div class="ac_tools">
+                <button type="button" id="card_change" aria-label="Change address" title="Change"><i class="bi bi-arrow-repeat"></i></button>
+                <button type="button" id="card_edit" aria-label="Edit address" title="Edit"><i class="bi bi-pencil"></i></button>
+                <button type="button" id="card_add" aria-label="Add address" title="Add"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
             <div class="err" id="e_address_id" role="alert" hidden></div>
           </div>
         </div>
@@ -774,18 +791,148 @@
     </div>
   </div>
 
+  <!-- "Create New" under Contact -->
+  <div class="drawer_wrap ct_drawer sub_drawer" id="contact_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Create Contact">
+      <div class="drawer_head"><h2>Create Contact</h2><button type="button" class="x sub_close" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <div class="sec_title">Contact Details</div>
+        <div class="row"><label for="c_salutation">Salutation</label><div class="field"><select class="inp" id="c_salutation"><option value="">-None-</option><option>Mr.</option><option>Mrs.</option><option>Ms.</option><option>Dr.</option><option>Prof.</option></select></div></div>
+        <div class="row"><label for="c_first_name">First Name</label><div class="field"><input class="inp" id="c_first_name" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="c_last_name">Last Name</label><div class="field"><input class="inp req" id="c_last_name" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="c_email">Email</label><div class="field"><input class="inp" id="c_email" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="c_phone">Phone</label><div class="field"><input class="inp" id="c_phone" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="c_mobile">Mobile</label><div class="field"><input class="inp" id="c_mobile" autocomplete="off" inputmode="numeric"><div class="err" hidden></div></div></div>
+        <div class="row"><label>Company</label><div class="field"><div class="lk"><input class="inp" placeholder="Search Company" disabled><button type="button" class="lk_btn" disabled aria-label="Company lookup"><i class="bi bi-buildings"></i></button></div></div></div>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn sub_close">Cancel</button><button type="button" class="btn green" id="contact_save">Save</button></div>
+    </div>
+  </div>
+
+  <!-- "Create New" under Service And Part -->
+  <div class="drawer_wrap ct_drawer sub_drawer" id="part_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Create Service And Part">
+      <div class="drawer_head"><h2>Create Service And Part</h2><select class="inp part_type" disabled aria-label="Type"><option>Parts</option></select><button type="button" class="x sub_close" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <div class="sec_title">Part Details</div>
+        <div class="row"><label for="p_name">Name</label><div class="field"><input class="inp req" id="p_name" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="p_unit">Unit</label><div class="field"><select class="inp" id="p_unit"><option value="">-None-</option><option>Box</option><option>Carton</option><option>Dozen</option><option>Each</option><option>Hours</option><option>Impressions</option><option>Lb</option><option>M</option><option>Pack</option><option>Pages</option><option>Pieces</option><option>Quantity</option><option>Reams</option><option>Sheet</option><option>Spiral Binder</option><option>Sq Ft</option></select><div class="err" hidden></div></div></div>
+        <div class="row"><label for="p_unit_price">Unit Price</label><div class="field"><input class="inp req" id="p_unit_price" autocomplete="off" inputmode="decimal"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="p_sku">SKU</label><div class="field"><input class="inp" id="p_sku" autocomplete="off"><div class="err" hidden></div></div></div>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn sub_close">Cancel</button><button type="button" class="btn green" id="part_save">Save</button></div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Address -->
+  <div class="drawer_wrap ct_drawer sub_drawer addr_drawer" id="address_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Address">
+      <div class="drawer_head"><h2 id="address_title">Add Address</h2><button type="button" class="x sub_close" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <div class="row" id="af_relation_row" hidden><label>Address relation</label><div class="field"><input class="inp" value="Asset" disabled></div></div>
+        <div class="row"><label for="af_address_name">Address Name</label><div class="field"><input class="inp" id="af_address_name" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="af_street_1">Street 1</label><div class="field"><input class="inp" id="af_street_1" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="af_street_2">Street 2</label><div class="field"><input class="inp" id="af_street_2" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="af_city">City</label><div class="field"><input class="inp" id="af_city" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="af_state">State</label><div class="field"><input class="inp" id="af_state" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="af_zip_code">Zip Code</label><div class="field"><input class="inp" id="af_zip_code" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="af_country">Country</label><div class="field"><input class="inp" id="af_country" autocomplete="off"><div class="err" hidden></div></div></div>
+        <div class="row"><label for="af_territory">Territory</label><div class="field"><div class="lk"><input class="inp" id="af_territory" placeholder="Search Territory" autocomplete="off"><button type="button" class="lk_btn" disabled aria-label="Territory lookup"><i class="bi bi-globe"></i></button></div><div class="err" hidden></div></div></div>
+        <div class="row">
+          <label>Geo Code</label>
+          <div class="field">
+            <div class="geo">
+              <input class="inp" id="af_latitude" placeholder="Latitude" aria-label="Latitude" autocomplete="off" inputmode="decimal">
+              <input class="inp" id="af_longitude" placeholder="Longitude" aria-label="Longitude" autocomplete="off" inputmode="decimal">
+              <button type="button" class="lk_btn" id="af_locate" aria-label="Locate address" title="Locate address"><i class="bi bi-search"></i></button>
+            </div>
+            <div class="err" id="ae_geo" hidden></div>
+            <div class="geo_map">
+              <div class="map_tabs"><button type="button" class="on" data-layer="map">Map</button><button type="button" data-layer="satellite">Satellite</button></div>
+              <div id="af_map"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn sub_close">Cancel</button><button type="button" class="btn green" id="address_save">Save</button></div>
+    </div>
+  </div>
+
+  <!-- Create Custom View -->
+  <div class="drawer_wrap ct_drawer" id="view_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Create Custom View">
+      <div class="drawer_head"><h2>Create Custom View</h2><button type="button" class="x" id="view_close" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <div class="sec_title">Name</div>
+        <div class="vw_name"><input class="inp req" id="vw_name" maxlength="150" placeholder="Type here" autocomplete="off"><div class="err" id="e_vw_name" hidden></div></div>
+        <div class="sec_title sec_gap">Criteria</div>
+        <div id="vw_criteria"></div>
+        <button type="button" class="link" id="vw_add_criteria"><i class="bi bi-plus-lg"></i> Add Criteria</button>
+        <div class="sec_title sec_gap">Choose Columns</div>
+        <div class="vw_cols">
+          <div class="vw_pane"><h5>Available Columns</h5><input class="inp" id="vw_col_search" placeholder="Search" autocomplete="off"><div class="vw_list" id="vw_available"></div></div>
+          <div class="vw_pane"><h5>Selected Columns</h5><div class="vw_list" id="vw_selected"></div></div>
+        </div>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn" id="view_cancel">Cancel</button><button type="button" class="btn green" id="view_save">Save</button></div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="viewtype_modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <h3>Create Custom View</h3>
+        <label class="rd"><input type="radio" name="vt" value="scratch" checked> Create from Scratch</label>
+        <label class="rd"><input type="radio" name="vt" value="clone"> Clone from Existing</label>
+        <select class="inp" id="vt_source" hidden></select>
+      </div>
+      <div class="modal_foot"><button type="button" class="btn" id="vt_cancel">Cancel</button><button type="button" class="btn green" id="vt_create">Create</button></div>
+    </div>
+  </div>
+
+  <!-- Change Owner -->
+  <div class="modal_wrap" id="owner_modal" hidden>
+    <div class="modal owner_box" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <button type="button" class="box_x" id="owner_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <i class="bi bi-person-gear box_icon"></i>
+        <h3>Change Owner</h3>
+        <div class="as_lk owner_lk">
+          <input class="inp req" id="owner_input" placeholder="Search Owner" autocomplete="off">
+          <button type="button" class="as_x" id="owner_clear" aria-label="Clear"><i class="bi bi-x"></i></button>
+          <div class="ac_list" id="owner_list" hidden></div>
+        </div>
+      </div>
+      <div class="modal_foot"><button type="button" class="btn" id="owner_cancel">Cancel</button><button type="button" class="btn green" id="owner_save">Change</button></div>
+    </div>
+  </div>
+
+  <!-- Mass Update -->
+  <div class="modal_wrap" id="mass_update_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <h3>Mass Update</h3>
+        <div class="row"><label for="mu_field">Field Name</label><div class="field"><select class="inp" id="mu_field"><option value="">Select</option><option value="name">Asset Name</option><option value="description">Description</option><option value="giai">GIAI</option><option value="asset_number">Asset Number</option><option value="ordered_date">Ordered Date</option><option value="purchased_date">Purchased Date</option><option value="installation_date">Installation Date</option><option value="warranty_expiration">Warranty Expiration</option></select></div></div>
+        <div class="row" id="mu_val_wrap" hidden><label for="mu_val">Field Value</label><div class="field"><input class="inp" id="mu_val" autocomplete="off"><div class="err" id="mu_err" hidden></div></div></div>
+      </div>
+      <div class="modal_foot"><button type="button" class="btn" id="mu_cancel">Cancel</button><button type="button" class="btn green" id="mu_save">Save</button></div>
+    </div>
+  </div>
+
   <!-- the small calendar under the date boxes -->
   <div class="as_cal" id="calendar" hidden>
     <div class="as_cal_head">
-      <button type="button" id="cal_prev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>
-      <span id="cal_title"></span>
-      <button type="button" id="cal_next" aria-label="Next month"><i class="bi bi-chevron-right"></i></button>
+      <span class="as_cal_title"><span class="m" id="cal_month"></span> <span class="y" id="cal_year"></span></span>
+      <button type="button" class="nav" id="cal_prev_year" aria-label="Previous Year"><i class="bi bi-chevron-double-left"></i></button>
+      <button type="button" class="nav" id="cal_prev" aria-label="Previous Month"><i class="bi bi-chevron-left"></i></button>
+      <button type="button" class="nav" id="cal_next" aria-label="Next Month"><i class="bi bi-chevron-right"></i></button>
+      <button type="button" class="nav" id="cal_next_year" aria-label="Next Year"><i class="bi bi-chevron-double-right"></i></button>
     </div>
-    <div class="as_cal_days"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+    <div class="as_cal_days"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
     <div class="as_cal_grid" id="cal_grid"></div>
     <div class="as_cal_foot">
-      <button type="button" class="link" id="cal_today">Today</button>
-      <button type="button" class="link" id="cal_clear">Clear</button>
+      <button type="button" id="cal_today">Today</button>
+      <button type="button" id="cal_clear">Clear</button>
     </div>
   </div>
 
@@ -797,9 +944,9 @@
     <div class="modal addr_modal" role="dialog" aria-modal="true">
       <div class="am_head">
         <h3 id="lookup_title"></h3>
-        <button type="button" class="x" id="lookup_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="btn green" id="lookup_create">Create</button>
       </div>
-      <div class="am_filter">
+      <div class="am_filter" id="lookup_filter">
         <div class="am_field" id="lookup_field_box">
           <select class="inp sel_native" id="lookup_field" aria-label="Search in"></select>
         </div>
@@ -820,6 +967,7 @@
           <span class="num" id="lookup_page">1</span>
           <button type="button" id="lookup_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
         </span>
+        <button type="button" class="btn" id="lookup_close">Cancel</button>
       </div>
     </div>
   </div>
@@ -855,6 +1003,9 @@
           <textarea id="n_body" placeholder="Add a note..." maxlength="5000"></textarea>
           <div class="err" id="e_n_body" role="alert" hidden></div>
           <button type="button" class="link add_title" id="btn_add_title"><i class="bi bi-plus-lg"></i> Add Title</button>
+          <h5 class="drop_title">Attachments</h5>
+          <div class="drop" id="n_drop">Drag file here or <button type="button" class="link" id="btn_browse">browse</button> to upload<input type="file" id="n_files" multiple hidden></div>
+          <div class="pending_files" id="n_pending"></div>
         </div>
       </div>
       <div class="modal_foot">
@@ -923,6 +1074,7 @@
       <td class="chk"><input type="checkbox" class="row_chk" aria-label="Select row"></td>
       <td class="first pinned" style="left:31px"></td>
       <td></td>
+      <td class="col_parent"></td>
       <td></td>
       <td></td>
       <td></td>
@@ -956,7 +1108,8 @@
   </template>
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="assets.js?v=3"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="assets.js?v=6"></script>
 </body>
 
 </html>

@@ -10,10 +10,10 @@ CREATE TABLE IF NOT EXISTS assets (
   signup_id INT NOT NULL,
   name VARCHAR(255) NOT NULL,
   description TEXT NULL,
-  asset_number VARCHAR(100) NULL,
+  asset_number VARCHAR(255) NULL,
   item_id INT NULL,                       -- Service And Part, mandatory on the form; NULL only if that item is deleted later
   parent_asset_id INT NULL,
-  giai VARCHAR(100) NULL,                 -- Global Individual Asset Identifier
+  giai VARCHAR(255) NULL,                 -- Global Individual Asset Identifier
   ordered_date DATE NULL,
   installation_date DATE NULL,
   purchased_date DATE NULL,
@@ -64,3 +64,33 @@ CREATE TABLE IF NOT EXISTS asset_timeline (
   CONSTRAINT fk_asset_timeline_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE CASCADE,
   INDEX idx_asset_timeline_asset (asset_id)
 ) ENGINE=InnoDB;
+
+-- the Attachments tab (note_id is set when the file came with a note)
+CREATE TABLE IF NOT EXISTS asset_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  signup_id INT NOT NULL,
+  asset_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name CHAR(32) NOT NULL,
+  size INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_asset_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_asset_attachments_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
+  CONSTRAINT fk_asset_attachments_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE CASCADE,
+  CONSTRAINT fk_asset_attachments_note FOREIGN KEY (note_id) REFERENCES asset_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- custom views of the asset list
+CREATE TABLE IF NOT EXISTS asset_views (
+  view_id INT AUTO_INCREMENT,
+  signup_id INT NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  criteria TEXT NOT NULL,
+  columns_json TEXT NOT NULL,
+  CONSTRAINT pk_asset_views PRIMARY KEY (view_id),
+  CONSTRAINT fk_asset_views_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- databases made before 22 Dec 2026: Zoho allows 255 characters in Asset Number and GIAI (safe to run again)
+ALTER TABLE assets MODIFY asset_number VARCHAR(255) NULL, MODIFY giai VARCHAR(255) NULL;

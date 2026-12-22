@@ -24,7 +24,7 @@ require "../../../DB/db.php";
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 // text fields: name => max length
-$TEXTS = ["name" => 255, "asset_number" => 100, "giai" => 100, "description" => 2000];
+$TEXTS = ["name" => 120, "asset_number" => 255, "giai" => 255, "description" => 2000];
 $DATES = ["ordered_date", "installation_date", "purchased_date", "warranty_expiration"];
 
 // run a prepared statement, every value is bound
@@ -36,6 +36,11 @@ function q($sql, $params = []) {
   $res = $st->get_result();
   return $res === false ? [] : $res->fetch_all(MYSQLI_ASSOC);
 }
+// uploaded files are saved inside ERP/Settings/Attachments, every file starts with this line so opening it by its URL shows nothing
+$FILES_DIR = dirname(__DIR__, 2) . "/Settings/Attachments";
+const FILE_GUARD = '<?php exit; __halt_compiler();';
+$UNITS = ["", "Box", "Carton", "Dozen", "Each", "Hours", "Impressions", "Lb", "M", "Pack", "Pages", "Pieces", "Quantity", "Reams", "Sheet", "Spiral Binder", "Sq Ft"];
+$SALUTATIONS = ["Mr.", "Mrs.", "Ms.", "Dr.", "Prof."];
 function new_id() { global $conn; return (int) $conn->insert_id; }
 function text($v) { return trim((string) ($v ?? "")); }
 function blank_null($v) { return $v === "" ? null : $v; }
@@ -48,7 +53,8 @@ function valid_date($s) {
 
 // the columns every list / lookup row needs, names of the linked records included
 $ROW_SQL = "SELECT a.asset_id, a.name, a.asset_number, a.item_id, a.parent_asset_id, a.contact_id, a.address_id, a.company_id,
-    a.created_at, i.name AS item_name, c.full_name AS contact_name, p.name AS parent_name,
+    a.giai, a.description, a.ordered_date, a.installation_date, a.purchased_date, a.warranty_expiration, a.created_at, a.modified_at,
+    i.name AS item_name, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, c.full_name AS contact_full_name, p.name AS parent_name,
     ad.address_name, ad.street_1, ad.street_2, ad.city, ad.state, ad.zip_code, ad.country
   FROM assets a
   LEFT JOIN catalog_items i ON i.item_id = a.item_id AND i.signup_id = a.signup_id
@@ -74,7 +80,7 @@ function check_asset($in, $id = 0) {
   $v = [];
   foreach ($TEXTS as $f => $max) {
     $v[$f] = text($in[$f] ?? "");
-    if (mb_strlen($v[$f]) > $max) $e[$f] = "Use at most $max characters";
+    if (mb_strlen($v[$f]) > $max) $e[$f] = "Maximum $max are allowed";
   }
   if ($v["name"] === "") $e["name"] = "Asset Name is mandatory";
 
@@ -85,7 +91,7 @@ function check_asset($in, $id = 0) {
 
   $v["item_id"] = (int) ($in["item_id"] ?? 0);
   if (!$v["item_id"]) $e["item_id"] = "Service And Part is mandatory";
-  elseif (!q("SELECT 1 FROM catalog_items WHERE item_id = ? AND signup_id = ?", [$v["item_id"], $uid])) $e["item_id"] = "Choose a service or part from the list";
+  elseif (!q("SELECT 1 FROM catalog_items WHERE item_id = ? AND signup_id = ? AND type = 'Goods'", [$v["item_id"], $uid])) $e["item_id"] = "Choose a part from the list";
 
   $v["contact_id"] = (int) ($in["contact_id"] ?? 0);
   if (!$v["contact_id"]) $e["contact_id"] = "Contact is mandatory";
@@ -133,7 +139,8 @@ function log_event($asset_id, $message, $detail = null) {
 function log_contact($contact_id, $message) {
   global $uid;
   if (!$contact_id || !has_table("contact_timeline")) return;
-  q("INSERT INTO contact_timeline (signup_id, contact_id, message) VALUES (?, ?, ?)", [$uid, $contact_id, mb_substr($message, 0, 1000)]);
+  // the Contacts table has no signup_id; its columns are contact_id, title and detail
+  q("INSERT INTO contact_timeline (contact_id, title) VALUES (?, ?)", [$contact_id, mb_substr($message, 0, 255)]);
 }
 function shown($v) { return ($v === null || $v === "") ? "blank value" : $v; }
 // "2026-12-19" -> "Dec 19, 2026"
@@ -144,6 +151,31 @@ function labelled($id) {
   $r = q("$ROW_SQL WHERE a.asset_id = ? AND a.signup_id = ?", [(int) $id, $uid]);
   $a = q("SELECT * FROM assets WHERE asset_id = ? AND signup_id = ?", [(int) $id, $uid]);
   return $a[0] + $r[0];
+}
+// files sent with a note or from the Attachments tab; returns how many were stored
+function store_uploads($asset_id, $note_id) {
+  global $uid, $FILES_DIR;
+  if (empty($_FILES["files"])) return 0;
+  if (!is_dir($FILES_DIR)) mkdir($FILES_DIR, 0775, true);
+  $f = $_FILES["files"];
+  $count = 0;
+  foreach ($f["name"] as $i => $name) {
+    if ($f["error"][$i] !== UPLOAD_ERR_OK) fail("Could not upload " . $name);
+    if ($f["size"][$i] > 20 * 1024 * 1024) fail("File size should not exceed 20 MB");
+    $stored = bin2hex(random_bytes(16));
+    if (!is_uploaded_file($f["tmp_name"][$i]) || file_put_contents($FILES_DIR . "/" . $stored . ".php", FILE_GUARD . file_get_contents($f["tmp_name"][$i])) === false) fail("Could not upload " . $name);
+    q("INSERT INTO asset_attachments (signup_id, asset_id, note_id, file_name, stored_name, size) VALUES (?, ?, ?, ?, ?, ?)",
+      [$uid, $asset_id, $note_id, mb_substr(basename($name), 0, 255), $stored, $f["size"][$i]]);
+    $count++;
+  }
+  return $count;
+}
+function remove_files($rows) {
+  global $FILES_DIR;
+  foreach ($rows as $r) {
+    $path = $FILES_DIR . "/" . $r["stored_name"] . ".php";
+    if (is_file($path)) unlink($path);
+  }
 }
 function describe($a) {
   return ["Asset Name" => $a["name"], "Description" => $a["description"], "Asset Number" => $a["asset_number"],
@@ -161,7 +193,21 @@ function write_values($v) {
 
 $action = $_GET["action"] ?? "";
 
-$writes = ["save", "delete", "import", "note_save", "note_delete"];
+// file download is the only GET that returns something other than json
+if ($action === "download") {
+  $rows = q("SELECT * FROM asset_attachments WHERE attachment_id = ? AND signup_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
+  $path = $rows ? $FILES_DIR . "/" . $rows[0]["stored_name"] . ".php" : "";
+  if (!$rows || !is_file($path)) { http_response_code(404); exit("File not found"); }
+  $data = substr(file_get_contents($path), strlen(FILE_GUARD));
+  header("Content-Type: application/octet-stream");
+  header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($rows[0]["file_name"]));
+  header("Content-Length: " . strlen($data));
+  echo $data;
+  exit;
+}
+
+$writes = ["save", "delete", "import", "note_save", "note_delete", "contact_save", "part_save", "address_save",
+  "mass_update", "owner_change", "file_upload", "file_delete", "view_save", "view_delete"];
 if (in_array($action, $writes, true)) {
   // a custom header cannot be sent cross-site without a preflight, which blocks forged requests
   if ($_SERVER["REQUEST_METHOD"] !== "POST" || ($_SERVER["HTTP_X_REQUESTED_WITH"] ?? "") !== "XMLHttpRequest") fail("Invalid request");
@@ -170,7 +216,7 @@ $in = json_decode($_POST["data"] ?? "{}", true);
 if (!is_array($in)) $in = [];
 
 // a database made before this module existed: say what to run instead of a vague error
-if ($action !== "me" && !(has_table("assets") && has_table("asset_notes") && has_table("asset_timeline"))) {
+if ($action !== "me" && !(has_table("assets") && has_table("asset_notes") && has_table("asset_timeline") && has_table("asset_attachments") && has_table("asset_views"))) {
   fail("Assets are not set up yet, run ERP/Customers/Assets/assets.sql once");
 }
 
@@ -184,26 +230,156 @@ try {
 
   case "list":
     // every asset at once (capped), the page filters, sorts and pages them itself
-    respond(["success" => true, "rows" => q("$ROW_SQL WHERE a.signup_id = ? AND a.deleted_at IS NULL ORDER BY a.asset_id DESC LIMIT 5000", [$uid])]);
+    respond(["success" => true, "rows" => q("$ROW_SQL WHERE a.signup_id = ? AND a.deleted_at IS NULL ORDER BY a.asset_id DESC LIMIT 5000", [$uid]), "views" => q("SELECT view_id, name, criteria, columns_json FROM asset_views WHERE signup_id = ? ORDER BY name", [$uid])]);
 
   case "get":
     $a = own_asset($_GET["id"] ?? 0);
     $row = q("$ROW_SQL WHERE a.asset_id = ? AND a.signup_id = ?", [$a["asset_id"], $uid])[0];
-    $contact = q("SELECT email, mobile, phone FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [$a["contact_id"], $uid]);
+    $contact = q("SELECT full_name, email, mobile, phone FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [$a["contact_id"], $uid]);
     respond(["success" => true, "asset" => $a + $row, "contact" => $contact ? $contact[0] : null,
       "children" => q("$ROW_SQL WHERE a.parent_asset_id = ? AND a.signup_id = ? AND a.deleted_at IS NULL ORDER BY a.asset_id DESC", [$a["asset_id"], $uid]),
       "notes" => q("SELECT note_id, title, body, created_at, modified_at FROM asset_notes WHERE asset_id = ? AND signup_id = ? ORDER BY note_id DESC", [$a["asset_id"], $uid]),
+      "files" => q("SELECT attachment_id, note_id, file_name, size, created_at FROM asset_attachments WHERE asset_id = ? AND signup_id = ? ORDER BY attachment_id DESC", [$a["asset_id"], $uid]),
+      "addresses" => q("SELECT * FROM addresses WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [$a["contact_id"], $uid]),
       "timeline" => q("SELECT message, detail, created_at FROM asset_timeline WHERE asset_id = ? AND signup_id = ? ORDER BY event_id DESC", [$a["asset_id"], $uid])]);
 
   case "parts":
-    respond(["success" => true, "rows" => q("SELECT item_id, name, type, unit, unit_price, sku FROM catalog_items WHERE signup_id = ? ORDER BY name LIMIT 5000", [$uid])]);
+    respond(["success" => true, "rows" => q("SELECT item_id, name, type, unit, unit_price, sku FROM catalog_items WHERE signup_id = ? AND type = 'Goods' ORDER BY name LIMIT 5000", [$uid])]);   // Zoho lists parts only, not services
 
   case "contacts":
-    respond(["success" => true, "rows" => q("SELECT contact_id, full_name, company_id, email, mobile, phone FROM contacts WHERE signup_id = ? AND deleted_at IS NULL ORDER BY full_name LIMIT 5000", [$uid])]);
+    respond(["success" => true, "rows" => q("SELECT contact_id, full_name, TRIM(CONCAT_WS(' ', first_name, last_name)) AS short_name, company_id, email, mobile, phone FROM contacts WHERE signup_id = ? AND deleted_at IS NULL ORDER BY full_name LIMIT 5000", [$uid])]);
 
   case "addresses":
     if (!own_contact_exists($_GET["contact_id"] ?? 0)) fail("Contact not found");
-    respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country FROM addresses WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [(int) $_GET["contact_id"], $uid])]);
+    respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude FROM addresses WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [(int) $_GET["contact_id"], $uid])]);
+
+  // "Create New" under the Contact box. Same rules as the Contacts page.
+  case "contact_save":
+    $v = [];
+    foreach (["salutation", "first_name", "last_name", "email", "phone", "mobile"] as $f) $v[$f] = text($in[$f] ?? "");
+    $e = [];
+    if ($v["salutation"] !== "" && !in_array($v["salutation"], $SALUTATIONS, true)) $e["salutation"] = "Choose a valid salutation";
+    if (mb_strlen($v["first_name"]) > 40) $e["first_name"] = "First Name can have at most 40 characters";
+    if ($v["last_name"] === "") $e["last_name"] = "Last Name is mandatory";
+    elseif (mb_strlen($v["last_name"]) > 80) $e["last_name"] = "Last Name can have at most 80 characters";
+    if ($v["email"] !== "" && (mb_strlen($v["email"]) > 150 || !filter_var($v["email"], FILTER_VALIDATE_EMAIL))) $e["email"] = "Please enter a valid Email.";
+    if (mb_strlen($v["phone"]) > 30) $e["phone"] = "Use at most 30 characters";
+    if ($v["mobile"] !== "" && !preg_match('/^[0-9]{10}$/', $v["mobile"])) $e["mobile"] = "Mobile number must be 10 digits";
+    if ($e) fail("Please correct the highlighted fields", $e);
+    q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, signup_id) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      [blank_null($v["salutation"]), blank_null($v["first_name"]), $v["last_name"], blank_null($v["email"]), blank_null($v["phone"]), blank_null($v["mobile"]), $uid]);
+    $cid = new_id();
+    log_contact($cid, "Contact created");
+    respond(["success" => true, "row" => q("SELECT contact_id, full_name, TRIM(CONCAT_WS(' ', first_name, last_name)) AS short_name, company_id, email, mobile, phone FROM contacts WHERE contact_id = ?", [$cid])[0]]);
+
+  // "Create New" under the Service And Part box, always a part
+  case "part_save":
+    $name = text($in["name"] ?? "");
+    $unit = text($in["unit"] ?? "");
+    $price = text($in["unit_price"] ?? "");
+    $sku = text($in["sku"] ?? "");
+    $e = [];
+    if ($name === "") $e["name"] = "Name is mandatory";
+    elseif (mb_strlen($name) > 255) $e["name"] = "Maximum 255 are allowed";
+    if (!in_array($unit, $UNITS, true)) $e["unit"] = "Please select a valid unit";
+    if ($price === "") $e["unit_price"] = "Unit Price is mandatory";
+    elseif (!is_numeric($price) || $price < 0 || $price > 9999999999999) $e["unit_price"] = "Please enter a valid amount";
+    if (mb_strlen($sku) > 100) $e["sku"] = "Maximum 100 are allowed";
+    if ($e) fail("Please correct the highlighted fields", $e);
+    q("INSERT INTO catalog_items (signup_id, type, name, unit, unit_price, sku) VALUES (?, 'Goods', ?, ?, ?, ?)", [$uid, $name, $unit, round((float) $price, 2), $sku]);
+    $iid = new_id();
+    if (has_table("catalog_timeline")) q("INSERT INTO catalog_timeline (item_id, message) VALUES (?, ?)", [$iid, "Part created"]);
+    respond(["success" => true, "row" => q("SELECT item_id, name, type, unit, unit_price, sku FROM catalog_items WHERE item_id = ?", [$iid])[0]]);
+
+  // add or edit an address of the chosen contact
+  case "address_save":
+    $cid = (int) ($in["contact_id"] ?? 0);
+    if (!own_contact_exists($cid)) fail("Contact not found");
+    $v = [];
+    $e = [];
+    foreach (["address_name" => 100, "street_1" => 150, "street_2" => 150, "city" => 100, "state" => 100, "zip_code" => 20, "country" => 100, "territory" => 100] as $f => $max) {
+      $v[$f] = text($in[$f] ?? "");
+      if (mb_strlen($v[$f]) > $max) $e[$f] = "Maximum $max are allowed";
+    }
+    foreach (["latitude" => 90, "longitude" => 180] as $f => $max) {
+      $raw = text($in[$f] ?? "");
+      $v[$f] = null;
+      if ($raw === "") continue;
+      if (!is_numeric($raw) || abs((float) $raw) > $max) $e[$f] = "Enter a valid $f";
+      else $v[$f] = (float) $raw;
+    }
+    if (!$e && ($v["latitude"] === null) !== ($v["longitude"] === null)) $e["latitude"] = "Please enter value for both latitude and longitude";
+    $any = $v["latitude"] !== null;
+    foreach (["address_name", "street_1", "street_2", "city", "state", "zip_code", "country"] as $f) if ($v[$f] !== "") $any = true;
+    if (!$e && !$any) fail("Unable to locate address");
+    if ($e) fail("Please correct the highlighted fields", $e);
+    $vals = [blank_null($v["address_name"]), blank_null($v["street_1"]), blank_null($v["street_2"]), blank_null($v["city"]), blank_null($v["state"]),
+      blank_null($v["zip_code"]), blank_null($v["country"]), blank_null($v["territory"]), $v["latitude"], $v["longitude"]];
+    $aid = (int) ($in["address_id"] ?? 0);
+    if ($aid) {
+      if (!q("SELECT 1 FROM addresses WHERE address_id = ? AND contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [$aid, $cid, $uid])) fail("Address not found");
+      q("UPDATE addresses SET address_name = ?, street_1 = ?, street_2 = ?, city = ?, state = ?, zip_code = ?, country = ?, territory = ?, latitude = ?, longitude = ? WHERE address_id = ? AND signup_id = ?",
+        array_merge($vals, [$aid, $uid]));
+    } else {
+      q("INSERT INTO addresses (address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude, signup_id, contact_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        array_merge($vals, [$uid, $cid]));
+      $aid = new_id();
+    }
+    respond(["success" => true, "row" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude FROM addresses WHERE address_id = ?", [$aid])[0]]);
+
+  // one field, the same value, on every ticked asset
+  case "mass_update":
+    $labels = ["name" => "Asset Name", "description" => "Description", "giai" => "GIAI", "asset_number" => "Asset Number", "ordered_date" => "Ordered Date",
+      "purchased_date" => "Purchased Date", "installation_date" => "Installation Date", "warranty_expiration" => "Warranty Expiration"];
+    $field = text($in["field"] ?? "");
+    if (!isset($labels[$field])) fail("Choose a field to update");
+    $val = text($in["value"] ?? "");
+    if ($val === "" || (in_array($field, $DATES, true) && !valid_date($val))) fail("Please enter vaild value", ["value" => "Please enter vaild value"]);
+    if (isset($TEXTS[$field]) && mb_strlen($val) > $TEXTS[$field]) fail("Too long", ["value" => "Maximum " . $TEXTS[$field] . " are allowed"]);
+    $rows = [];
+    foreach ((array) ($in["ids"] ?? []) as $one) $rows[] = own_asset($one);
+    if (!$rows) fail("Select at least one record");
+    $conn->begin_transaction();
+    foreach ($rows as $a) {
+      if ((string) $a[$field] === $val) continue;
+      // $field is one of the keys above, so it is safe to put in the query
+      q("UPDATE assets SET $field = ? WHERE asset_id = ? AND signup_id = ?", [$val, $a["asset_id"], $uid]);
+      $old = in_array($field, $DATES, true) ? day_text($a[$field]) : $a[$field];
+      $new = in_array($field, $DATES, true) ? day_text($val) : $val;
+      log_event($a["asset_id"], $labels[$field] . " was updated from " . shown($old) . " to " . $new);
+    }
+    $conn->commit();
+    respond(["success" => true, "count" => count($rows)]);
+
+  case "owner_change":
+    // the account has one user, so the owner can only be that user
+    own_asset($in["id"] ?? 0);
+    respond(["success" => true]);
+
+  case "file_upload":
+    $a = own_asset($in["asset_id"] ?? 0);
+    if (!store_uploads($a["asset_id"], null)) fail("Choose a file to upload");
+    log_event($a["asset_id"], "Attachment added");
+    respond(["success" => true]);
+
+  case "file_delete":
+    $rows = q("SELECT * FROM asset_attachments WHERE attachment_id = ? AND signup_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
+    if (!$rows) fail("File not found");
+    q("DELETE FROM asset_attachments WHERE attachment_id = ?", [$rows[0]["attachment_id"]]);
+    remove_files($rows);
+    log_event($rows[0]["asset_id"], "Attachment deleted");
+    respond(["success" => true]);
+
+  case "view_save":
+    $name = text($in["name"] ?? "");
+    if ($name === "" || mb_strlen($name) > 150) fail("Name is mandatory");
+    q("INSERT INTO asset_views (signup_id, name, criteria, columns_json) VALUES (?, ?, ?, ?)",
+      [$uid, $name, json_encode(array_values((array) ($in["criteria"] ?? []))), json_encode(array_values((array) ($in["columns"] ?? [])))]);
+    respond(["success" => true, "view_id" => new_id()]);
+
+  case "view_delete":
+    q("DELETE FROM asset_views WHERE view_id = ? AND signup_id = ?", [(int) ($in["view_id"] ?? 0), $uid]);
+    respond(["success" => true]);
 
   case "save":
     $id = (int) ($in["id"] ?? 0);
@@ -287,7 +463,7 @@ try {
     $a = own_asset($in["asset_id"] ?? 0);
     $title = text($in["title"] ?? "");
     $body = text($in["body"] ?? "");
-    if ($body === "") fail("Note cannot be empty", ["n_body" => "Note cannot be empty"]);
+    if ($body === "" && empty($_FILES["files"])) fail("Note cannot be empty", ["n_body" => "Note cannot be empty"]);
     if (mb_strlen($title) > 255) fail("Title can have at most 255 characters", ["n_title" => "Title can have at most 255 characters"]);
     if (mb_strlen($body) > 5000) fail("Note can have at most 5000 characters", ["n_body" => "Note can have at most 5000 characters"]);
     $nid = (int) ($in["note_id"] ?? 0);
@@ -301,6 +477,7 @@ try {
       $nid = new_id();
       log_event($a["asset_id"], "Note created", $body);
     }
+    store_uploads($a["asset_id"], $nid);
     $conn->commit();
     respond(["success" => true, "id" => $nid]);
 
@@ -308,9 +485,11 @@ try {
     $n = q("SELECT n.note_id, n.asset_id, n.body FROM asset_notes n JOIN assets a ON a.asset_id = n.asset_id AND a.deleted_at IS NULL WHERE n.note_id = ? AND n.signup_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
     if (!$n) fail("Note not found");
     $conn->begin_transaction();
+    $files = q("SELECT stored_name FROM asset_attachments WHERE note_id = ? AND signup_id = ?", [$n[0]["note_id"], $uid]);
     q("DELETE FROM asset_notes WHERE note_id = ? AND signup_id = ?", [$n[0]["note_id"], $uid]);
     log_event($n[0]["asset_id"], "Note deleted", $n[0]["body"]);
     $conn->commit();
+    remove_files($files);
     respond(["success" => true]);
 
   default:

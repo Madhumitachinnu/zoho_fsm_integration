@@ -526,6 +526,39 @@ body.side_small .side_toggle i {
   color: var(--muted);
 }
 
+/* views menu: search box, default views, Create Custom View */
+
+#pop_view {
+  width: 260px;
+}
+
+#pop_view .view_search {
+  width: 100%;
+  margin: 2px 0 4px;
+}
+
+#pop_view .view_new {
+  margin-top: 6px;
+  border-top: 1px solid var(--soft);
+  border-radius: 0 0 6px 6px;
+  color: var(--green);
+}
+
+/* the Parent Asset column only shows in the Child Assets view */
+
+.col_parent {
+  display: none;
+}
+
+#asset_table.show_parent th.col_parent,
+#asset_table.show_parent td.col_parent {
+  display: table-cell;
+}
+
+#asset_table.show_parent col.col_parent {
+  display: table-column;
+}
+
 /* select widget */
 
 .inp {
@@ -3004,80 +3037,128 @@ select.per_btn {
   line-height: 16px;
 }
 
-/* the small calendar */
+/* the calendar under the date boxes (same size and look as Zoho's) */
 .as_cal {
   position: fixed;
   z-index: 1300;
-  width: 252px;
+  width: 300px;
   background: #fff;
-  border-radius: 6px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, .2);
-  padding: 10px;
-  font-size: 13px;
+  border: 1px solid #d1d1d1;
+  box-shadow: 0 1px 3px 1px rgba(0, 0, 0, .1);
+  font-size: 14px;
+  color: #111;
 }
 
 .as_cal_head {
+  position: relative;
+  height: 49px;
+}
+
+.as_cal_title {
+  position: absolute;
+  left: 20px;
+  top: 16px;
+  white-space: nowrap;
+  line-height: 21px;
+}
+
+.as_cal_title .m {
+  font-size: 18px;
+}
+
+.as_cal_title .y {
+  font-size: 16px;
+}
+
+.as_cal_head .nav {
+  position: absolute;
+  top: 15px;
+  width: 24px;
+  height: 24px;
+  border: 1px solid #999;
+  border-radius: 50%;
+  font-size: 10px;
+  color: #111;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 8px;
-  font-weight: 600;
+  justify-content: center;
 }
 
-.as_cal_head button {
-  width: 26px;
-  height: 26px;
-  border-radius: 4px;
-  color: var(--muted);
+.as_cal_head .nav:hover {
+  background: #f1f1f1;
 }
 
-.as_cal_head button:hover {
-  background: var(--soft);
-}
+#cal_prev_year { left: 162px; }
+#cal_prev { left: 191px; }
+#cal_next { left: 225px; }
+#cal_next_year { left: 254px; }
 
 .as_cal_days,
 .as_cal_grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  text-align: center;
+  grid-template-columns: repeat(7, 38px);
+  padding-left: 20px;
 }
 
 .as_cal_days span {
-  color: var(--muted);
-  font-size: 12px;
-  padding: 4px 0;
+  width: 30px;
+  height: 19px;
+  text-align: center;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: #55617a;
+}
+
+.as_cal_days {
+  margin-bottom: 5px;
 }
 
 .as_cal_grid button {
+  width: 30px;
   height: 30px;
-  border-radius: 4px;
-  font-size: 13px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  font-size: 14px;
+  color: #111;
 }
 
 .as_cal_grid button:hover {
-  background: var(--soft);
+  background: #f1f1f1;
+}
+
+.as_cal_grid button.weekend {
+  color: #e14438;
 }
 
 .as_cal_grid button.out {
-  color: #b0b8c4;
+  opacity: .45;
 }
 
 .as_cal_grid button.today {
-  color: var(--green);
-  font-weight: 600;
+  border-color: #089949;
 }
 
 .as_cal_grid button.on {
-  background: var(--green);
+  background: #089949;
+  border-color: #089949;
   color: #fff;
 }
 
 .as_cal_foot {
   display: flex;
-  justify-content: space-between;
-  border-top: 1px solid var(--line);
+  height: 35px;
   margin-top: 8px;
-  padding-top: 8px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.as_cal_foot button {
+  flex: 1;
+  font-size: 14px;
+  color: #111;
+}
+
+.as_cal_foot button:hover {
+  background: #f1f1f1;
 }
 
 /* detail page */
@@ -3413,4 +3494,522 @@ select.dd {
   .note_tools .inp {
     width: 100%;
   }
+}
+
+/* =========================================================
+   columns, filters, views, nested forms, record tabs
+   ========================================================= */
+
+/* ---- table: resize handle, column menu, wrap ---- */
+.grid th .rz {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 6px;
+  height: 100%;
+  cursor: col-resize;
+}
+
+.grid th .rz:hover {
+  background: var(--line);
+}
+
+.grid th.cm {
+  right: 0;
+  padding: 0;
+  text-align: center;
+}
+
+.grid table.wrap td {
+  white-space: normal;
+  word-break: break-word;
+}
+
+.icon_btn.sm {
+  width: 26px;
+  height: 26px;
+  font-size: 13px;
+}
+
+#pop_col_menu {
+  width: 200px;
+}
+
+#pop_col_menu .pop_item i {
+  margin-right: 8px;
+}
+
+#col_reset.off {
+  opacity: .45;
+  pointer-events: none;
+}
+
+.pop_cols {
+  width: 280px;
+  padding: 12px;
+}
+
+.pop_cols h4 {
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.pop_cols #cols_search {
+  width: 100%;
+}
+
+.cols_list {
+  max-height: 260px;
+  overflow-y: auto;
+  margin: 8px 0;
+}
+
+.col_row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  cursor: grab;
+}
+
+.col_row .grip {
+  color: var(--muted);
+}
+
+.col_row label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cols_foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ---- views ---- */
+#view_items {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.view_item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.view_del {
+  color: var(--muted);
+}
+
+.view_del:hover {
+  color: var(--red);
+}
+
+/* ---- advanced filter ---- */
+.filter_adv {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.filter.closed .filter_adv {
+  display: none;
+}
+
+.adv_search {
+  padding: 0 12px 8px;
+}
+
+.adv_search .inp {
+  width: 100%;
+}
+
+.adv_item {
+  padding: 4px 0;
+}
+
+.adv_item .inp {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.adv_check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.adv_foot {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--soft);
+}
+
+/* ---- custom view drawer ---- */
+.vw_name .inp {
+  width: 356px;
+  max-width: 100%;
+}
+
+.vw_row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.vw_row .inp {
+  width: 190px;
+}
+
+.vw_val {
+  display: flex;
+  gap: 8px;
+  width: 220px;
+}
+
+.vw_val .inp {
+  width: 100%;
+  min-width: 0;
+}
+
+.vw_cols {
+  display: flex;
+  gap: 16px;
+}
+
+.vw_pane {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.vw_pane h5 {
+  font-size: 13px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.vw_pane .inp {
+  width: 100%;
+  margin-bottom: 8px;
+}
+
+.vw_list {
+  height: 220px;
+  overflow-y: auto;
+}
+
+.vw_item {
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.vw_item:hover {
+  background: var(--head);
+}
+
+.vw_item.locked {
+  color: var(--muted);
+  cursor: default;
+}
+
+.rd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+/* ---- nested "Create New" drawers sit above the asset form and the select window ---- */
+.sub_drawer {
+  z-index: 75;
+}
+
+.sub_drawer .drawer {
+  width: 640px;
+}
+
+.sub_drawer .row {
+  align-items: flex-start;
+}
+
+.ct_drawer .part_type {
+  width: 130px;
+}
+
+.drawer_head h2 {
+  white-space: nowrap;
+}
+
+.addr_drawer .drawer {
+  width: 50vw;
+  min-width: 620px;
+}
+
+.geo {
+  display: flex;
+  gap: 8px;
+}
+
+.ct_drawer .geo .inp {
+  width: 0;
+  flex: 1;
+}
+
+.geo_map {
+  position: relative;
+  margin-top: 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+#af_map {
+  height: 230px;
+  z-index: 0;
+}
+
+.map_tabs {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  display: flex;
+  background: #fff;
+  border-radius: 4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .3);
+}
+
+.map_tabs button {
+  padding: 4px 10px;
+  color: var(--muted);
+}
+
+.map_tabs button.on {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* ---- picked address card ---- */
+.addr_card {
+  width: 354px;
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px 44px 12px 14px;
+  min-height: 108px;
+}
+
+.ac_body b {
+  display: block;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.ac_body span {
+  display: block;
+  white-space: pre-line;
+  line-height: 20px;
+  color: var(--label);
+}
+
+.ac_x {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  color: var(--muted);
+}
+
+.ac_tools {
+  position: absolute;
+  top: 0;
+  left: 100%;
+  margin-left: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ac_tools button {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+}
+
+.ac_tools button:hover {
+  background: var(--soft);
+}
+
+.ac_new {
+  padding: 9px 14px;
+  border-top: 1px solid var(--soft);
+  color: var(--green);
+  cursor: pointer;
+}
+
+.ac_new:hover {
+  background: var(--head);
+}
+
+/* ---- select window ---- */
+.addr_modal {
+  width: 1024px;
+}
+
+/* ---- record page ---- */
+.dt_desc {
+  color: var(--label);
+  margin: 2px 0 4px;
+  white-space: pre-line;
+}
+
+.dt_item .dt_val {
+  margin-left: 22px;
+}
+
+.dt_item .dt_lbl i,
+.dt_blk .dt_lbl i {
+  margin-right: 8px;
+}
+
+.dt_none {
+  color: var(--muted);
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--soft);
+}
+
+.dt_upper {
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.blk {
+  display: block;
+}
+
+.dt_more_tab span,
+.dt_more_tab.on i {
+  display: none;
+}
+
+.dt_more_tab.on span {
+  display: inline;
+}
+
+.rel_scroll {
+  overflow-x: auto;
+}
+
+#own_addr_rows tr,
+#child_rows tr {
+  cursor: pointer;
+}
+
+#related_other .dt_sec {
+  margin-top: 20px;
+}
+
+/* ---- change owner ---- */
+.owner_box .modal_body {
+  position: relative;
+  text-align: center;
+  min-height: 190px;
+  overflow: visible;
+}
+
+.modal.owner_box {
+  overflow: visible;
+}
+
+.box_x {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  color: var(--muted);
+}
+
+.box_icon {
+  font-size: 32px;
+  color: var(--green);
+}
+
+.owner_lk {
+  text-align: left;
+  margin-top: 8px;
+}
+
+.owner_lk .as_x {
+  right: 8px;
+}
+
+.owner_lk .ac_list {
+  right: 0;
+}
+
+/* ---- note files ---- */
+.drop_title {
+  font-size: 13px;
+  font-weight: 500;
+  margin: 12px 0 6px;
+}
+
+.drop {
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.drop.over {
+  border-color: var(--green);
+  background: var(--head);
+}
+
+.pending_files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.file_chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 6px 0 0;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--label);
+  text-decoration: none;
+}
+
+.dt_panel .dt_sec ~ .dt_sec {
+  margin-top: 20px;
+}
+
+.pop.pop_cols {
+  max-height: none;
+  overflow: visible;
+  padding: 12px;
+}
+
+.pop_cols .cols_list {
+  max-height: 230px;
 }
