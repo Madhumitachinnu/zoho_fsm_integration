@@ -136,6 +136,8 @@ function check_contact($in, $only = null) {
     $v[$f] = text($in[$f] ?? "");
     if (mb_strlen($v[$f]) > 30) $e[$f] = "Use at most 30 characters";
   }
+  // a mobile number is exactly 10 digits (a phone number can hold spaces, +, - and so on)
+  if ($v["mobile"] !== "" && !preg_match('/^[0-9]{10}$/', $v["mobile"])) $e["mobile"] = "Mobile number must be 10 digits";
   if ($only !== null) $e = array_intersect_key($e, [$only => 1]);
   return [$v, $e];
 }
@@ -208,8 +210,19 @@ try {
     }
     $svc = text($in["service_address_id"] ?? "");
     $bil = text($in["billing_address_id"] ?? "");
+    // addresses typed inside the form (keys like "n1"), they are created together with the contact
+    $draftIn = json_decode((string) ($in["new_addresses"] ?? ""), true);
+    if (!is_array($draftIn)) $draftIn = [];
+    $drafts = [];
     foreach (["service_address_id" => $svc, "billing_address_id" => $bil] as $field => $pick) {
       if ($pick === "") continue;
+      if (isset($draftIn[$pick]) && is_array($draftIn[$pick])) {
+        if (!isset($drafts[$pick])) {
+          list($av, $ae) = check_address($draftIn[$pick]);
+          if ($ae) $e[$field] = reset($ae); else $drafts[$pick] = $av;
+        }
+        continue;
+      }
       // a picked address has to belong to this contact
       if (!$old || !is_numeric($pick) || !q("SELECT 1 FROM addresses WHERE address_id = ? AND contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $pick, $id, $uid])) $e[$field] = "Choose an address of this contact";
     }
@@ -218,8 +231,23 @@ try {
     $conn->begin_transaction();
     $vals = [blank_null($v["salutation"]), blank_null($v["first_name"]), $v["last_name"], blank_null($v["email"]), blank_null($v["phone"]), blank_null($v["mobile"]), $book];
     if ($id) {
-      q("UPDATE contacts SET salutation = ?, first_name = ?, last_name = ?, email = ?, phone = ?, mobile = ?, price_book_id = ?, service_address_id = ?, billing_address_id = ? WHERE contact_id = ? AND signup_id = ?",
-        array_merge($vals, [$svc === "" ? null : (int) $svc, $bil === "" ? null : (int) $bil, $id, $uid]));
+      q("UPDATE contacts SET salutation = ?, first_name = ?, last_name = ?, email = ?, phone = ?, mobile = ?, price_book_id = ? WHERE contact_id = ? AND signup_id = ?",
+        array_merge($vals, [$id, $uid]));
+    } else {
+      q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, signup_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", array_merge($vals, [$uid]));
+      $id = new_id();
+      log_event($id, "Contact created");
+    }
+    // create the addresses typed in the form, then point the contact at the picked ones
+    $made = [];
+    foreach ($drafts as $key => $av) {
+      $made[$key] = insert_address($id, $av);
+      log_event($id, "Address created", $av["address_name"]);
+    }
+    $svcId = $svc === "" ? null : (isset($made[$svc]) ? $made[$svc] : (int) $svc);
+    $bilId = $bil === "" ? null : (isset($made[$bil]) ? $made[$bil] : (int) $bil);
+    q("UPDATE contacts SET service_address_id = ?, billing_address_id = ? WHERE contact_id = ? AND signup_id = ?", [$svcId, $bilId, $id, $uid]);
+    if ($old) {
       // the timeline names every field that changed
       $labels = ["salutation" => "Salutation", "first_name" => "First Name", "last_name" => "Last Name", "email" => "Email", "phone" => "Phone", "mobile" => "Mobile"];
       $changes = [];
@@ -227,13 +255,9 @@ try {
         if ((string) $old[$f] !== $v[$f]) $changes[] = $label . ": " . ($old[$f] === null || $old[$f] === "" ? "--" : $old[$f]) . " → " . ($v[$f] === "" ? "--" : $v[$f]);
       }
       if ((int) $old["price_book_id"] !== (int) $book) $changes[] = "Price Book updated";
-      if ((int) $old["service_address_id"] !== (int) $svc) $changes[] = "Service Address updated";
-      if ((int) $old["billing_address_id"] !== (int) $bil) $changes[] = "Billing Address updated";
+      if ((int) $old["service_address_id"] !== (int) $svcId) $changes[] = "Service Address updated";
+      if ((int) $old["billing_address_id"] !== (int) $bilId) $changes[] = "Billing Address updated";
       if ($changes) log_event($id, "Contact updated", implode("; ", $changes));
-    } else {
-      q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, signup_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", array_merge($vals, [$uid]));
-      $id = new_id();
-      log_event($id, "Contact created");
     }
     $conn->commit();
     respond(["success" => true, "id" => $id]);

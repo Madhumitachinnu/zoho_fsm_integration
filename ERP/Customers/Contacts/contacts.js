@@ -914,6 +914,7 @@ $(function () {
       bookId: c.price_book_id ? String(c.price_book_id) : "",
       sal: c.salutation || "",
       addresses: $.map(addresses || [], function (a) { return $.extend({ key: String(a.address_id) }, a); }),
+      drafts: 0,          // how many addresses were typed inside this form (they are saved together with the contact)
       picked: {
         service: c.service_address_id ? String(c.service_address_id) : "",
         billing: c.billing_address_id ? String(c.billing_address_id) : ""
@@ -940,6 +941,7 @@ $(function () {
     $("#phone").val(c.phone || "");
     $("#mobile").val(c.mobile || "");
     $("#price_book").val(bookName(form.bookId));
+    $("#price_book_x").prop("hidden", !form.bookId);
     clearAllErrors();
     drawPickedAddresses();
     form.snapshot = JSON.stringify(readForm());
@@ -977,6 +979,11 @@ $(function () {
     });
     if (firstField) firstField.trigger("focus");
   }
+  // mobile takes digits only, at most 10
+  $("#mobile").on("input", function () {
+    var digits = this.value.replace(/[^0-9]/g, "").slice(0, 10);
+    if (digits !== this.value) this.value = digits;
+  });
   // an error disappears as soon as the person starts fixing it
   $("#contact_drawer").on("input change", ".inp", function () {
     $("#e_" + this.id).prop("hidden", true).text("");
@@ -1041,10 +1048,17 @@ $(function () {
       $("#book_list .ac_item").first().trigger("mousedown");
     }
   });
+  $("#price_book_x").on("mousedown click", function (e) {
+    e.preventDefault();
+    form.bookId = "";
+    $("#price_book").val("");
+    $(this).prop("hidden", true);
+  });
   $("#book_list").on("mousedown", ".ac_item", function (e) {
     e.preventDefault();
     form.bookId = String($(this).data("id"));
     $("#price_book").val($(this).text());
+    $("#price_book_x").prop("hidden", false);
     $("#book_list").prop("hidden", true);
     $("#e_price_book_id").prop("hidden", true);
   });
@@ -1055,15 +1069,93 @@ $(function () {
     $.each(form.addresses, function (i, a) { if (a.key === key) found = a; });
     return found;
   }
+  // formatted like Zoho: street lines, then "city, state, zip", then country
+  function addressCardHtml(a) {
+    var lines = [];
+    var streets = $.grep([a.street_1, a.street_2], function (x) { return x; }).join(", ");
+    if (streets) lines.push(streets + ",");
+    var place = $.grep([a.city, a.state, a.zip_code], function (x) { return x; }).join(", ");
+    if (place) lines.push(place + ",");
+    if (a.country) lines.push(a.country);
+    var html = "";
+    if (a.address_name) html += "<b>" + $("<i></i>").text(a.address_name).html() + "</b>";
+    $.each(lines, function (i, l) { html += $("<i></i>").text(l).html() + "<br>"; });
+    return html;
+  }
   function drawPickedAddresses() {
     $.each(["service", "billing"], function (i, kind) {
+      var other = kind === "service" ? "billing" : "service";
       var a = form.picked[kind] ? findAddress(form.picked[kind]) : null;
       if (form.picked[kind] && !a) form.picked[kind] = "";      // the address no longer exists
-      $("#pick_" + kind).val(a ? (a.address_name || addressOneLine(a)) : "");
+      $("#pick_" + kind).val("");
+      $("#box_" + kind).prop("hidden", !!a);
+      $("#card_" + kind).prop("hidden", !a);
+      $("#card_" + kind + "_text").html(a ? addressCardHtml(a) : "");
+      $("#links_" + kind).prop("hidden", !form.picked[other]);
     });
   }
-  $("#contact_drawer").on("click", ".lk_addr, .lk_btn_addr", function () {
+
+  // clicking the box opens a list of this contact's addresses with "+ Create New" at the bottom
+  function showAddrList(kind) {
+    var term = $.trim($("#pick_" + kind).val()).toLowerCase();
+    var $list = $("#addr_list_" + kind).empty();
+    var found = 0;
+    $.each(form.addresses, function (i, a) {
+      var text = (a.address_name || addressOneLine(a) || "");
+      if (term && text.toLowerCase().indexOf(term) < 0 && addressOneLine(a).toLowerCase().indexOf(term) < 0) return;
+      found++;
+      $("<div class='ac_item' role='option'></div>").text(text).data("key", a.key).appendTo($list);
+    });
+    if (!found) $list.append("<div class='ac_none'>No Results found</div>");
+    $list.append("<div class='ac_new' data-kind='" + kind + "'><i class='bi bi-plus-lg'></i>Create New</div>");
+    $list.prop("hidden", false);
+  }
+  $("#contact_drawer").on("focus click input", ".lk_addr", function () { showAddrList($(this).data("kind")); });
+  $("#contact_drawer").on("blur", ".lk_addr", function () {
+    var kind = $(this).data("kind");
+    $("#addr_list_" + kind).prop("hidden", true);
+    $(this).val("");
+  });
+  $("#contact_drawer").on("mousedown", ".ac_list .ac_item[role=option]", function (e) {
+    var $list = $(this).closest(".ac_list");
+    if ($list.attr("id").indexOf("addr_list_") !== 0) return;
+    e.preventDefault();
+    var kind = $list.attr("id").replace("addr_list_", "");
+    form.picked[kind] = String($(this).data("key"));
+    $list.prop("hidden", true);
+    drawPickedAddresses();
+    $("#e_" + kind + "_address_id").prop("hidden", true).text("");
+  });
+  $("#contact_drawer").on("mousedown", ".ac_new", function (e) {
+    e.preventDefault();
+    var kind = $(this).data("kind");
+    $("#addr_list_" + kind).prop("hidden", true);
+    openAddressForm(null, kind);
+  });
+  // the pin button opens the "Select Address" window
+  $("#contact_drawer").on("click", ".lk_btn_addr", function () {
     openLookup($(this).data("kind"));
+  });
+  // the card's icons: change, edit, create new, clear
+  $("#contact_drawer").on("click", ".addr_card button", function () {
+    var kind = $(this).data("kind");
+    var act = $(this).data("act");
+    if (act === "change") openLookup(kind);
+    else if (act === "new") openAddressForm(null, kind);
+    else if (act === "clear") { form.picked[kind] = ""; drawPickedAddresses(); }
+    else if (act === "edit") {
+      var a = findAddress(form.picked[kind]);
+      if (a) openAddressForm(a, kind, a.key);
+    }
+  });
+  // "Copy Billing Address" / "Copy Service Address" uses the other box's address for this box
+  $("#contact_drawer").on("click", ".addr_links .link", function () {
+    var kind = $(this).data("kind");
+    var other = kind === "service" ? "billing" : "service";
+    if (!form.picked[other]) return;
+    form.picked[kind] = form.picked[other];
+    drawPickedAddresses();
+    $("#e_" + kind + "_address_id").prop("hidden", true).text("");
   });
 
   // ---- closing the drawer ----
@@ -1089,10 +1181,15 @@ $(function () {
     if (form.saving) return;
     var v = readForm();
     setSaving(true);
+    // addresses typed in this form that are still in use (the server creates them with the contact)
+    var newAddresses = {};
+    $.each(form.addresses, function (i, a) {
+      if (a.draft && (a.key === v.service || a.key === v.billing)) newAddresses[a.key] = a;
+    });
     callApi("save", {
       id: v.id, salutation: v.salutation, first_name: v.first_name, last_name: v.last_name,
       email: v.email, phone: v.phone, mobile: v.mobile, price_book_id: v.price_book_id,
-      service_address_id: v.service, billing_address_id: v.billing
+      service_address_id: v.service, billing_address_id: v.billing, new_addresses: JSON.stringify(newAddresses)
     }, "POST").then(function (res) {
       setSaving(false);
       closeDrawer();
@@ -1167,24 +1264,124 @@ $(function () {
   // ---- Add / Edit address window (on the Addresses tab) ----
   var ADDRESS_FIELDS = ["address_name", "street_1", "street_2", "city", "state", "zip_code", "country", "territory", "latitude", "longitude"];
 
-  function openAddressForm(address) {
+  // draftKind ("service" / "billing") is only given when the window is opened from the contact form
+  // editKey is given when an address already in the contact form is edited
+  function openAddressForm(address, draftKind, editKey) {
     var a = address || {};
-    addrForm = { id: a.address_id || 0, saving: false };
-    $("#address_title").text(a.address_id ? "Edit Address" : "Add Address");
-    $.each(ADDRESS_FIELDS, function (i, f) { $("#af_" + f).val(a[f] === null || a[f] === undefined ? "" : a[f]).removeClass("bad"); });
+    addrForm = { id: a.address_id || 0, saving: false, draftKind: draftKind || "", editKey: editKey || "" };
+    $("#address_title").text(a.address_id || editKey ? "Edit Address" : "Add Address");
+    $.each(ADDRESS_FIELDS, function (i, f) {
+      var v = a[f] === null || a[f] === undefined ? "" : a[f];
+      // latitude / longitude come from the database with trailing zeros (8.5082000)
+      if ((f === "latitude" || f === "longitude") && v !== "") v = String(parseFloat(v));
+      $("#af_" + f).val(v).removeClass("bad");
+    });
     $("#address_modal .err").prop("hidden", true).text("");
     $("#address_modal").prop("hidden", false);
     $("#af_address_name").trigger("focus");
+    showMap();
   }
   $("#address_modal").on("input", ".inp", function () {
     $("#ae_" + this.id.replace("af_", "")).prop("hidden", true);
     $(this).removeClass("bad");
   });
   $("#address_cancel, #address_close").on("click", function () { $("#address_modal").prop("hidden", true); });
+
+  // ---- map in the address window: clicking it fills Latitude and Longitude ----
+  var geoMap = null, geoMarker = null, geoLayers = {};
+  function showMap() {
+    if (!window.L) { $(".geo_map").prop("hidden", true); return; }
+    if (!geoMap) {
+      geoMap = L.map("af_map", { zoomControl: false }).setView([22.9, 79], 4);
+      L.control.zoom({ position: "bottomright" }).addTo(geoMap);
+      geoLayers.map = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" });
+      geoLayers.satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Esri" });
+      geoLayers.map.addTo(geoMap);
+      geoMap.on("click", function (e) {
+        $("#af_latitude").val(e.latlng.lat.toFixed(6)).trigger("input");
+        $("#af_longitude").val(e.latlng.lng.toFixed(6)).trigger("input");
+      });
+    }
+    setTimeout(function () { geoMap.invalidateSize(); syncMarker(true); }, 60);
+  }
+  function syncMarker(move) {
+    if (!geoMap) return;
+    var lat = parseFloat($("#af_latitude").val()), lng = parseFloat($("#af_longitude").val());
+    if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      if (geoMarker) { geoMap.removeLayer(geoMarker); geoMarker = null; }
+      if (move) geoMap.setView([22.9, 79], 4);
+      return;
+    }
+    if (!geoMarker) geoMarker = L.marker([lat, lng]).addTo(geoMap); else geoMarker.setLatLng([lat, lng]);
+    if (move) geoMap.setView([lat, lng], Math.max(geoMap.getZoom(), 12));
+  }
+  $("#af_latitude, #af_longitude").on("input", function () { syncMarker(false); });
+  $(".map_tabs").on("click", "button", function () {
+    var layer = $(this).data("layer");
+    $(".map_tabs button").removeClass("on");
+    $(this).addClass("on");
+    $.each(geoLayers, function (name, l) { if (geoMap) geoMap.removeLayer(l); });
+    if (geoMap) geoLayers[layer].addTo(geoMap);
+  });
+
+  // the same checks the server makes, so the window can show them next to the field
+  function checkAddressData(data) {
+    var errors = {};
+    $.each({ address_name: 100, street_1: 150, street_2: 150, city: 100, state: 100, zip_code: 20, country: 100, territory: 100 }, function (f, max) {
+      if (data[f].length > max) errors[f] = "Use at most " + max + " characters";
+    });
+    $.each({ latitude: 90, longitude: 180 }, function (f, max) {
+      var raw = data[f];
+      if (raw !== "" && (isNaN(Number(raw)) || Math.abs(Number(raw)) > max)) errors[f] = "Enter a valid " + f;
+    });
+    return errors;
+  }
+  function showAddressErrors(errors) {
+    $.each(errors, function (f, m) { $("#af_" + f).addClass("bad"); $("#ae_" + f).text(m).prop("hidden", false); });
+  }
+
   $("#address_save").on("click", function () {
     if (addrForm.saving) return;
     var data = { id: addrForm.id, contact_id: currentId };
     $.each(ADDRESS_FIELDS, function (i, f) { data[f] = $.trim($("#af_" + f).val()); });
+    var errors = checkAddressData(data);
+    if (!$.isEmptyObject(errors)) { showAddressErrors(errors); return; }
+
+    // from the contact form: keep the address in the form, it is saved together with the contact
+    if (addrForm.draftKind) {
+      var typed = false;
+      $.each(["address_name", "street_1", "street_2", "city", "state", "zip_code", "country", "latitude"], function (i, f) { if (data[f]) typed = true; });
+      if (!typed) { showToast("Unable to locate address", true); return; }
+      var existing = addrForm.editKey ? findAddress(addrForm.editKey) : null;
+      if (existing && !existing.draft) {
+        // an address that is already saved: update it now, the contact form keeps using it
+        addrForm.saving = true;
+        callApi("address_save", data, "POST").then(function () {
+          addrForm.saving = false;
+          $.extend(existing, data);
+          drawPickedAddresses();
+          $("#address_modal").prop("hidden", true);
+          showToast("Address updated successfully.");
+        }, function (res) {
+          addrForm.saving = false;
+          if (res && res.errors) showAddressErrors(res.errors);
+        });
+        return;
+      }
+      if (existing) {
+        $.extend(existing, data);                       // an address typed in this form earlier
+        form.picked[addrForm.draftKind] = existing.key;
+      } else {
+        form.drafts++;
+        var draft = $.extend({ key: "n" + form.drafts, draft: true }, data);
+        form.addresses.push(draft);
+        form.picked[addrForm.draftKind] = draft.key;
+      }
+      drawPickedAddresses();
+      $("#e_" + addrForm.draftKind + "_address_id").prop("hidden", true).text("");
+      $("#address_modal").prop("hidden", true);
+      return;
+    }
     addrForm.saving = true;
     callApi("address_save", data, "POST").then(function () {
       addrForm.saving = false;
@@ -1193,9 +1390,7 @@ $(function () {
       return reloadDetail();
     }, function (res) {
       addrForm.saving = false;
-      if (res && res.errors) {
-        $.each(res.errors, function (f, m) { $("#af_" + f).addClass("bad"); $("#ae_" + f).text(m).prop("hidden", false); });
-      }
+      if (res && res.errors) showAddressErrors(res.errors);
     });
   });
   $("#address_modal").on("keydown", "input", function (e) { if (e.key === "Enter") $("#address_save").trigger("click"); });

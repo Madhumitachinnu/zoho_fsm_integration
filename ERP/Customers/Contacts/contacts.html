@@ -11,7 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="contacts.css?v=23">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="contacts.css?v=26">
 </head>
 
 <body>
@@ -37,6 +38,10 @@
         <a class="side_item active" href="contacts.html">
           <i class="bi bi-person-lines-fill"
             style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Contacts</span>
+        </a>
+        <a class="side_item" href="../Assets/assets.html">
+          <i class="bi bi-pc-display-horizontal"
+            style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Assets</span>
         </a>
       </div>
 
@@ -731,7 +736,7 @@
         <div class="row">
           <label for="mobile">Mobile</label>
           <div class="field">
-            <input class="inp" id="mobile" maxlength="30" autocomplete="off">
+            <input class="inp" id="mobile" inputmode="numeric" autocomplete="off">
             <div class="err" id="e_mobile" role="alert" hidden></div>
           </div>
         </div>
@@ -751,6 +756,7 @@
           <div class="field">
             <div class="lk_wrap">
               <input class="inp" id="price_book" placeholder="Search Price Book" autocomplete="off">
+              <button type="button" class="pb_x" id="price_book_x" aria-label="Clear price book" hidden><i class="bi bi-x-lg"></i></button>
               <div class="ac_list" id="book_list" hidden></div>
             </div>
             <div class="err" id="e_price_book_id" role="alert" hidden></div>
@@ -762,9 +768,24 @@
         <div class="row">
           <label for="pick_service">Service Address</label>
           <div class="field">
-            <div class="lk">
-              <input class="inp lk_addr" id="pick_service" data-kind="service" readonly>
-              <button type="button" class="lk_btn lk_btn_addr" data-kind="service" aria-label="Select service address"><i class="bi bi-geo-alt"></i></button>
+            <div class="lk_wrap" id="box_service">
+              <div class="lk">
+                <input class="inp lk_addr" id="pick_service" data-kind="service" autocomplete="off">
+                <button type="button" class="lk_btn lk_btn_addr" data-kind="service" aria-label="Select service address"><i class="bi bi-geo-alt"></i></button>
+              </div>
+              <div class="ac_list" id="addr_list_service" hidden></div>
+            </div>
+            <div class="addr_card" id="card_service" hidden>
+              <div class="ac_text" id="card_service_text"></div>
+              <button type="button" class="ac_x" data-kind="service" data-act="clear" aria-label="Clear service address"><i class="bi bi-x-lg"></i></button>
+              <div class="ac_tools">
+                <button type="button" data-kind="service" data-act="change" aria-label="Change address" title="Change"><i class="bi bi-arrow-repeat"></i></button>
+                <button type="button" data-kind="service" data-act="edit" aria-label="Edit address" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+                <button type="button" data-kind="service" data-act="new" aria-label="Create new address" title="Create New"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
+            <div class="addr_links" id="links_service" hidden>
+              <button type="button" class="link" data-kind="service" data-act="copy">Copy Billing Address</button>
             </div>
             <div class="err" id="e_service_address_id" role="alert" hidden></div>
           </div>
@@ -773,9 +794,24 @@
         <div class="row">
           <label for="pick_billing">Billing Address</label>
           <div class="field">
-            <div class="lk">
-              <input class="inp lk_addr" id="pick_billing" data-kind="billing" readonly>
-              <button type="button" class="lk_btn lk_btn_addr" data-kind="billing" aria-label="Select billing address"><i class="bi bi-geo-alt"></i></button>
+            <div class="lk_wrap" id="box_billing">
+              <div class="lk">
+                <input class="inp lk_addr" id="pick_billing" data-kind="billing" autocomplete="off">
+                <button type="button" class="lk_btn lk_btn_addr" data-kind="billing" aria-label="Select billing address"><i class="bi bi-geo-alt"></i></button>
+              </div>
+              <div class="ac_list" id="addr_list_billing" hidden></div>
+            </div>
+            <div class="addr_card" id="card_billing" hidden>
+              <div class="ac_text" id="card_billing_text"></div>
+              <button type="button" class="ac_x" data-kind="billing" data-act="clear" aria-label="Clear billing address"><i class="bi bi-x-lg"></i></button>
+              <div class="ac_tools">
+                <button type="button" data-kind="billing" data-act="change" aria-label="Change address" title="Change"><i class="bi bi-arrow-repeat"></i></button>
+                <button type="button" data-kind="billing" data-act="edit" aria-label="Edit address" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+                <button type="button" data-kind="billing" data-act="new" aria-label="Create new address" title="Create New"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
+            <div class="addr_links" id="links_billing" hidden>
+              <button type="button" class="link" data-kind="billing" data-act="copy">Copy Service Address</button>
             </div>
             <div class="err" id="e_billing_address_id" role="alert" hidden></div>
           </div>
@@ -793,13 +829,13 @@
   <!-- =====================================================
        7. ADD / EDIT ADDRESS (a window)
        ===================================================== -->
-  <div class="modal_wrap" id="address_modal" hidden>
-    <div class="modal addr_form" role="dialog" aria-modal="true">
-      <div class="am_head">
-        <h3 id="address_title">Add Address</h3>
+  <div class="drawer_wrap ct_drawer addr_drawer" id="address_modal" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Address">
+      <div class="drawer_head">
+        <h2 id="address_title">Add Address</h2>
         <button type="button" class="x" id="address_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
       </div>
-      <div class="modal_body">
+      <div class="drawer_body">
         <div class="row"><label for="af_address_name">Address Name</label><div class="field"><input class="inp" id="af_address_name" maxlength="100" autocomplete="off"><div class="err" id="ae_address_name" role="alert" hidden></div></div></div>
         <div class="row"><label for="af_street_1">Street 1</label><div class="field"><input class="inp" id="af_street_1" maxlength="150" autocomplete="off"><div class="err" id="ae_street_1" role="alert" hidden></div></div></div>
         <div class="row"><label for="af_street_2">Street 2</label><div class="field"><input class="inp" id="af_street_2" maxlength="150" autocomplete="off"><div class="err" id="ae_street_2" role="alert" hidden></div></div></div>
@@ -820,15 +856,22 @@
           <label>Geo Code</label>
           <div class="field">
             <div class="geo">
-              <input class="inp" id="af_latitude" placeholder="Latitude" aria-label="Latitude" autocomplete="off">
-              <input class="inp" id="af_longitude" placeholder="Longitude" aria-label="Longitude" autocomplete="off">
+              <input class="inp" id="af_latitude" type="number" step="any" placeholder="Latitude" aria-label="Latitude" autocomplete="off">
+              <input class="inp" id="af_longitude" type="number" step="any" placeholder="Longitude" aria-label="Longitude" autocomplete="off">
             </div>
             <div class="err" id="ae_latitude" role="alert" hidden></div>
             <div class="err" id="ae_longitude" role="alert" hidden></div>
+            <div class="geo_map">
+              <div class="map_tabs">
+                <button type="button" class="on" data-layer="map">Map</button>
+                <button type="button" data-layer="satellite">Satellite</button>
+              </div>
+              <div id="af_map"></div>
+            </div>
           </div>
         </div>
       </div>
-      <div class="modal_foot">
+      <div class="drawer_foot">
         <button type="button" class="btn" id="address_cancel">Cancel</button>
         <button type="button" class="btn green" id="address_save">Save</button>
       </div>
@@ -1056,7 +1099,8 @@
 
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="contacts.js?v=25"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="contacts.js?v=31"></script>
 </body>
 
 </html>

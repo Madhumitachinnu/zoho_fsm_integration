@@ -1985,6 +1985,19 @@ input[type="radio"] {
   text-overflow: ellipsis;
 }
 
+/* "Create New" and "Copy ... Address" links under the address boxes */
+.addr_links {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.addr_links .link:hover {
+  text-decoration: underline;
+}
+
 .lk_wrap {
   position: relative;
 }
@@ -3223,7 +3236,7 @@ select.per_btn {
 }
 
 .modal.addr_form .am_head {
-  padding: 0 0 12px;
+  padding: 18px 24px 12px;
 }
 
 .modal .row {
@@ -3795,4 +3808,152 @@ select.per_btn {
 .st.failed {
   background: rgb(253, 232, 232);
   color: var(--red);
+}
+
+
+/* ---------- address boxes in the contact form (type-ahead, card, copy link) ---------- */
+.ac_new {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--soft);
+  color: var(--label);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.ac_new i {
+  color: var(--green);
+  font-size: 15px;
+}
+
+.ac_new:hover {
+  background: var(--head);
+}
+
+.ac_none {
+  text-align: center;
+  font-style: italic;
+  padding: 14px;
+}
+
+.addr_card {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #fff;
+  min-height: 60px;
+}
+
+.addr_card[hidden] {
+  display: none;
+}
+
+.ac_text {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 28px 8px 10px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--label);
+  word-break: break-word;
+}
+
+.ac_text b {
+  display: block;
+  font-weight: 600;
+  color: #000;
+}
+
+.ac_x {
+  position: absolute;
+  top: 8px;
+  right: 44px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ac_tools {
+  width: 34px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--soft);
+  background: var(--head);
+  border-radius: 0 5px 5px 0;
+}
+
+.ac_tools button {
+  flex: 1;
+  min-height: 26px;
+  color: var(--label);
+  font-size: 14px;
+}
+
+.ac_tools button:hover {
+  background: var(--soft);
+}
+
+.addr_links {
+  justify-content: flex-start;
+}
+
+.pb_x {
+  position: absolute;
+  right: 10px;
+  top: 7px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* ---------- Add / Edit Address drawer ---------- */
+.addr_drawer {
+  z-index: 60;
+}
+
+.addr_drawer .drawer {
+  width: 50vw;
+}
+
+.geo input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.geo_map {
+  position: relative;
+  margin-top: 8px;
+  width: 100%;
+  max-width: 100%;
+}
+
+#af_map {
+  height: 260px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.map_tabs {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 500;
+  display: flex;
+  background: #fff;
+  border-radius: 2px;
+  box-shadow: rgba(0, 0, 0, .3) 0 1px 4px;
+}
+
+.map_tabs button {
+  padding: 5px 14px;
+  font-size: 13px;
+  color: #565656;
+}
+
+.map_tabs button.on {
+  color: #000;
+  font-weight: 600;
 }
