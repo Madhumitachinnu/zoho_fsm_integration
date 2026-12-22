@@ -5,7 +5,7 @@
 session_start();
 require __DIR__ . "/../../DB/db.php";
 
-// the app address this request came to (e.g. http://localhost:8080/zoho_fsm); oauth_config.local.php can override it
+// the app address this request came to (e.g. http://localhost:8080/zoho_fsm); APP_URL in DB/.env can override it
 $script_name = $_SERVER["SCRIPT_NAME"] ?? "";
 $app_url = (empty($_SERVER["HTTPS"]) ? "http" : "https") . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost") . dirname($script_name, 3);
 
@@ -22,12 +22,11 @@ $providers = [
   ]
 ];
 
-if (file_exists(__DIR__ . "/OAuthConfig/oauth_config.local.php")) {
-  $local = require __DIR__ . "/OAuthConfig/oauth_config.local.php";
-  $app_url = $local["app_url"] ?? $app_url;
-  foreach ($providers as $key => $settings) {
-    $providers[$key] = array_merge($settings, $local[$key] ?? []);
-  }
+// the keys come from DB/.env ($env is read in db.php)
+$app_url = $env["APP_URL"] ?? $app_url;
+foreach ($providers as $key => $settings) {
+  $providers[$key]["client_id"] = $env[strtoupper($key) . "_CLIENT_ID"] ?? "";
+  $providers[$key]["client_secret"] = $env[strtoupper($key) . "_CLIENT_SECRET"] ?? "";
 }
 
 $redirect_uri = $app_url . "/DB/authentication/oauth.php";

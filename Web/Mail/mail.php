@@ -12,14 +12,16 @@ use PHPMailer\PHPMailer\PHPMailer;
 function get_mail_config() {
   static $config = null;
   if ($config === null) {
-    // your gmail address and app password go in mail_config.local.php (it is ignored by git)
+    // your gmail address and app password go in DB/.env (it is ignored by git)
+    $env_file = __DIR__ . "/../../DB/.env";
+    $env = file_exists($env_file) ? parse_ini_file($env_file, false, INI_SCANNER_RAW) : [];
     $config = [
       "host" => "smtp.gmail.com",
       "port" => 587,
       "secure" => "tls",
-      "username" => "",
-      "password" => "",
-      "from_email" => "",
+      "username" => $env["MAIL_USERNAME"] ?? "",
+      "password" => $env["MAIL_PASSWORD"] ?? "",
+      "from_email" => $env["MAIL_FROM_EMAIL"] ?? "",
       "from_name" => "Zoho FSM",
       // the address the site was opened at, e.g. http://localhost/zoho_fsm or http://localhost:8080/zoho_fsm
       "app_url" => (empty($_SERVER["HTTPS"]) ? "http" : "https") . "://" . ($_SERVER["HTTP_HOST"] ?? "localhost") . str_replace("\\", "/", preg_replace("~/Web/.*$~", "", $_SERVER["SCRIPT_NAME"] ?? "/zoho_fsm/Web/")),
@@ -28,9 +30,6 @@ function get_mail_config() {
       "max_otp_per_hour" => 5,
       "max_wrong_attempts" => 5
     ];
-    if (file_exists(__DIR__ . "/MailConfig/mail_config.local.php")) {
-      $config = array_merge($config, require __DIR__ . "/MailConfig/mail_config.local.php");
-    }
   }
   return $config;
 }
@@ -49,7 +48,7 @@ function send_mail($to, $subject, $message) {
       $text = "<?php exit; __halt_compiler();\r\nTo: $to\r\nSubject: $subject\r\nDate: " . date("r") . "\r\n\r\n" . $message . "\r\n";
       if (@file_put_contents($file, $text) !== false) return true;
     }
-    error_log("Mail not sent: fill in MailConfig/mail_config.local.php");
+    error_log("Mail not sent: fill in the MAIL_ values in DB/.env");
     return false;
   }
 

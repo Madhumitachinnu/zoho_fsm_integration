@@ -1,10 +1,13 @@
 <?php
 // database connection, include this in every php file that needs the db
 
-$host = getenv("DB_HOST") ?: "localhost"; // docker sets DB_HOST
-$user = "root";
-$pass = "";
-$dbname = "zoho_fsm";
+// settings come from DB/.env, the defaults are used when there is no .env
+$env = file_exists(__DIR__ . "/.env") ? parse_ini_file(__DIR__ . "/.env", false, INI_SCANNER_RAW) : [];
+
+$host = getenv("DB_HOST") ?: ($env["DB_HOST"] ?? "localhost"); // docker sets DB_HOST
+$user = $env["DB_USER"] ?? "root";
+$pass = $env["DB_PASS"] ?? "";
+$dbname = $env["DB_NAME"] ?? "zoho_fsm";
 
 // connect to mysql
 $conn = new mysqli($host, $user, $pass, $dbname);
