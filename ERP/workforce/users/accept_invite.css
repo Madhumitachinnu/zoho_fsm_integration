@@ -1,0 +1,23 @@
+/* Workforce > Users > Dev Invite Acceptance styles */
+
+.accept-invite-card {
+  max-width: 480px;
+  width: 100%;
+}
+
+.accept-invite-title {
+  font-size: 16px;
+}
+
+.accept-invite-org {
+  font-size: 12px;
+}
+
+.accept-invite-lead {
+  font-size: 14px;
+}
+
+.accept-invite-details {
+  font-size: 13.5px;
+}
+

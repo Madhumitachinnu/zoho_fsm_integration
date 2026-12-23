@@ -1,0 +1,50 @@
+/* Workforce > Equipment list module styles */
+
+.eq-empty-card {
+  min-height: calc(100vh - 120px);
+}
+
+.eq-empty-wrap {
+  max-width: 860px;
+}
+
+.eq-empty-text-col {
+  max-width: 530px;
+}
+
+.eq-empty-title {
+  font-size: 16px;
+  color: #111119;
+}
+
+.eq-empty-desc {
+  font-size: 13px;
+  line-height: 20px;
+  color: #111119;
+}
+
+.eq-status-select {
+  width: 165px;
+}
+
+.eq-type-select {
+  width: 145px;
+}
+
+.eq-search-wrap {
+  width: 220px;
+}
+
+.eq-search-wrap .fsm-search-icon {
+  left: 10px;
+  font-size: 12.5px;
+}
+
+.eq-section-title {
+  font-size: 14px;
+}
+
+.eq-form-label {
+  font-size: 13.5px;
+}
+

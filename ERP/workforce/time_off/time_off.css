@@ -1,0 +1,46 @@
+/* Workforce > Time Off list module styles */
+
+.to-empty-card {
+  min-height: calc(100vh - 120px);
+}
+
+.to-empty-wrap {
+  max-width: 860px;
+}
+
+.to-empty-text-col {
+  max-width: 530px;
+}
+
+.to-empty-title {
+  font-size: 16px;
+  color: #111119;
+}
+
+.to-empty-desc {
+  font-size: 13px;
+  line-height: 20px;
+  color: #111119;
+}
+
+.to-scope-select {
+  width: auto;
+  font-size: 15.5px;
+}
+
+.to-section-title {
+  font-size: 14px;
+}
+
+.to-filter-label {
+  font-size: 12.5px;
+}
+
+.to-form-label {
+  font-size: 13.5px;
+}
+
+.to-sr-scroll {
+  max-height: 320px;
+}
+

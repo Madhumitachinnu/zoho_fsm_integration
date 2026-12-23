@@ -1,0 +1,48 @@
+/* Setup > Security Control > Field Level Permissions styles */
+
+.fp-heading {
+  color: #111119;
+}
+
+.fp-subtitle {
+  font-size: 13.5px;
+}
+
+.fp-module-select {
+  width: 165px;
+  border-color: #089949;
+}
+
+.fp-profile-select {
+  width: 190px;
+}
+
+.fp-search-wrap {
+  width: 210px;
+}
+
+.fp-search-icon {
+  left: 10px;
+  font-size: 12px;
+}
+
+.fp-col-fields {
+  width: 40%;
+}
+
+.fp-pii-group-row {
+  font-size: 13px;
+}
+
+.fsm-system-banner {
+  background: #fffbeb;
+  border: 1px solid #f5e6b3;
+  border-radius: 6px;
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+  color: #3a3a44;
+}
+

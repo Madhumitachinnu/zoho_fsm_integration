@@ -1,0 +1,22 @@
+/* Workforce > Crew detail view styles */
+
+.crewv-avail-badge {
+  font-size: 11px;
+}
+
+.crewv-meta,
+.crewv-alert,
+.crewv-cal-table {
+  font-size: 13px;
+}
+
+.crewv-menu-list,
+.crewv-info-list,
+.crewv-form-label {
+  font-size: 13.5px;
+}
+
+.crewv-section-title {
+  font-size: 14px;
+}
+

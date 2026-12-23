@@ -1,0 +1,356 @@
+<div id="compViewRoot" data-company-id="<?= (int) $company['company_id'] ?>">
+  <!-- Header Card -->
+  <div class="fsm-card p-3 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="d-flex align-items-center gap-2">
+        <a href="<?= e(url_for('customers/companies/companies.php')) ?>" class="btn btn-sm btn-light border"><i class="bi bi-arrow-left"></i></a>
+        <h5 class="fw-semibold mb-0"><?= e($company['name']) ?></h5>
+        <?php if (!field_is_hidden($fpComp, 'company_type') && !empty($company['company_type'])): ?>
+          <span class="badge bg-success-subtle text-success"><?= e($company['company_type']) ?></span>
+        <?php endif; ?>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <?php if ($canEdit): ?>
+          <button type="button" class="btn btn-sm fsm-btn-primary" id="btnViewEditComp">Edit</button>
+        <?php endif; ?>
+        <?php if ($canChangeOwn): ?>
+          <button type="button" class="btn btn-sm fsm-btn-secondary" data-bs-toggle="modal" data-bs-target="#changeOwnerModal">Change Owner</button>
+        <?php endif; ?>
+        <button type="button" class="btn btn-sm fsm-btn-secondary" disabled title="Not in scope yet">Merge Company</button>
+        <?php if ($canDelete): ?>
+          <button type="button" class="btn btn-sm btn-outline-danger" id="btnViewDeleteComp">Delete</button>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <!-- Left Details Panel -->
+    <div class="col-lg-4">
+      <div class="fsm-card p-3 mb-3">
+        <div class="fw-semibold mb-2 comp-v-sec">Details</div>
+        <div class="comp-v-kv">
+          <?php if (!field_is_hidden($fpComp, 'website')): ?>
+            <div><span class="text-muted">Website</span><span><?= e($company['website'] ?: '-') ?></span></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'company_type')): ?>
+            <div><span class="text-muted">Company Type</span><span><?= e($company['company_type'] ?: '-') ?></span></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'phone')): ?>
+            <div><span class="text-muted">Phone</span><span><?= e($company['phone'] ?: '-') ?></span></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'mobile')): ?>
+            <div><span class="text-muted">Mobile</span><span><?= e($company['mobile'] ?: '-') ?></span></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'email')): ?>
+            <div><span class="text-muted">Email</span><span><?= e($company['email'] ?: '-') ?></span></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'price_book_id')): ?>
+            <div><span class="text-muted">Price Book</span><span><?= e($pbName ?: '-') ?></span></div>
+          <?php endif; ?>
+          <div><span class="text-muted">Company Owner</span><span><?= e($company['owner_name'] ?: '-') ?></span></div>
+          <div><span class="text-muted">Created By</span><span><?= e($company['created_by_name'] ?: '-') ?></span></div>
+          <div><span class="text-muted">Created Time</span><span><?= e(format_fsm_dt($company['created_time'])) ?></span></div>
+          <?php if (!empty($company['modified_time'])): ?>
+            <div><span class="text-muted">Modified Time</span><span><?= e(format_fsm_dt($company['modified_time'])) ?></span></div>
+          <?php endif; ?>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Tabs -->
+    <div class="col-lg-8">
+      <div class="fsm-card p-3">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+          <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabTimeline" type="button">Timeline</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabAddresses" type="button">Addresses (<?= count($addresses) ?>)</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabNotes" type="button">Notes (<?= count($notes) ?>)</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRelated" type="button">Related List</button></li>
+        </ul>
+
+        <div class="tab-content">
+          <!-- Timeline -->
+          <div class="tab-pane fade show active" id="tabTimeline">
+            <?php if (empty($timeline)): ?>
+              <div class="text-muted text-center py-4">No timeline activity yet.</div>
+            <?php else: ?>
+              <div class="list-group list-group-flush">
+                <?php foreach ($timeline as $t): ?>
+                  <div class="list-group-item px-0 py-2">
+                    <div class="d-flex justify-content-between">
+                      <span class="fw-medium small"><?= e($t['description']) ?></span>
+                      <span class="text-muted small"><?= e(format_fsm_dt($t['created_at'])) ?></span>
+                    </div>
+                    <div class="text-muted" style="font-size:12px;">By <?= e($t['actor_name']) ?></div>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+          </div>
+
+          <!-- Addresses -->
+          <div class="tab-pane fade" id="tabAddresses">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="fw-semibold small">Service &amp; Billing Addresses</span>
+              <?php if ($canEdit): ?>
+                <button type="button" class="btn btn-sm fsm-btn-primary" id="btnAddAddress"><i class="bi bi-plus-lg me-1"></i>Add Address</button>
+              <?php endif; ?>
+            </div>
+            <?php if (empty($addresses)): ?>
+              <div class="text-muted text-center py-4">No addresses added yet.</div>
+            <?php else: ?>
+              <div class="row g-2">
+                <?php foreach ($addresses as $a): ?>
+                  <div class="col-md-6">
+                    <div class="border rounded p-3 h-100">
+                      <div class="d-flex justify-content-between align-items-start mb-1">
+                        <div>
+                          <span class="badge <?= $a['address_type'] === 'Billing' ? 'bg-primary-subtle text-primary' : 'bg-success-subtle text-success' ?>"><?= e($a['address_type']) ?></span>
+                          <?php if (!field_is_hidden($fpAddr, 'address_name')): ?>
+                            <strong class="ms-1 small"><?= e($a['address_name'] ?: $a['address_type']) ?></strong>
+                          <?php endif; ?>
+                        </div>
+                        <?php if ($canEdit): ?>
+                          <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-sm btn-link p-0 text-secondary btn-edit-addr" data-addr='<?= e(json_encode($a)) ?>'><i class="bi bi-pencil"></i></button>
+                            <button type="button" class="btn btn-sm btn-link p-0 text-danger btn-del-addr" data-id="<?= (int) $a['address_id'] ?>"><i class="bi bi-trash"></i></button>
+                          </div>
+                        <?php endif; ?>
+                      </div>
+                      <div class="small text-muted">
+                        <?php if (!field_is_hidden($fpAddr, 'street_1') && !empty($a['street_1'])): ?><div><?= e($a['street_1']) ?></div><?php endif; ?>
+                        <?php if (!field_is_hidden($fpAddr, 'street_2') && !empty($a['street_2'])): ?><div><?= e($a['street_2']) ?></div><?php endif; ?>
+                        <div>
+                          <?= !field_is_hidden($fpAddr, 'city') ? e($a['city'] ?? '') : '' ?>
+                          <?= !field_is_hidden($fpAddr, 'state') && !empty($a['state']) ? ', ' . e($a['state']) : '' ?>
+                          <?= !field_is_hidden($fpAddr, 'zip_code') && !empty($a['zip_code']) ? ' ' . e($a['zip_code']) : '' ?>
+                        </div>
+                        <?php if (!field_is_hidden($fpAddr, 'country') && !empty($a['country'])): ?><div><?= e($a['country']) ?></div><?php endif; ?>
+                        <?php if (!field_is_hidden($fpAddr, 'territory') && !empty($a['territory_name'])): ?><div class="mt-1"><span class="badge bg-light text-dark border">Territory: <?= e($a['territory_name']) ?></span></div><?php endif; ?>
+                      </div>
+                    </div>
+                  </div>
+                <?php endforeach; ?>
+              </div>
+            <?php endif; ?>
+          </div>
+
+          <!-- Notes -->
+          <div class="tab-pane fade" id="tabNotes">
+            <?php if ($canEdit): ?>
+              <form id="compNoteForm" class="mb-3 border rounded p-3 bg-light">
+                <input type="text" name="title" class="form-control form-control-sm mb-2" placeholder="Note title (optional)">
+                <textarea name="content" class="form-control form-control-sm mb-2" rows="2" placeholder="Add a note..." required></textarea>
+                <button type="submit" class="btn btn-sm fsm-btn-primary">Save Note</button>
+              </form>
+            <?php endif; ?>
+            <?php if (empty($notes)): ?>
+              <div class="text-muted text-center py-4">No notes added yet.</div>
+            <?php else: ?>
+              <?php foreach ($notes as $n): ?>
+                <div class="border rounded p-2 mb-2">
+                  <div class="d-flex justify-content-between align-items-start">
+                    <div>
+                      <?php if (!empty($n['title'])): ?><div class="fw-semibold small"><?= e($n['title']) ?></div><?php endif; ?>
+                      <div class="small"><?= nl2br(e($n['content'])) ?></div>
+                      <div class="text-muted" style="font-size:11.5px;"><?= e($n['author_name'] ?: current_user()['full_name']) ?> &bull; <?= e(format_fsm_dt($n['created_at'])) ?></div>
+                    </div>
+                    <?php if ($canEdit): ?>
+                      <button type="button" class="btn btn-sm btn-link text-danger p-0 btn-del-note" data-id="<?= (int) $n['note_id'] ?>"><i class="bi bi-trash"></i></button>
+                    <?php endif; ?>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </div>
+
+          <!-- Related List -->
+          <div class="tab-pane fade" id="tabRelated">
+            <div class="mb-3">
+              <div class="fw-semibold small mb-1">Work Orders (<?= count($relWorkOrders) ?>)</div>
+              <?php if (empty($relWorkOrders)): ?>
+                <div class="small text-muted">No Work Orders found.</div>
+              <?php else: ?>
+                <div class="table-responsive"><table class="table table-sm fsm-table mb-0">
+                  <thead><tr><th>WO #</th><th>Summary</th><th>Status</th><th>Total</th></tr></thead>
+                  <tbody>
+                    <?php foreach ($relWorkOrders as $wo): ?>
+                      <tr>
+                        <td><a href="<?= e(url_for('work_order_management/work_orders/work_orders_view.php?id=' . (int) $wo['work_order_id'])) ?>" class="text-success fw-medium"><?= e($wo['work_order_no']) ?></a></td>
+                        <td><?= e($wo['summary']) ?></td>
+                        <td><span class="badge bg-light text-dark border"><?= e($wo['status']) ?></span></td>
+                        <td><?= number_format((float) $wo['grand_total'], 2) ?></td>
+                      </tr>
+                    <?php endforeach; ?>
+                  </tbody>
+                </table></div>
+              <?php endif; ?>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-md-6">
+                <div class="border rounded p-2">
+                  <div class="fw-semibold small mb-1">Contacts (<?= count($relContacts) ?>)</div>
+                  <?php if (empty($relContacts)): ?><div class="small text-muted">No Contacts</div><?php else: ?>
+                    <?php foreach ($relContacts as $rc): ?><div class="small"><?= e($rc['full_name']) ?> <span class="text-muted"><?= e($rc['email'] ?? '') ?></span></div><?php endforeach; ?>
+                  <?php endif; ?>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="border rounded p-2">
+                  <div class="fw-semibold small mb-1">Assets (<?= count($relAssets) ?>)</div>
+                  <?php if (empty($relAssets)): ?><div class="small text-muted">No Assets</div><?php else: ?>
+                    <?php foreach ($relAssets as $ra): ?><div class="small"><?= e($ra['name']) ?></div><?php endforeach; ?>
+                  <?php endif; ?>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="border rounded p-2">
+                  <div class="fw-semibold small mb-1">Requests (<?= count($relRequests) ?>)</div>
+                  <?php if (empty($relRequests)): ?><div class="small text-muted">No Requests</div><?php else: ?>
+                    <?php foreach ($relRequests as $rr): ?><div class="small"><?= e($rr['request_no'] . ' - ' . $rr['summary']) ?></div><?php endforeach; ?>
+                  <?php endif; ?>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="border rounded p-2">
+                  <div class="fw-semibold small mb-1">Estimates (<?= count($relEstimates) ?>)</div>
+                  <?php if (empty($relEstimates)): ?><div class="small text-muted">No Estimates</div><?php else: ?>
+                    <?php foreach ($relEstimates as $re): ?><div class="small"><?= e($re['estimate_no'] . ' - ' . $re['summary']) ?></div><?php endforeach; ?>
+                  <?php endif; ?>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="border rounded p-2">
+                  <div class="fw-semibold small mb-1">Service Appointments (<?= count($relAppts) ?>)</div>
+                  <?php if (empty($relAppts)): ?><div class="small text-muted">No Service Appointments</div><?php else: ?>
+                    <?php foreach ($relAppts as $ap): ?><div class="small"><?= e($ap['appointment_no'] . ' (' . $ap['status'] . ')') ?></div><?php endforeach; ?>
+                  <?php endif; ?>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="border rounded p-2">
+                  <div class="fw-semibold small mb-1">Invoices (<?= count($relInvoices) ?>)</div>
+                  <?php if (empty($relInvoices)): ?><div class="small text-muted">No Invoices</div><?php else: ?>
+                    <?php foreach ($relInvoices as $inv): ?><div class="small"><?= e($inv['invoice_no'] . ' (' . $inv['status'] . ')') ?></div><?php endforeach; ?>
+                  <?php endif; ?>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Company Drawer -->
+<div class="offcanvas offcanvas-end fsm-drawer" tabindex="-1" id="editCompDrawer">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">Edit Company</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <form id="editCompForm" class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <input type="hidden" name="company_id" value="<?= (int) $company['company_id'] ?>">
+    <div class="offcanvas-body overflow-auto p-4">
+      <?php if (!field_is_hidden($fpComp, 'company_name')): ?>
+      <div class="mb-3"><label class="form-label small text-muted">Company Name</label><input type="text" name="name" class="form-control fsm-required" value="<?= e($company['name']) ?>" <?= field_is_readonly($fpComp, 'company_name') ? 'readonly' : '' ?> required></div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'website')): ?>
+      <div class="mb-3"><label class="form-label small text-muted">Website</label><input type="text" name="website" class="form-control" value="<?= e($company['website'] ?? '') ?>" <?= field_is_readonly($fpComp, 'website') ? 'readonly' : '' ?>></div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'email')): ?>
+      <div class="mb-3"><label class="form-label small text-muted">Email</label><input type="email" name="email" class="form-control" value="<?= e($company['email'] ?? '') ?>" <?= field_is_readonly($fpComp, 'email') ? 'readonly' : '' ?>></div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'phone')): ?>
+      <div class="mb-3"><label class="form-label small text-muted">Phone</label><input type="text" name="phone" class="form-control" value="<?= e($company['phone'] ?? '') ?>" <?= field_is_readonly($fpComp, 'phone') ? 'readonly' : '' ?>></div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'mobile')): ?>
+      <div class="mb-3"><label class="form-label small text-muted">Mobile</label><input type="text" name="mobile" class="form-control" value="<?= e($company['mobile'] ?? '') ?>" <?= field_is_readonly($fpComp, 'mobile') ? 'readonly' : '' ?>></div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'company_type')): ?>
+      <div class="mb-3">
+        <label class="form-label small text-muted">Company Type</label>
+        <select name="company_type" class="form-select" <?= field_is_readonly($fpComp, 'company_type') ? 'disabled' : '' ?>>
+          <option value="">-None-</option>
+          <?php foreach ($companyTypes as $ct): ?>
+            <option value="<?= e($ct) ?>" <?= ($company['company_type'] ?? '') === $ct ? 'selected' : '' ?>><?= e($ct) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'price_book_id')): ?>
+      <div class="mb-3">
+        <label class="form-label small text-muted">Price Book</label>
+        <select name="price_book_id" class="form-select" <?= field_is_readonly($fpComp, 'price_book_id') ? 'disabled' : '' ?>>
+          <option value="">-None-</option>
+          <?php foreach ($priceBooks as $pb): ?>
+            <option value="<?= (int) $pb['price_book_id'] ?>" <?= (int) ($company['price_book_id'] ?? 0) === (int) $pb['price_book_id'] ? 'selected' : '' ?>><?= e($pb['name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <?php endif; ?>
+    </div>
+    <div class="fsm-drawer-footer">
+      <button type="button" class="btn fsm-btn-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+      <button type="submit" class="btn fsm-btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- Address Modal -->
+<div class="modal fade" id="addrModal" tabindex="-1">
+  <div class="modal-dialog">
+    <form class="modal-content" id="addrForm">
+      <div class="modal-header"><h6 class="modal-title" id="addrModalTitle">Add Address</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="company_id" value="<?= (int) $company['company_id'] ?>">
+        <input type="hidden" name="address_id" id="addrId" value="">
+        <div class="mb-2">
+          <label class="form-label small">Address Type</label>
+          <select name="address_type" id="addrType" class="form-select form-select-sm">
+            <option value="Service">Service</option>
+            <option value="Billing">Billing</option>
+          </select>
+        </div>
+        <?php if (!field_is_hidden($fpAddr, 'address_name')): ?><div class="mb-2"><label class="form-label small">Address Name</label><input type="text" name="address_name" id="addrName" class="form-control form-control-sm" <?= field_is_readonly($fpAddr, 'address_name') ? 'readonly' : '' ?>></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpAddr, 'street_1')): ?><div class="mb-2"><label class="form-label small">Street 1</label><input type="text" name="street_1" id="addrSt1" class="form-control form-control-sm" <?= field_is_readonly($fpAddr, 'street_1') ? 'readonly' : '' ?>></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpAddr, 'street_2')): ?><div class="mb-2"><label class="form-label small">Street 2</label><input type="text" name="street_2" id="addrSt2" class="form-control form-control-sm" <?= field_is_readonly($fpAddr, 'street_2') ? 'readonly' : '' ?>></div><?php endif; ?>
+        <div class="row g-2 mb-2">
+          <?php if (!field_is_hidden($fpAddr, 'city')): ?><div class="col-6"><label class="form-label small">City</label><input type="text" name="city" id="addrCity" class="form-control form-control-sm" <?= field_is_readonly($fpAddr, 'city') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'state')): ?><div class="col-6"><label class="form-label small">State</label><input type="text" name="state" id="addrState" class="form-control form-control-sm" <?= field_is_readonly($fpAddr, 'state') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'zip_code')): ?><div class="col-6"><label class="form-label small">Zip Code</label><input type="text" name="zip_code" id="addrZip" class="form-control form-control-sm" <?= field_is_readonly($fpAddr, 'zip_code') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'country')): ?><div class="col-6"><label class="form-label small">Country</label><input type="text" name="country" id="addrCountry" class="form-control form-control-sm" <?= field_is_readonly($fpAddr, 'country') ? 'readonly' : '' ?>></div><?php endif; ?>
+        </div>
+        <?php if (!field_is_hidden($fpAddr, 'territory')): ?>
+        <div class="mb-2">
+          <label class="form-label small">Territory</label>
+          <select name="territory_id" id="addrTerr" class="form-select form-select-sm" <?= field_is_readonly($fpAddr, 'territory') ? 'disabled' : '' ?>>
+            <option value="">-None-</option>
+            <?php foreach ($territories as $t): ?><option value="<?= (int) $t['territory_id'] ?>"><?= e($t['name']) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm fsm-btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-sm fsm-btn-primary">Save</button></div>
+    </form>
+  </div>
+</div>
+
+<!-- Change Owner Modal -->
+<div class="modal fade" id="changeOwnerModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <form class="modal-content" id="changeOwnerForm">
+      <div class="modal-header"><h6 class="modal-title">Change Owner</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <input type="hidden" name="company_id" value="<?= (int) $company['company_id'] ?>">
+        <select name="owner_id" class="form-select form-select-sm" required>
+          <?php foreach ($activeUsers as $u): ?>
+            <option value="<?= (int) $u['user_id'] ?>" <?= (int) $u['user_id'] === (int) $company['owner_id'] ? 'selected' : '' ?>><?= e($u['full_name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm fsm-btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-sm fsm-btn-primary">Update</button></div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,135 @@
+<div id="tripsPageRoot" data-has-records="<?= $totalTrips > 0 ? '1' : '0' ?>">
+  <?php if ($totalTrips === 0): ?>
+    <div class="fsm-card p-5 text-center my-3 trips-empty-card">
+      <div class="mb-3"><i class="bi bi-geo-alt text-success trips-empty-icon"></i></div>
+      <h5 class="fw-semibold mb-2">Trips</h5>
+      <p class="text-muted mx-auto mb-4 trips-empty-text">
+        Trips record technician travel to customer service appointments, including start/end times, GPS coordinates, and distance travelled.
+      </p>
+      <?php if ($canCreate): ?>
+        <button type="button" class="btn fsm-btn-primary" id="btnEmptyCreateTrip">Create Trip</button>
+      <?php endif; ?>
+    </div>
+  <?php else: ?>
+    <div class="fsm-card p-0 overflow-hidden">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom bg-white">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <?php if ($canViewAll): ?>
+          <select id="tripFilterUser" class="form-select form-select-sm" style="width:180px;">
+            <option value="">All Service Resources</option>
+            <?php foreach ($activeUsers as $u): ?><option value="<?= (int) $u['user_id'] ?>"><?= e($u['full_name']) ?></option><?php endforeach; ?>
+          </select>
+          <?php endif; ?>
+          <input type="date" id="tripDateFrom" class="form-control form-control-sm" style="width:140px;" title="From Date">
+          <input type="date" id="tripDateTo" class="form-control form-control-sm" style="width:140px;" title="To Date">
+          <select id="tripFilterStatus" class="form-select form-select-sm" style="width:130px;">
+            <option value="">All Statuses</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <input type="text" id="tripSearch" class="form-control form-control-sm" style="width:180px;" placeholder="Search Trips">
+          <?php if ($canCreate): ?>
+            <button type="button" class="btn fsm-btn-primary" id="btnOpenCreateTrip"><i class="bi bi-plus-lg me-1"></i>Create Trip</button>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <div class="fsm-table-wrap">
+        <table class="table fsm-table mb-0">
+          <thead>
+            <tr>
+              <th>Trip #</th>
+              <th>Service Resource</th>
+              <th>Service Appointment</th>
+              <th>Status</th>
+              <th>Start Time</th>
+              <th>End Time</th>
+              <th>Distance (KM)</th>
+              <th style="width:90px;"></th>
+            </tr>
+          </thead>
+          <tbody id="tripsTableBody">
+            <tr><td colspan="8" class="text-center py-5 text-muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-3 py-2 border-top bg-white fsm-total-bar" id="tripsTotalLabel">Total Trips : 0</div>
+    </div>
+  <?php endif; ?>
+</div>
+
+<!-- Create / Edit Trip Drawer -->
+<div class="offcanvas offcanvas-end fsm-drawer" tabindex="-1" id="tripDrawer">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title" id="tripDrawerTitle">Create Trip</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <form id="tripForm" class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <input type="hidden" name="trip_id" id="tripId" value="">
+    <div class="offcanvas-body overflow-auto p-4">
+      <div class="mb-3">
+        <label class="form-label small text-muted">Service Appointment</label>
+        <select name="appointment_id" id="tripAppt" class="form-select form-select-sm">
+          <option value="">-None-</option>
+          <?php foreach ($appts as $ap): ?>
+            <option value="<?= (int) $ap['appointment_id'] ?>"><?= e($ap['appointment_no'] . ($ap['summary'] ? ' - ' . $ap['summary'] : '')) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label small text-muted">Service Resource</label>
+        <select name="user_id" id="tripUser" class="form-select form-select-sm fsm-required" <?= !$canPickUser ? 'disabled' : '' ?> required>
+          <?php foreach ($activeUsers as $u): ?>
+            <option value="<?= (int) $u['user_id'] ?>" <?= (int) $u['user_id'] === (int) current_user()['user_id'] ? 'selected' : '' ?>><?= e($u['full_name']) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-6"><label class="form-label small text-muted">Start Time</label><input type="datetime-local" name="start_time" id="tripStart" class="form-control form-control-sm fsm-required" required></div>
+        <div class="col-6"><label class="form-label small text-muted">End Time</label><input type="datetime-local" name="end_time" id="tripEnd" class="form-control form-control-sm"></div>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-6"><label class="form-label small text-muted">Start Latitude</label><input type="number" step="0.0000001" name="start_lat" id="tripSLat" class="form-control form-control-sm"></div>
+        <div class="col-6"><label class="form-label small text-muted">Start Longitude</label><input type="number" step="0.0000001" name="start_lng" id="tripSLng" class="form-control form-control-sm"></div>
+        <div class="col-6"><label class="form-label small text-muted">End Latitude</label><input type="number" step="0.0000001" name="end_lat" id="tripELat" class="form-control form-control-sm"></div>
+        <div class="col-6"><label class="form-label small text-muted">End Longitude</label><input type="number" step="0.0000001" name="end_lng" id="tripELng" class="form-control form-control-sm"></div>
+      </div>
+      <div class="row g-2 mb-3">
+        <div class="col-6"><label class="form-label small text-muted">Distance Travelled (KM)</label><input type="number" step="0.01" min="0" name="distance_km" id="tripDist" class="form-control form-control-sm" value="0"></div>
+        <div class="col-6">
+          <label class="form-label small text-muted">Status</label>
+          <select name="status" id="tripStatus" class="form-select form-select-sm">
+            <option value="In Progress">In Progress</option>
+            <option value="Completed" selected>Completed</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div class="mb-2"><label class="form-label small text-muted">Description</label><textarea name="description" id="tripDesc" class="form-control form-control-sm" rows="3"></textarea></div>
+    </div>
+    <div class="fsm-drawer-footer">
+      <button type="button" class="btn fsm-btn-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+      <button type="submit" class="btn fsm-btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- Trip Detail Modal -->
+<div class="modal fade" id="tripDetailModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h6 class="modal-title" id="tripDetTitle">Trip Details</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body small" id="tripDetBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.TRIPS_CFG = {
+    canEdit: <?= $canEdit ? 'true' : 'false' ?>,
+    canDelete: <?= $canDelete ? 'true' : 'false' ?>
+  };
+</script>

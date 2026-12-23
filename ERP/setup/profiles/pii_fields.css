@@ -1,0 +1,24 @@
+/* Setup > Security Control > PII Fields styles */
+
+.pii-heading {
+  color: #111119;
+}
+
+.pii-subtitle {
+  font-size: 13.5px;
+}
+
+.pii-module-select {
+  width: 165px;
+  border-color: #089949;
+}
+
+.pii-search-wrap {
+  width: 230px;
+}
+
+.pii-search-icon {
+  left: 10px;
+  font-size: 12px;
+}
+

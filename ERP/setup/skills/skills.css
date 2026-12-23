@@ -1,0 +1,23 @@
+/* Setup > Workforce > Skills module styles */
+
+.skills-heading {
+  color: #111119;
+}
+
+.skills-subtitle {
+  font-size: 13.5px;
+}
+
+.skills-empty-box {
+  max-width: 740px;
+}
+
+.skills-empty-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.skills-form-label {
+  font-size: 13.5px;
+}
+
