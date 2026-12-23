@@ -9,7 +9,7 @@ $menu = get_sidebar_menu();
 ?>
 <div class="fsm-sidebar-backdrop" id="fsmSidebarBackdrop"></div>
 <aside class="fsm-sidebar" aria-label="Primary Navigation">
-  <a href="<?= e(url_for('home/dashboard.php')) ?>" class="fsm-sidebar-brand">
+  <a href="<?= e(url_for('home/dashboard/dashboard.php')) ?>" class="fsm-sidebar-brand">
     <span class="fsm-brand-logo"><i class="bi bi-truck"></i></span>
     <span class="fsm-brand-name">Zoho FSM</span>
   </a>

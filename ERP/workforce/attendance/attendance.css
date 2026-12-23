@@ -1,0 +1,56 @@
+/* Workforce > Attendance module styles */
+
+.att-banner-card {
+  background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+}
+
+.att-more-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.att-menu-list,
+.att-form-label {
+  font-size: 13.5px;
+}
+
+.att-user-name {
+  font-size: 15px;
+  color: #111119;
+}
+
+.att-user-profile {
+  font-size: 12.5px;
+}
+
+.att-timer-val {
+  font-size: 16px;
+  color: #111119;
+}
+
+.att-timer-unit,
+.att-pill-badge {
+  font-size: 13px;
+}
+
+.att-search-wrap {
+  width: 185px;
+}
+
+.att-search-icon {
+  left: 10px;
+  font-size: 12px;
+}
+
+.att-crew-select {
+  width: 150px;
+}
+
+.att-view-select {
+  width: 105px;
+}
+
+.att-section-title {
+  font-size: 14px;
+}
+

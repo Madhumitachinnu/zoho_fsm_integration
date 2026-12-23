@@ -1,15 +1,25 @@
-// Client-side controller for Workforce > Equipment list and detail pages.
+// Client-side controller for Workforce > Equipment list view.
 
 (function ($) {
   'use strict';
 
   const cfg = window.APP_CONFIG;
-  const base = cfg.baseUrl + '/workforce/equipment/ajax';
+  const endpoint = cfg.baseUrl + '/workforce/equipment/equipment.php';
   let cachedRows = [];
+
+  function getPerms() {
+    const $root = $('#equipmentRoot');
+    return {
+      canCreate: String($root.data('canCreate')) === '1',
+      canEdit: String($root.data('canEdit')) === '1',
+      canDelete: String($root.data('canDelete')) === '1'
+    };
+  }
 
   function loadEquipment() {
     if (!$('#eqTableBody').length) return;
-    $.getJSON(base + '/list.php', {
+    $.getJSON(endpoint, {
+      action: 'list',
       status: $('#eqStatusFilter').val(),
       type: $('#eqTypeFilter').val(),
       search: $('#eqSearch').val().trim()
@@ -18,14 +28,14 @@
       cachedRows = res.data.equipment || [];
       $('#eqTotalLabel').text('Total Equipment : ' + cachedRows.length);
       const $tbody = $('#eqTableBody').empty();
-      const perms = window.EQ_PERMS || {};
+      const perms = getPerms();
       const colSpan = (perms.canEdit || perms.canDelete) ? 9 : 8;
       if (!cachedRows.length) {
         $tbody.html(`<tr><td colspan="${colSpan}" class="text-center py-5 text-muted">No Records Found</td></tr>`);
         return;
       }
       cachedRows.forEach(function (eq) {
-        const viewUrl = cfg.baseUrl + '/workforce/equipment/view.php?id=' + eq.equipment_id;
+        const viewUrl = cfg.baseUrl + '/workforce/equipment/equipment_view.php?id=' + eq.equipment_id;
         const badgeCls = eq.status === 'Active' ? 'bg-success-subtle text-success'
           : (eq.status === 'Under Maintenance' ? 'bg-warning-subtle text-dark' : 'bg-secondary-subtle text-secondary');
         const actTd = (perms.canEdit || perms.canDelete) ? `
@@ -65,7 +75,7 @@
       bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('equipmentDrawer')).show();
     });
 
-    if (new URLSearchParams(window.location.search).get('new') === '1' && $('#equipmentDrawer').length && !window.DETAIL_EQ_ID) {
+    if (new URLSearchParams(window.location.search).get('new') === '1' && $('#equipmentDrawer').length) {
       $('#btnCreateEquipmentEmpty, #btnCreateEquipmentHeader').first().trigger('click');
     }
 
@@ -89,7 +99,7 @@
 
     $(document).on('click', '.btn-del-eq', function () {
       if (!confirm('Delete this equipment record?')) return;
-      window.fsmPost(base + '/delete.php', { equipment_id: $(this).data('id') })
+      window.fsmPost(endpoint + '?action=delete', { equipment_id: $(this).data('id') })
         .done(res => {
           window.fsmToast(res.message, !res.success);
           if (res.success) loadEquipment();
@@ -98,7 +108,7 @@
 
     $('#equipmentForm').on('submit', function (e) {
       e.preventDefault();
-      window.fsmPost(base + '/save.php', $(this).serialize())
+      window.fsmPost(endpoint + '?action=save', $(this).serialize())
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) {
@@ -108,19 +118,5 @@
         })
         .fail(xhr => window.fsmToast((xhr.responseJSON && xhr.responseJSON.message) || 'Failed to save equipment', true));
     });
-
-    if (window.DETAIL_EQ_ID) {
-      $('#btnEditEqDetail').on('click', function () {
-        bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('equipmentDrawer')).show();
-      });
-      $('#btnDelEqDetail').on('click', function () {
-        if (!confirm('Delete this equipment record?')) return;
-        window.fsmPost(base + '/delete.php', { equipment_id: $(this).data('id') })
-          .done(res => {
-            window.fsmToast(res.message, !res.success);
-            if (res.success) window.location.href = cfg.baseUrl + '/workforce/equipment/index.php';
-          });
-      });
-    }
   });
 })(jQuery);

@@ -4,8 +4,21 @@
   'use strict';
 
   const cfg = window.APP_CONFIG;
-  const base = cfg.baseUrl + '/workforce/time_off/ajax';
+  const endpoint = cfg.baseUrl + '/workforce/time_off/time_off.php';
   let cachedRows = [];
+
+  function getPerms() {
+    const $root = $('#timeOffRoot');
+    return {
+      currentUserId: parseInt($root.data('currentUserId'), 10) || 0,
+      currentUserName: String($root.data('currentUserName') || ''),
+      canCreateAll: String($root.data('canCreateAll')) === '1',
+      canEditAll: String($root.data('canEditAll')) === '1',
+      canEditOwn: String($root.data('canEditOwn')) === '1',
+      canDelAll: String($root.data('canDelAll')) === '1',
+      canDelOwn: String($root.data('canDelOwn')) === '1'
+    };
+  }
 
   function syncDateInputMode(type, startVal, endVal) {
     const isDateOnly = (type === 'Date');
@@ -19,7 +32,8 @@
 
   function loadTimeOff() {
     if (!$('#toTableBody').length) return;
-    $.getJSON(base + '/list.php', {
+    $.getJSON(endpoint, {
+      action: 'list',
       scope: $('#toScopeView').val(),
       code: $('#toFilterCode').val().trim(),
       type: $('#toFilterType').val(),
@@ -33,12 +47,12 @@
         $tbody.html('<tr><td colspan="10" class="text-center py-5 text-muted">No Records Found</td></tr>');
         return;
       }
-      const p = window.TO_PERMS || {};
+      const p = getPerms();
       cachedRows.forEach(function (r) {
         const isOwn = (r.user_id == p.currentUserId);
         const canEdit = p.canEditAll || (isOwn && p.canEditOwn);
         const canDel  = p.canDelAll || (isOwn && p.canDelOwn);
-        const viewUrl = cfg.baseUrl + '/workforce/time_off/view.php?id=' + r.time_off_id;
+        const viewUrl = cfg.baseUrl + '/workforce/time_off/time_off_view.php?id=' + r.time_off_id;
         $tbody.append(`
           <tr>
             <td><a href="${viewUrl}" class="fw-medium text-success">${$('<div>').text(r.time_off_code).html()}</a></td>
@@ -82,7 +96,7 @@
       $('#toId').val('');
       $('#toType').val('DateTime');
       syncDateInputMode('DateTime');
-      const p = window.TO_PERMS || {};
+      const p = getPerms();
       if (!p.canCreateAll) {
         $('#toUserId').val(p.currentUserId);
         $('#toUserDisplay').val(p.currentUserName);
@@ -98,9 +112,8 @@
       $('#btnCreateToEmpty, #btnCreateToHeader').first().trigger('click');
     }
 
-    // Service Resource Lookup Modal
     $('#btnOpenSrPicker, #toUserDisplay').on('click', function () {
-      if (!(window.TO_PERMS && window.TO_PERMS.canCreateAll)) return;
+      if (!getPerms().canCreateAll) return;
       $('#srPickerSearch').val('');
       $('.sr-pick-row').show();
       bootstrap.Modal.getOrCreateInstance(document.getElementById('srPickerModal')).show();
@@ -109,7 +122,7 @@
     $('#srPickerSearch').on('input', function () {
       const q = $(this).val().trim().toLowerCase();
       $('.sr-pick-row').each(function () {
-        $(this).toggle(!q || ($(this).data('label') || '').includes(q));
+        $(this).toggle(!q || String($(this).data('label') || '').includes(q));
       });
     });
 
@@ -137,7 +150,7 @@
 
     $(document).on('click', '.btn-del-to', function () {
       if (!confirm('Delete this Time Off record?')) return;
-      window.fsmPost(base + '/delete.php', { time_off_id: $(this).data('id') })
+      window.fsmPost(endpoint + '?action=delete', { time_off_id: $(this).data('id') })
         .done(res => {
           window.fsmToast(res.message, !res.success);
           if (res.success) loadTimeOff();
@@ -146,7 +159,7 @@
 
     $('#timeOffForm').on('submit', function (e) {
       e.preventDefault();
-      window.fsmPost(base + '/save.php', $(this).serialize())
+      window.fsmPost(endpoint + '?action=save', $(this).serialize())
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) {
@@ -156,16 +169,5 @@
         })
         .fail(xhr => window.fsmToast((xhr.responseJSON && xhr.responseJSON.message) || 'Failed to save Time Off', true));
     });
-
-    if (window.DETAIL_TO_ID) {
-      $('#btnDelToDetail').on('click', function () {
-        if (!confirm('Delete this Time Off record?')) return;
-        window.fsmPost(base + '/delete.php', { time_off_id: $(this).data('id') })
-          .done(res => {
-            window.fsmToast(res.message, !res.success);
-            if (res.success) window.location.href = cfg.baseUrl + '/workforce/time_off/index.php';
-          });
-      });
-    }
   });
 })(jQuery);

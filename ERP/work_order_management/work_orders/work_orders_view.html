@@ -1,0 +1,178 @@
+<div id="woViewRoot" data-wo-id="<?= (int) $wo['work_order_id'] ?>">
+  <div class="fsm-card p-3 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="<?= e(url_for('work_order_management/work_orders/work_orders.php')) ?>" class="btn btn-sm btn-light border"><i class="bi bi-arrow-left"></i></a>
+        <span class="badge bg-success-subtle text-success"><?= e($wo['work_order_no']) ?></span>
+        <h5 class="fw-semibold mb-0"><?= e($wo['summary']) ?></h5>
+        <span class="badge bg-light text-dark border"><?= e($wo['status']) ?></span>
+        <span class="badge bg-secondary-subtle text-secondary"><?= e($wo['billing_status']) ?></span>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <?php if ($canEdit): ?>
+          <div class="dropdown">
+            <button class="btn btn-sm fsm-btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown">Status</button>
+            <ul class="dropdown-menu dropdown-menu-end">
+              <li><a class="dropdown-item wo-status-opt" href="javascript:void(0)" data-status="In Progress">In Progress</a></li>
+              <?php if ($canCompleteClose): ?>
+                <li><a class="dropdown-item wo-status-opt" href="javascript:void(0)" data-status="Completed">Completed</a></li>
+                <li><a class="dropdown-item wo-status-opt" href="javascript:void(0)" data-status="Closed">Closed</a></li>
+              <?php endif; ?>
+              <li><a class="dropdown-item wo-status-opt" href="javascript:void(0)" data-status="Cannot Complete">Cannot Complete</a></li>
+              <li><a class="dropdown-item wo-status-opt text-warning" href="javascript:void(0)" data-status="Cancelled">Cancelled</a></li>
+              <li><a class="dropdown-item text-danger" href="javascript:void(0)" data-bs-toggle="modal" data-bs-target="#terminateModal">Terminate</a></li>
+            </ul>
+          </div>
+        <?php endif; ?>
+        <button type="button" class="btn btn-sm fsm-btn-secondary wo-bill-btn" data-bs="Non-Billable">Non-Billable</button>
+        <button type="button" class="btn btn-sm fsm-btn-secondary wo-bill-btn" data-bs="Void">Void</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="fsm-card p-3 mb-3">
+        <div class="fw-semibold mb-2 wo-v-sec">Work Order Details</div>
+        <div class="wo-v-kv">
+          <div><span class="text-muted">Type</span><span><?= e($wo['type']) ?></span></div>
+          <?php if (!field_is_hidden($fpMap, 'priority')): ?><div><span class="text-muted">Priority</span><span><?= e($wo['priority'] ?: '-') ?></span></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpMap, 'due_date')): ?><div><span class="text-muted">Due Date</span><span><?= e($wo['due_date'] ?: '-') ?></span></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpMap, 'company_id')): ?><div><span class="text-muted">Company</span><span><?= e($wo['company_name'] ?: '-') ?></span></div><?php endif; ?>
+          <div><span class="text-muted">Contact</span><span><?= e($contactName) ?></span></div>
+          <?php if (!field_is_hidden($fpMap, 'email')): ?><div><span class="text-muted">Email</span><span><?= e($wo['email'] ?: '-') ?></span></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpMap, 'phone')): ?><div><span class="text-muted">Phone</span><span><?= e($wo['phone'] ?: '-') ?></span></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpMap, 'asset_id')): ?><div><span class="text-muted">Asset</span><span><?= e($assetName) ?></span></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpMap, 'territory_id')): ?><div><span class="text-muted">Territory</span><span><?= e($wo['territory_name'] ?: '-') ?></span></div><?php endif; ?>
+          <div><span class="text-muted">Owner</span><span><?= e($wo['owner_name'] ?: '-') ?></span></div>
+          <div><span class="text-muted">Grand Total</span><strong><?= number_format((float) $wo['grand_total'], 2) ?></strong></div>
+          <?php if (!empty($wo['termination_reason'])): ?>
+            <div><span class="text-muted">Termination Reason</span><span class="text-danger"><?= e($wo['termination_reason']) ?></span></div>
+          <?php endif; ?>
+        </div>
+        <?php if (!empty($woSkills)): ?>
+          <div class="mt-3">
+            <div class="small text-muted mb-1">Required Skills</div>
+            <?php foreach ($woSkills as $sn): ?><span class="badge bg-light text-dark border me-1"><?= e($sn) ?></span><?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="fsm-card p-3">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+          <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabWoTimeline" type="button">Timeline</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWoLines" type="button">Line Items (<?= count($lines) ?>)</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWoAppts" type="button">Appointments (<?= count($appts) ?>)</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWoReports" type="button">Service Reports (<?= count($reports) ?>)</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWoNotes" type="button">Notes (<?= count($notes) ?>)</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabWoInvoices" type="button">Invoices (<?= count($invoices) ?>)</button></li>
+        </ul>
+
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="tabWoTimeline">
+            <?php foreach ($timeline as $t): ?>
+              <div class="border-bottom py-2">
+                <div class="d-flex justify-content-between"><span class="fw-medium small"><?= e($t['description']) ?></span><span class="text-muted small"><?= e(format_fsm_dt($t['created_at'])) ?></span></div>
+                <div class="text-muted" style="font-size:12px;">By <?= e($t['actor_name']) ?></div>
+              </div>
+            <?php endforeach; ?>
+          </div>
+
+          <div class="tab-pane fade" id="tabWoLines">
+            <table class="table table-sm fsm-table">
+              <thead><tr><th>Type</th><th>Item</th><th>Qty</th><th class="text-end">Rate</th><th class="text-end">Total</th></tr></thead>
+              <tbody>
+                <?php if (empty($lines)): ?>
+                  <tr><td colspan="5" class="text-center text-muted py-3">No line items</td></tr>
+                <?php else: foreach ($lines as $l): ?>
+                  <tr>
+                    <td><span class="badge bg-light text-dark border"><?= e($l['line_type']) ?></span></td>
+                    <td><?= e($l['item_name']) ?></td>
+                    <td><?= (float) $l['qty'] ?> <?= e($l['unit']) ?></td>
+                    <td class="text-end"><?= number_format((float) $l['unit_price'], 2) ?></td>
+                    <td class="text-end"><?= number_format((float) $l['line_total'], 2) ?></td>
+                  </tr>
+                <?php endforeach; endif; ?>
+              </tbody>
+              <tfoot>
+                <tr><td colspan="4" class="text-end">Sub Total</td><td class="text-end"><?= number_format((float) $wo['sub_total'], 2) ?></td></tr>
+                <tr><td colspan="4" class="text-end">Tax</td><td class="text-end"><?= number_format((float) $wo['tax_total'], 2) ?></td></tr>
+                <tr><td colspan="4" class="text-end fw-semibold">Grand Total</td><td class="text-end fw-semibold"><?= number_format((float) $wo['grand_total'], 2) ?></td></tr>
+              </tfoot>
+            </table>
+          </div>
+
+          <div class="tab-pane fade" id="tabWoAppts">
+            <div class="d-flex justify-content-end mb-2">
+              <button type="button" class="btn btn-sm fsm-btn-secondary" disabled title="Not in scope yet">Manage Appointment</button>
+            </div>
+            <?php if (empty($appts)): ?><div class="text-muted text-center py-4">No Service Appointments</div><?php else: ?>
+              <table class="table table-sm fsm-table"><thead><tr><th>Appointment #</th><th>Summary</th><th>Status</th><th>Scheduled</th></tr></thead><tbody>
+                <?php foreach ($appts as $ap): ?><tr><td><?= e($ap['appointment_no']) ?></td><td><?= e($ap['summary'] ?? '-') ?></td><td><?= e($ap['status']) ?></td><td><?= e($ap['scheduled_start'] ?? '-') ?></td></tr><?php endforeach; ?>
+              </tbody></table>
+            <?php endif; ?>
+          </div>
+
+          <div class="tab-pane fade" id="tabWoReports">
+            <?php if (empty($reports)): ?><div class="text-muted text-center py-4">No Service Reports yet.</div><?php else: ?>
+              <table class="table table-sm fsm-table"><thead><tr><th>Report #</th><th>Status</th><th>Rating</th><th>Created</th></tr></thead><tbody>
+                <?php foreach ($reports as $sr): ?>
+                  <tr>
+                    <td><a href="<?= e(url_for('work_order_management/service_reports/service_reports_view.php?id=' . (int) $sr['report_id'])) ?>" class="text-success fw-medium"><?= e($sr['report_no']) ?></a></td>
+                    <td><span class="badge bg-light text-dark border"><?= e($sr['status']) ?></span></td>
+                    <td><?= (int) ($sr['rating'] ?? 0) ?> / 5</td>
+                    <td><?= e(format_fsm_dt($sr['created_time'])) ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody></table>
+            <?php endif; ?>
+          </div>
+
+          <div class="tab-pane fade" id="tabWoNotes">
+            <?php if ($canEdit): ?>
+              <form id="woNoteForm" class="mb-3 border rounded p-3 bg-light">
+                <input type="text" name="title" class="form-control form-control-sm mb-2" placeholder="Note title (optional)">
+                <textarea name="content" class="form-control form-control-sm mb-2" rows="2" placeholder="Add a note..." required></textarea>
+                <button type="submit" class="btn btn-sm fsm-btn-primary">Save Note</button>
+              </form>
+            <?php endif; ?>
+            <?php foreach ($notes as $n): ?>
+              <div class="border rounded p-2 mb-2 d-flex justify-content-between">
+                <div>
+                  <?php if (!empty($n['title'])): ?><div class="fw-semibold small"><?= e($n['title']) ?></div><?php endif; ?>
+                  <div class="small"><?= nl2br(e($n['content'])) ?></div>
+                  <div class="text-muted" style="font-size:11.5px;"><?= e($n['author_name'] ?: current_user()['full_name']) ?> &bull; <?= e(format_fsm_dt($n['created_at'])) ?></div>
+                </div>
+                <?php if ($canEdit): ?><button type="button" class="btn btn-sm btn-link text-danger p-0 btn-del-wo-note" data-id="<?= (int) $n['note_id'] ?>"><i class="bi bi-trash"></i></button><?php endif; ?>
+              </div>
+            <?php endforeach; ?>
+          </div>
+
+          <div class="tab-pane fade" id="tabWoInvoices">
+            <?php if (empty($invoices)): ?><div class="text-muted text-center py-4">No Invoices (module owned by teammate).</div><?php else: ?>
+              <table class="table table-sm fsm-table"><thead><tr><th>Invoice #</th><th>Status</th><th>Total</th></tr></thead><tbody>
+                <?php foreach ($invoices as $inv): ?><tr><td><?= e($inv['invoice_no']) ?></td><td><?= e($inv['status']) ?></td><td><?= number_format((float) $inv['grand_total'], 2) ?></td></tr><?php endforeach; ?>
+              </tbody></table>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Terminate Modal -->
+<div class="modal fade" id="terminateModal" tabindex="-1">
+  <div class="modal-dialog modal-sm">
+    <form class="modal-content" id="terminateForm">
+      <div class="modal-header"><h6 class="modal-title">Terminate Work Order</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <label class="form-label small">Reason <span class="text-danger">*</span></label>
+        <textarea name="reason" id="terminateReason" class="form-control form-control-sm" rows="3" required></textarea>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-sm fsm-btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-sm btn-danger">Terminate</button></div>
+    </form>
+  </div>
+</div>

@@ -26,16 +26,16 @@ define('USER_IS_SUPER_ADMIN', 1);
 define('USER_CREATED_TIME', '2026-12-02 12:47:00');
 
 // Base URL auto-detection for Apache/XAMPP (/ZohoFSM_Task/ERP or /ERP)
-if (!defined('APP_BASE_URL')) {
+if (!defined('ERP_BASE_URL')) {
     $scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
     if (preg_match('#^(.*?/ERP)(?:/|$)#', $scriptName, $m)) {
-        define('APP_BASE_URL', rtrim($m[1], '/'));
+        define('ERP_BASE_URL', rtrim($m[1], '/'));
     } else {
-        define('APP_BASE_URL', '');
+        define('ERP_BASE_URL', '');
     }
 }
 if (!defined('ERP_APP_URL')) {
-    define('ERP_APP_URL', APP_BASE_URL . '/app');
+    define('ERP_APP_URL', ERP_BASE_URL . '/app');
 }
 
 function db(): PDO

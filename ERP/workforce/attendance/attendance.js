@@ -4,11 +4,23 @@
   'use strict';
 
   const cfg = window.APP_CONFIG;
-  const base = cfg.baseUrl + '/workforce/attendance/ajax';
-  const st = window.ATT_STATE || {};
+  const endpoint = cfg.baseUrl + '/workforce/attendance/attendance.php';
 
-  let teamDate = st.todayIso || new Date().toISOString().slice(0, 10);
-  let myDate = teamDate;
+  function getState() {
+    const $root = $('#attendanceRoot');
+    return {
+      canViewAll: String($root.data('canViewAll')) === '1',
+      isCheckedIn: String($root.data('isCheckedIn')) === '1',
+      baseSec: parseInt($root.data('baseSec'), 10) || 0,
+      openStartTs: parseInt($root.data('openStartTs'), 10) || 0,
+      serverNowTs: parseInt($root.data('serverNowTs'), 10) || Math.floor(Date.now() / 1000),
+      todayIso: String($root.data('todayIso') || new Date().toISOString().slice(0, 10))
+    };
+  }
+
+  let st = {};
+  let teamDate = '';
+  let myDate = '';
   let myMode = 'timeline';
   let timerHandle = null;
 
@@ -47,7 +59,8 @@
   function loadTeamData() {
     if (!st.canViewAll || !$('#attTeamSection').length) return;
     const view = $('#attTeamView').val();
-    $.getJSON(base + '/list_team.php', {
+    $.getJSON(endpoint, {
+      action: 'list_team',
       view: view,
       date: teamDate,
       crew_id: $('#attCrewFilter').val(),
@@ -85,7 +98,7 @@
           const stCls = r.is_checked_in == 1 ? 'bg-success-subtle text-success' : 'bg-light text-dark border';
           $tbody.append(`
             <tr>
-              <td><a href="${cfg.baseUrl}/workforce/users/view.php?id=${r.user_id}" class="fw-medium text-dark">${$('<div>').text(r.full_name).html()}</a></td>
+              <td><a href="${cfg.baseUrl}/workforce/users/users_view.php?id=${r.user_id}" class="fw-medium text-dark">${$('<div>').text(r.full_name).html()}</a></td>
               <td>${$('<div>').text(r.attendance_code).html()}</td>
               <td>${$('<div>').text(r.first_in_fmt).html()}</td>
               <td>${$('<div>').text(r.last_out_fmt).html()}</td>
@@ -102,7 +115,7 @@
 
   function loadMyData() {
     const view = $('#attMyView').val();
-    $.getJSON(base + '/list_my.php', { view: view, date: myDate }, function (res) {
+    $.getJSON(endpoint, { action: 'list_my', view: view, date: myDate }, function (res) {
       if (!res.success) return;
       $('#attMyRangeLabel').text(res.data.range_label);
       const rows = res.data.rows || [];
@@ -145,6 +158,10 @@
   }
 
   $(function () {
+    st = getState();
+    teamDate = st.todayIso;
+    myDate = st.todayIso;
+
     startTimer();
     if (st.canViewAll) {
       loadTeamData();
@@ -157,20 +174,20 @@
       $('.att-tab-btn').removeClass('fsm-btn-primary').addClass('fsm-btn-secondary');
       $(this).removeClass('fsm-btn-secondary').addClass('fsm-btn-primary');
       if (tab === 'team') {
-        $('#attMySection').hide();
-        $('#attTeamSection').show();
+        $('#attMySection').addClass('d-none');
+        $('#attTeamSection').removeClass('d-none');
         loadTeamData();
       } else {
-        $('#attTeamSection').hide();
-        $('#attMySection').show();
+        $('#attTeamSection').addClass('d-none');
+        $('#attMySection').removeClass('d-none');
         loadMyData();
       }
     });
 
     $('#btnAttCheckInOut').on('click', function () {
       const isIn = $(this).data('checked-in') == 1;
-      const endpoint = isIn ? '/checkout.php' : '/checkin.php';
-      window.fsmPost(base + endpoint, {})
+      const act = isIn ? 'checkout' : 'checkin';
+      window.fsmPost(endpoint + '?action=' + act, {})
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) window.location.reload();
@@ -212,7 +229,7 @@
 
     $('#attLogForm').on('submit', function (e) {
       e.preventDefault();
-      window.fsmPost(base + '/save_log.php', $(this).serialize())
+      window.fsmPost(endpoint + '?action=save_log', $(this).serialize())
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) {

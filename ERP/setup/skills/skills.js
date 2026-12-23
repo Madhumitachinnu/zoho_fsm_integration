@@ -3,23 +3,32 @@
 (function ($) {
   'use strict';
 
-  const base = window.APP_CONFIG.baseUrl + '/setup/skills/ajax';
+  const endpoint = window.APP_CONFIG.baseUrl + '/setup/skills/skills.php';
+
+  function getPerms() {
+    const $root = $('#skillsRoot');
+    return {
+      canCreate: String($root.data('canCreate')) === '1',
+      canEdit: String($root.data('canEdit')) === '1',
+      canDelete: String($root.data('canDelete')) === '1'
+    };
+  }
 
   function loadSkills() {
     const search = $('#skillSearch').val().trim();
-    $.getJSON(base + '/list.php', { search: search }, function (res) {
+    $.getJSON(endpoint, { action: 'list', search: search }, function (res) {
       if (!res.success) return;
       const rows = res.data.skills || [];
       if (!rows.length && search === '') {
-        $('#skillsListContainer').hide();
-        $('#skillsEmptyContainer').show();
+        $('#skillsListContainer').addClass('d-none');
+        $('#skillsEmptyContainer').removeClass('d-none');
         return;
       }
-      $('#skillsEmptyContainer').hide();
-      $('#skillsListContainer').show();
+      $('#skillsEmptyContainer').addClass('d-none');
+      $('#skillsListContainer').removeClass('d-none');
 
       const $tbody = $('#skillsTableBody').empty();
-      const perms = window.SKILL_PERMS || {};
+      const perms = getPerms();
       const colSpan = (perms.canEdit || perms.canDelete) ? 6 : 5;
       if (!rows.length) {
         $tbody.html(`<tr><td colspan="${colSpan}" class="text-center py-4 text-muted">No Records Found</td></tr>`);
@@ -51,7 +60,7 @@
         });
         $tr.find('.btn-del-skill').on('click', function () {
           if (!confirm('Delete skill "' + s.name + '"?')) return;
-          window.fsmPost(base + '/delete.php', { id: s.id }).done(r => {
+          window.fsmPost(endpoint + '?action=delete', { id: s.id }).done(r => {
             window.fsmToast(r.message, !r.success);
             if (r.success) loadSkills();
           });
@@ -80,7 +89,7 @@
 
     $('#skillForm').on('submit', function (e) {
       e.preventDefault();
-      window.fsmPost(base + '/save.php', $(this).serialize())
+      window.fsmPost(endpoint + '?action=save', $(this).serialize())
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) {

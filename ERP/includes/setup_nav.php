@@ -9,7 +9,7 @@ $sections = get_setup_sections();
 ?>
 <aside class="fsm-setup-nav" aria-label="Setup Home Navigation">
   <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-    <a href="<?= e(url_for('home/dashboard.php')) ?>"
+    <a href="<?= e(url_for('home/dashboard/dashboard.php')) ?>"
        class="d-inline-flex align-items-center justify-content-center rounded-circle border text-dark flex-shrink-0"
        style="width:28px;height:28px;background:#f8fafc;" title="Back to Home > Dashboard">
       <i class="bi bi-arrow-left"></i>
@@ -35,8 +35,7 @@ $sections = get_setup_sections();
         }
       ?>
       <div class="mb-2 setup-nav-group">
-        <div class="d-flex align-items-center gap-1 fw-semibold text-dark py-1 px-1 setup-nav-group-toggle" style="font-size:13px;cursor:pointer;"
-             onclick="const $m=$(this).next(); $m.slideToggle(120); $(this).find('i').toggleClass('bi-caret-right-fill bi-caret-down-fill');">
+        <div class="d-flex align-items-center gap-1 fw-semibold text-dark py-1 px-1 setup-nav-group-toggle" style="font-size:13px;cursor:pointer;">
           <i class="bi bi-caret-<?= $isOpen ? 'down' : 'right' ?>-fill" style="font-size:10px;color:#627282;"></i>
           <span><?= e($sec['title']) ?></span>
         </div>

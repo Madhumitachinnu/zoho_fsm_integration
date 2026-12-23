@@ -1,0 +1,91 @@
+<div id="smViewRoot" data-plan-id="<?= (int) $plan['plan_id'] ?>">
+  <div class="fsm-card p-3 mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div class="d-flex flex-wrap align-items-center gap-2">
+        <a href="<?= e(url_for('work_order_management/scheduled_maintenances/scheduled_maintenances.php')) ?>" class="btn btn-sm btn-light border"><i class="bi bi-arrow-left"></i></a>
+        <span class="badge bg-success-subtle text-success"><?= e($plan['plan_no']) ?></span>
+        <h5 class="fw-semibold mb-0"><?= e($plan['name']) ?></h5>
+        <span class="badge bg-light text-dark border"><?= e($plan['status']) ?></span>
+        <span class="badge bg-secondary-subtle text-secondary">Every <?= (int) $plan['interval_count'] ?> <?= e($plan['frequency']) ?></span>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <?php if ($canEdit && $plan['status'] === 'Active'): ?>
+          <button type="button" class="btn btn-sm fsm-btn-secondary" id="btnSmRunNow"><i class="bi bi-play-circle me-1"></i>Run now</button>
+          <button type="button" class="btn btn-sm btn-outline-warning" id="btnSmToggle" data-target="Suspended">Suspend</button>
+        <?php elseif ($canEdit && $plan['status'] === 'Suspended'): ?>
+          <button type="button" class="btn btn-sm fsm-btn-primary" id="btnSmToggle" data-target="Active">Resume</button>
+        <?php endif; ?>
+        <?php if ($canDelete): ?>
+          <button type="button" class="btn btn-sm btn-outline-danger" id="btnSmDelete">Delete</button>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-lg-4">
+      <div class="fsm-card p-3">
+        <div class="fw-semibold mb-2 sm-v-sec">Plan Summary</div>
+        <div class="sm-v-kv">
+          <div><span class="text-muted">Status</span><span><?= e($plan['status']) ?></span></div>
+          <div><span class="text-muted">Frequency</span><span>Every <?= (int) $plan['interval_count'] ?> <?= e($plan['frequency']) ?></span></div>
+          <div><span class="text-muted">Start Date</span><span><?= e($plan['start_date']) ?></span></div>
+          <div><span class="text-muted">Next Run Date</span><span><?= e($plan['next_run_date'] ?: '-') ?></span></div>
+          <div><span class="text-muted">Batches Generated</span><span><?= (int) $plan['batches_generated'] ?></span></div>
+          <div><span class="text-muted">Company</span><span><?= e($plan['company_name'] ?: '-') ?></span></div>
+          <div><span class="text-muted">WO Summary</span><span><?= e($plan['wo_summary']) ?></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-8">
+      <div class="fsm-card p-3">
+        <ul class="nav nav-tabs mb-3" role="tablist">
+          <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabSmHistory" type="button">Past Generated Jobs (<?= count($jobs) ?>)</button></li>
+          <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabSmUpcoming" type="button">Upcoming Schedules (<?= count($upcoming) ?>)</button></li>
+        </ul>
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="tabSmHistory">
+            <?php if (empty($jobs)): ?>
+              <div class="text-muted text-center py-4">No maintenance jobs generated yet. Click "Run now" when due.</div>
+            <?php else: ?>
+              <table class="table table-sm fsm-table">
+                <thead><tr><th>Scheduled Date</th><th>Work Order</th><th>WO Status</th><th>Appointment</th><th>Notes</th></tr></thead>
+                <tbody>
+                  <?php foreach ($jobs as $j): ?>
+                    <tr>
+                      <td><?= e($j['scheduled_date']) ?></td>
+                      <td>
+                        <?php if (!empty($j['work_order_id'])): ?>
+                          <a href="<?= e(url_for('work_order_management/work_orders/work_orders_view.php?id=' . (int) $j['work_order_id'])) ?>" class="text-success fw-medium"><?= e($j['work_order_no']) ?></a>
+                        <?php else: ?>-<?php endif; ?>
+                      </td>
+                      <td><span class="badge bg-light text-dark border"><?= e($j['wo_status'] ?? '-') ?></span></td>
+                      <td><span class="badge bg-warning-subtle text-dark"><?= e($j['appointment_status']) ?></span></td>
+                      <td class="small text-muted"><?= e($j['notes'] ?? '') ?></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            <?php endif; ?>
+          </div>
+
+          <div class="tab-pane fade" id="tabSmUpcoming">
+            <?php if (empty($upcoming)): ?>
+              <div class="text-muted text-center py-4">No upcoming schedules.</div>
+            <?php else: ?>
+              <ul class="list-group list-group-flush">
+                <?php foreach ($upcoming as $idx => $dt): ?>
+                  <li class="list-group-item px-0 d-flex justify-content-between small">
+                    <span>Batch #<?= (int) $plan['batches_generated'] + $idx + 1 ?> — <?= e($plan['wo_summary']) ?></span>
+                    <strong><?= e($dt) ?></strong>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

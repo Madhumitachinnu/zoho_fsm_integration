@@ -83,7 +83,7 @@
     // DEV-ONLY "View as profile" switcher
     $('#devViewProfileSelect').on('change', function () {
       const profileId = $(this).val();
-      window.fsmPost(cfg.baseUrl + '/setup/profiles/ajax/switch_dev_profile.php', { profile_id: profileId })
+      window.fsmPost(cfg.baseUrl + '/setup/profiles/profiles.php?action=switch_dev_profile', { profile_id: profileId })
         .done(function (res) {
           if (res.success) {
             window.location.reload();
@@ -100,7 +100,7 @@
     // DEV-ONLY Organization switcher
     $('#devViewOrgSelect').on('change', function () {
       const orgId = $(this).val();
-      window.fsmPost(cfg.baseUrl + '/setup/profiles/ajax/switch_dev_org.php', { org_id: orgId })
+      window.fsmPost(cfg.baseUrl + '/setup/profiles/profiles.php?action=switch_dev_org', { org_id: orgId })
         .done(function (res) {
           if (res.success) {
             window.location.reload();
@@ -112,6 +112,22 @@
           const msg = (xhr.responseJSON && xhr.responseJSON.message) || 'Error switching organization';
           window.fsmToast(msg, true);
         });
+    });
+
+    // Generic delegated toast & collapsible card helpers (avoids inline JS in module .html files)
+    $(document).on('click', '[data-toast]', function (e) {
+      e.preventDefault();
+      window.fsmToast($(this).attr('data-toast'));
+    });
+
+    $(document).on('click', '.fsm-card-collapse-toggle', function () {
+      $(this).next().slideToggle(120);
+    });
+
+    $(document).on('click', '.setup-nav-group-toggle', function () {
+      const $m = $(this).next();
+      $m.slideToggle(120);
+      $(this).find('i').toggleClass('bi-caret-right-fill bi-caret-down-fill');
     });
 
     // Global copy helper

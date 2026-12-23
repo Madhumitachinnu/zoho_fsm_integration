@@ -1,5 +1,5 @@
 <?php
-// HTML head and shell opening markup loading CDN libraries from Assets/references.txt.
+// HTML head and shell opening markup loading CDN libraries from Assets/reference.txt.
 
 declare(strict_types=1);
 
@@ -7,6 +7,7 @@ $opts = $GLOBALS['PAGE_OPTS'] ?? [];
 $user = current_user();
 $org = current_org();
 $bodyClass = !empty($opts['is_setup']) ? 'setup-layout' : '';
+$extraStyles = $opts['extra_styles'] ?? [];
 ?>
 <!doctype html>
 <html lang="en">
@@ -20,9 +21,13 @@ $bodyClass = !empty($opts['is_setup']) ? 'setup-layout' : '';
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="<?= e(app_asset_url('app.css')) ?>" rel="stylesheet">
+  <?php foreach ($extraStyles as $cssHref): ?>
+    <link href="<?= e($cssHref) ?>" rel="stylesheet">
+  <?php endforeach; ?>
   <script>
     window.APP_CONFIG = {
-      baseUrl: <?= json_encode(APP_BASE_URL) ?>,
+      baseUrl: <?= json_encode(ERP_BASE_URL) ?>,
+      erpBaseUrl: <?= json_encode(ERP_BASE_URL) ?>,
       csrfToken: <?= json_encode(csrf_token()) ?>,
       activeProfileId: <?= (int) ($user['profile_id'] ?? 1) ?>,
       userId: <?= (int) ($user['user_id'] ?? USER_ID) ?>,

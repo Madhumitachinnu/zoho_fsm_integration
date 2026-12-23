@@ -1,0 +1,12 @@
+/* Placeholder module styles */
+
+.placeholder-card {
+  max-width: 560px;
+}
+
+.placeholder-icon-wrap {
+  width: 64px;
+  height: 64px;
+  font-size: 28px;
+}
+

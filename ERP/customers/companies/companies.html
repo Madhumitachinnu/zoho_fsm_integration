@@ -1,0 +1,254 @@
+<div id="companiesPageRoot" data-has-records="<?= $totalComp > 0 ? '1' : '0' ?>">
+  <?php if ($totalComp === 0): ?>
+    <div class="fsm-card p-5 text-center my-3 comp-empty-card">
+      <div class="mb-3">
+        <i class="bi bi-buildings text-success comp-empty-icon"></i>
+      </div>
+      <h5 class="fw-semibold mb-2">Companies</h5>
+      <p class="text-muted mx-auto mb-4 comp-empty-text">
+        Companies represent the business organizations you provide services to. Store their contact details, service and billing addresses, and track related work orders and assets.
+      </p>
+      <div class="d-flex justify-content-center gap-2">
+        <?php if ($canCreate): ?>
+          <button type="button" class="btn fsm-btn-primary" id="btnEmptyCreateCompany">Create Company</button>
+        <?php endif; ?>
+        <button type="button" class="btn fsm-btn-secondary" disabled title="Not in scope yet">Import Data</button>
+      </div>
+    </div>
+  <?php else: ?>
+    <div class="fsm-card p-0 overflow-hidden">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom bg-white">
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-sm fsm-btn-secondary" id="btnToggleCompFilter" title="Filter">
+            <i class="bi bi-funnel"></i>
+          </button>
+          <select id="compViewSelect" class="form-select form-select-sm comp-view-select">
+            <option value="all">All Companies</option>
+            <option value="my">My Companies</option>
+          </select>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="position-relative">
+            <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted comp-search-icon"></i>
+            <input type="text" id="compSearchInput" class="form-control form-control-sm ps-4" placeholder="Search Companies">
+          </div>
+          <button type="button" class="btn btn-sm fsm-btn-secondary" disabled title="Not in scope yet">Import / Export</button>
+          <?php if ($canCreate): ?>
+            <button type="button" class="btn fsm-btn-primary" id="btnOpenCreateCompany"><i class="bi bi-plus-lg me-1"></i>Create</button>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <div class="d-flex flex-column flex-lg-row">
+        <!-- Left Filter Panel -->
+        <div id="compFilterPanel" class="border-end bg-light p-3 d-none comp-filter-panel">
+          <div class="fw-semibold mb-2 comp-filter-title">Filter Companies</div>
+          <div class="mb-2"><input type="text" id="fCompName" class="form-control form-control-sm" placeholder="Company Name"></div>
+          <?php if (!field_is_hidden($fpComp, 'email')): ?>
+            <div class="mb-2"><input type="text" id="fCompEmail" class="form-control form-control-sm" placeholder="Email"></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'phone')): ?>
+            <div class="mb-2"><input type="text" id="fCompPhone" class="form-control form-control-sm" placeholder="Phone"></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'mobile')): ?>
+            <div class="mb-2"><input type="text" id="fCompMobile" class="form-control form-control-sm" placeholder="Mobile"></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'website')): ?>
+            <div class="mb-2"><input type="text" id="fCompWebsite" class="form-control form-control-sm" placeholder="Website"></div>
+          <?php endif; ?>
+          <?php if (!field_is_hidden($fpComp, 'company_type')): ?>
+            <div class="mb-3">
+              <select id="fCompType" class="form-select form-select-sm">
+                <option value="">All Company Types</option>
+                <?php foreach ($companyTypes as $ct): ?>
+                  <option value="<?= e($ct) ?>"><?= e($ct) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+          <?php endif; ?>
+          <div class="d-flex gap-2">
+            <button type="button" id="btnCompFilterClear" class="btn btn-sm fsm-btn-secondary flex-fill">Clear</button>
+            <button type="button" id="btnCompFilterApply" class="btn btn-sm fsm-btn-primary flex-fill">Apply Filter</button>
+          </div>
+        </div>
+
+        <div class="flex-grow-1 min-w-0">
+          <!-- Bulk Bar (disabled Not in scope yet for mass actions) -->
+          <div id="compBulkBar" class="px-3 py-2 bg-light border-bottom d-none justify-content-between align-items-center">
+            <span class="small fw-medium" id="compSelectedCount">0 Records Selected</span>
+            <div class="d-flex gap-2">
+              <button type="button" class="btn btn-sm fsm-btn-secondary" id="btnCompClearSel">Clear Selection</button>
+              <button type="button" class="btn btn-sm btn-outline-danger" disabled title="Not in scope yet">Mass Delete</button>
+            </div>
+          </div>
+
+          <div class="fsm-table-wrap">
+            <table class="table fsm-table mb-0">
+              <thead>
+                <tr>
+                  <th style="width:36px;"><input type="checkbox" class="form-check-input" id="compSelectAll"></th>
+                  <th><a href="javascript:void(0)" class="comp-sort text-decoration-none text-dark" data-sort="name">Company Name <i class="bi bi-arrow-down-up small text-muted"></i></a></th>
+                  <?php if (!field_is_hidden($fpComp, 'mobile')): ?><th>Mobile</th><?php endif; ?>
+                  <?php if (!field_is_hidden($fpComp, 'phone')): ?><th>Phone</th><?php endif; ?>
+                  <?php if (!field_is_hidden($fpComp, 'website')): ?><th>Website</th><?php endif; ?>
+                  <th>Company Owner</th>
+                  <?php if (!field_is_hidden($fpComp, 'company_type')): ?><th>Company Type</th><?php endif; ?>
+                  <th><a href="javascript:void(0)" class="comp-sort text-decoration-none text-dark" data-sort="created_time">Created Time <i class="bi bi-arrow-down-up small text-muted"></i></a></th>
+                  <th style="width:90px;"></th>
+                </tr>
+              </thead>
+              <tbody id="compTableBody">
+                <tr><td colspan="9" class="text-center py-5 text-muted">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2 border-top bg-white fsm-total-bar">
+            <div id="compTotalLabel">Total Companies : 0</div>
+            <div class="d-flex align-items-center gap-3">
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-light border px-2 py-0" id="btnCompPrev">&lsaquo;</button>
+                <span id="compPageNum">1</span>
+                <button type="button" class="btn btn-sm btn-light border px-2 py-0" id="btnCompNext">&rsaquo;</button>
+              </div>
+              <select id="compPerPage" class="form-select form-select-sm comp-per-page">
+                <option value="10" selected>10 Records per page</option>
+                <option value="25">25 Records per page</option>
+                <option value="50">50 Records per page</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  <?php endif; ?>
+</div>
+
+<!-- Create / Edit Company Right-Slide Drawer -->
+<div class="offcanvas offcanvas-end fsm-drawer" tabindex="-1" id="companyDrawer">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title" id="compDrawerTitle">Create Company</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <form id="companyForm" class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <input type="hidden" name="company_id" id="compId" value="">
+    <div class="offcanvas-body overflow-auto p-4">
+      <div class="fw-semibold mb-3 comp-sec-title">Company Details</div>
+      <?php if (!field_is_hidden($fpComp, 'company_name')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 text-sm-end text-muted comp-form-label">Company Name</label>
+        <div class="col-sm-8"><input type="text" name="name" id="compName" class="form-control fsm-required" <?= field_is_readonly($fpComp, 'company_name') ? 'readonly' : '' ?> required></div>
+      </div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'website')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 text-sm-end text-muted comp-form-label">Website</label>
+        <div class="col-sm-8"><input type="text" name="website" id="compWebsite" class="form-control" <?= field_is_readonly($fpComp, 'website') ? 'readonly' : '' ?>></div>
+      </div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'email')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 text-sm-end text-muted comp-form-label">Email</label>
+        <div class="col-sm-8"><input type="email" name="email" id="compEmail" class="form-control" <?= field_is_readonly($fpComp, 'email') ? 'readonly' : '' ?>></div>
+      </div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'phone')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 text-sm-end text-muted comp-form-label">Phone</label>
+        <div class="col-sm-8"><input type="text" name="phone" id="compPhone" class="form-control" <?= field_is_readonly($fpComp, 'phone') ? 'readonly' : '' ?>></div>
+      </div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'mobile')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 text-sm-end text-muted comp-form-label">Mobile</label>
+        <div class="col-sm-8"><input type="text" name="mobile" id="compMobile" class="form-control" <?= field_is_readonly($fpComp, 'mobile') ? 'readonly' : '' ?>></div>
+      </div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'company_type')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 text-sm-end text-muted comp-form-label">Company Type</label>
+        <div class="col-sm-8">
+          <select name="company_type" id="compType" class="form-select" <?= field_is_readonly($fpComp, 'company_type') ? 'disabled' : '' ?>>
+            <option value="">-None-</option>
+            <?php foreach ($companyTypes as $ct): ?>
+              <option value="<?= e($ct) ?>"><?= e($ct) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+      <?php endif; ?>
+      <?php if (!field_is_hidden($fpComp, 'price_book_id')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-sm-4 text-sm-end text-muted comp-form-label">Price Book</label>
+        <div class="col-sm-8">
+          <select name="price_book_id" id="compPriceBook" class="form-select" <?= field_is_readonly($fpComp, 'price_book_id') ? 'disabled' : '' ?>>
+            <option value="">Search Price Book</option>
+            <?php foreach ($priceBooks as $pb): ?>
+              <option value="<?= (int) $pb['price_book_id'] ?>"><?= e($pb['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+      <?php endif; ?>
+      <div class="row mb-4 align-items-center">
+        <label class="col-sm-4 text-sm-end text-muted comp-form-label">Company Owner</label>
+        <div class="col-sm-8">
+          <select name="owner_id" id="compOwner" class="form-select" <?= !$canChangeOwn ? 'disabled' : '' ?>>
+            <?php foreach ($activeUsers as $u): ?>
+              <option value="<?= (int) $u['user_id'] ?>" <?= (int) $u['user_id'] === (int) current_user()['user_id'] ? 'selected' : '' ?>><?= e($u['full_name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+
+      <div id="compInitialAddressesSection">
+        <?php if (!field_is_hidden($fpComp, 'service_address')): ?>
+        <div class="fw-semibold mb-2 comp-sec-title">Service Address</div>
+        <div class="row g-2 mb-3">
+          <?php if (!field_is_hidden($fpAddr, 'address_name')): ?><div class="col-12"><input type="text" name="svc_address_name" class="form-control form-control-sm" placeholder="Address Name" <?= field_is_readonly($fpAddr, 'address_name') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'street_1')): ?><div class="col-12"><input type="text" name="svc_street_1" class="form-control form-control-sm" placeholder="Street 1" <?= field_is_readonly($fpAddr, 'street_1') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'street_2')): ?><div class="col-12"><input type="text" name="svc_street_2" class="form-control form-control-sm" placeholder="Street 2" <?= field_is_readonly($fpAddr, 'street_2') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'city')): ?><div class="col-6"><input type="text" name="svc_city" class="form-control form-control-sm" placeholder="City" <?= field_is_readonly($fpAddr, 'city') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'state')): ?><div class="col-6"><input type="text" name="svc_state" class="form-control form-control-sm" placeholder="State" <?= field_is_readonly($fpAddr, 'state') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'zip_code')): ?><div class="col-6"><input type="text" name="svc_zip_code" class="form-control form-control-sm" placeholder="Zip Code" <?= field_is_readonly($fpAddr, 'zip_code') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'country')): ?><div class="col-6"><input type="text" name="svc_country" class="form-control form-control-sm" placeholder="Country" <?= field_is_readonly($fpAddr, 'country') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'territory')): ?>
+          <div class="col-12">
+            <select name="svc_territory_id" class="form-select form-select-sm" <?= field_is_readonly($fpAddr, 'territory') ? 'disabled' : '' ?>>
+              <option value="">Select Territory</option>
+              <?php foreach ($territories as $t): ?>
+                <option value="<?= (int) $t['territory_id'] ?>"><?= e($t['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <?php endif; ?>
+        </div>
+        <?php endif; ?>
+
+        <?php if (!field_is_hidden($fpComp, 'billing_address')): ?>
+        <div class="fw-semibold mb-2 comp-sec-title">Billing Address</div>
+        <div class="row g-2 mb-2">
+          <?php if (!field_is_hidden($fpAddr, 'address_name')): ?><div class="col-12"><input type="text" name="bill_address_name" class="form-control form-control-sm" placeholder="Address Name" <?= field_is_readonly($fpAddr, 'address_name') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'street_1')): ?><div class="col-12"><input type="text" name="bill_street_1" class="form-control form-control-sm" placeholder="Street 1" <?= field_is_readonly($fpAddr, 'street_1') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'city')): ?><div class="col-6"><input type="text" name="bill_city" class="form-control form-control-sm" placeholder="City" <?= field_is_readonly($fpAddr, 'city') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'state')): ?><div class="col-6"><input type="text" name="bill_state" class="form-control form-control-sm" placeholder="State" <?= field_is_readonly($fpAddr, 'state') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'zip_code')): ?><div class="col-6"><input type="text" name="bill_zip_code" class="form-control form-control-sm" placeholder="Zip Code" <?= field_is_readonly($fpAddr, 'zip_code') ? 'readonly' : '' ?>></div><?php endif; ?>
+          <?php if (!field_is_hidden($fpAddr, 'country')): ?><div class="col-6"><input type="text" name="bill_country" class="form-control form-control-sm" placeholder="Country" <?= field_is_readonly($fpAddr, 'country') ? 'readonly' : '' ?>></div><?php endif; ?>
+        </div>
+        <?php endif; ?>
+      </div>
+    </div>
+    <div class="fsm-drawer-footer">
+      <button type="button" class="btn fsm-btn-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+      <button type="submit" class="btn fsm-btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  window.COMPANIES_CFG = {
+    canEdit: <?= $canEdit ? 'true' : 'false' ?>,
+    canDelete: <?= $canDelete ? 'true' : 'false' ?>,
+    hiddenFields: <?= json_encode(array_keys(array_filter($fpComp, fn($v) => $v === 'dont_show'))) ?>
+  };
+</script>

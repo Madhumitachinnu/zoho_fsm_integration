@@ -4,7 +4,7 @@
   'use strict';
 
   const cfg = window.APP_CONFIG;
-  const base = cfg.baseUrl + '/workforce/users/ajax';
+  const endpoint = cfg.baseUrl + '/workforce/users/users.php';
 
   const state = {
     status: 'Active',
@@ -15,6 +15,10 @@
     filterMode: 'simple',
     filters: {}
   };
+
+  function canAddUser() {
+    return String($('#usersRoot').data('canAddUser')) === '1';
+  }
 
   function collectFilters() {
     const out = {};
@@ -35,6 +39,7 @@
 
   function loadUsers() {
     const params = Object.assign({
+      action: 'list',
       status: state.status,
       header_profile_id: state.headerProfileId,
       page: state.page,
@@ -42,9 +47,9 @@
     }, state.filters);
 
     const isInvited = (state.status === 'Unconfirmed');
-    $('#thInviteActions').toggle(isInvited);
+    $('#thInviteActions').toggleClass('d-none', !isInvited);
 
-    $.getJSON(base + '/list.php', params, function (res) {
+    $.getJSON(endpoint, params, function (res) {
       if (!res.success) return;
       const d = res.data;
       state.page = d.page;
@@ -62,8 +67,9 @@
         return;
       }
 
+      const allowAdd = canAddUser();
       rows.forEach(function (u) {
-        const viewUrl = cfg.baseUrl + '/workforce/users/view.php?id=' + u.user_id;
+        const viewUrl = cfg.baseUrl + '/workforce/users/users_view.php?id=' + u.user_id;
         let statusClass = 'text-success';
         if (u.status === 'Unconfirmed') statusClass = 'text-warning';
         else if (u.status === 'Inactive') statusClass = 'text-secondary';
@@ -71,7 +77,7 @@
 
         const inviteTd = isInvited ? `
           <td class="text-nowrap">
-            ${window.USER_PERMS.canAddUser ? `
+            ${allowAdd ? `
               <button type="button" class="btn btn-sm fsm-btn-secondary py-0 px-2 me-1 btn-reinvite" data-id="${u.user_id}">Reinvite</button>
               ${u.invite_url ? `<button type="button" class="btn btn-sm fsm-btn-secondary py-0 px-2" data-copy-text="${$('<div>').text(u.invite_url).html()}"><i class="bi bi-link-45deg"></i> Copy invite link</button>` : ''}
             ` : '<span class="text-muted">-</span>'}
@@ -102,7 +108,6 @@
   $(function () {
     loadUsers();
 
-    // Status view dropdown
     $('.user-status-view').on('click', function () {
       $('.user-status-view').removeClass('active');
       $(this).addClass('active');
@@ -112,7 +117,6 @@
       loadUsers();
     });
 
-    // Header profile dropdown
     $('.header-profile-opt').on('click', function () {
       $('.header-profile-opt').removeClass('active');
       $(this).addClass('active');
@@ -122,7 +126,6 @@
       loadUsers();
     });
 
-    // Filter panel toggle (default collapsed on mobile/tablet so table gets full width)
     if (window.innerWidth < 992) {
       $('#userFilterPanel').addClass('is-hidden');
     }
@@ -130,31 +133,30 @@
       $('#userFilterPanel').toggleClass('is-hidden');
     });
 
-    // Switch simple/advanced filter
     $('#btnToAdvanced').on('click', function () {
       state.filterMode = 'advanced';
-      $('#simpleFilterBox').hide();
-      $('#advancedFilterBox').show();
+      $('#simpleFilterBox').addClass('d-none');
+      $('#advancedFilterBox').removeClass('d-none');
     });
     $('#btnToSimple').on('click', function () {
       state.filterMode = 'simple';
-      $('#advancedFilterBox').hide();
-      $('#simpleFilterBox').show();
+      $('#advancedFilterBox').addClass('d-none');
+      $('#simpleFilterBox').removeClass('d-none');
     });
 
     $('#advFieldSearch').on('input', function () {
       const q = $(this).val().trim().toLowerCase();
       $('.adv-field-item').each(function () {
-        $(this).toggle(!q || ($(this).data('label') || '').includes(q));
+        $(this).toggle(!q || String($(this).data('label') || '').includes(q));
       });
     });
 
     $('.adv-field-check').on('change', function () {
       const $wrap = $(this).closest('.adv-field-item').find('.adv-field-input-wrap');
       if (this.checked) {
-        $wrap.slideDown(100);
+        $wrap.removeClass('d-none').hide().slideDown(100);
       } else {
-        $wrap.slideUp(100).find('input, select').val('');
+        $wrap.slideUp(100, function () { $(this).addClass('d-none'); }).find('input, select').val('');
       }
     });
 
@@ -173,13 +175,12 @@
 
     $('#btnClearAdvFilter').on('click', function () {
       $('.adv-field-check').prop('checked', false);
-      $('.adv-field-input-wrap').hide().find('input, select').val('');
+      $('.adv-field-input-wrap').addClass('d-none').find('input, select').val('');
       state.filters = {};
       state.page = 1;
       loadUsers();
     });
 
-    // Pagination
     $('#btnPrevPage').on('click', function () {
       if (state.page > 1) { state.page--; loadUsers(); }
     });
@@ -192,7 +193,6 @@
       loadUsers();
     });
 
-    // Add User drawer
     $('#btnNewUser').on('click', function () {
       $('#addUserForm')[0].reset();
       bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('addUserDrawer')).show();
@@ -204,22 +204,20 @@
 
     $('#addUserForm').on('submit', function (e) {
       e.preventDefault();
-      window.fsmPost(base + '/create.php', $(this).serialize())
+      window.fsmPost(endpoint + '?action=create', $(this).serialize())
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) {
             bootstrap.Offcanvas.getOrCreateInstance(document.getElementById('addUserDrawer')).hide();
-            // Switch to Invited Users so the newly invited user & copy link are immediately visible
             $('.user-status-view[data-status="Unconfirmed"]').trigger('click');
           }
         })
         .fail(xhr => window.fsmToast((xhr.responseJSON && xhr.responseJSON.message) || 'Failed to invite user', true));
     });
 
-    // Reinvite
     $(document).on('click', '.btn-reinvite', function () {
       const uid = $(this).data('id');
-      window.fsmPost(base + '/reinvite.php', { user_id: uid })
+      window.fsmPost(endpoint + '?action=reinvite', { user_id: uid })
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) loadUsers();

@@ -1,0 +1,6 @@
+/* Service Report detail & print styles */
+@media print {
+  .fsm-sidebar, .fsm-topbar, .fsm-bottombar { display: none !important; }
+  .fsm-main-wrap { margin-left: 0 !important; padding: 0 !important; }
+  .sr-print-sheet { box-shadow: none !important; border: 0 !important; }
+}

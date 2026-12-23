@@ -4,13 +4,17 @@
   'use strict';
 
   const cfg = window.APP_CONFIG;
-  const base = cfg.baseUrl + '/setup/territories/ajax';
+  const endpoint = cfg.baseUrl + '/setup/territories/territories.php';
   let currentDetailId = 0;
+
+  function canEditTerr() {
+    return String($('#territoriesRoot').data('canEdit')) === '1';
+  }
 
   function loadTerritories() {
     const isActive = $('#terrStatusFilter').val();
     const search = $('#terrSearch').val().trim();
-    $.getJSON(base + '/list.php', { is_active: isActive, search: search }, function (res) {
+    $.getJSON(endpoint, { action: 'list', is_active: isActive, search: search }, function (res) {
       if (!res.success) return;
       const rows = res.data.territories || [];
       $('#terrTotalCount').text('Total Territories : ' + rows.length);
@@ -49,16 +53,16 @@
     drawer.show();
     $('#territoryDetailBody').html('<div class="text-center py-5 text-muted">Loading...</div>');
 
-    $.getJSON(base + '/detail.php', { id: id }, function (res) {
+    $.getJSON(endpoint, { action: 'detail', id: id }, function (res) {
       if (!res.success) return;
       const t = res.data.territory;
       const act = res.data.active_resources || [];
       const inact = res.data.inactive_resources || [];
-      const canEdit = window.TERR_PERMS && window.TERR_PERMS.canEdit;
+      const canEdit = canEditTerr();
 
       const actRows = act.length ? act.map(r => `
         <tr>
-          <td><a class="text-success fw-medium" href="${cfg.baseUrl}/workforce/users/view.php?id=${r.user_id}">${$('<div>').text(r.full_name).html()}</a></td>
+          <td><a class="text-success fw-medium" href="${cfg.baseUrl}/workforce/users/users_view.php?id=${r.user_id}">${$('<div>').text(r.full_name).html()}</a></td>
           <td><span class="badge bg-light text-dark border">${$('<div>').text(r.profile_name).html()}</span></td>
           <td>${$('<div>').text(r.start_fmt).html()}</td>
           <td>${$('<div>').text(r.end_fmt).html()}</td>
@@ -159,7 +163,7 @@
       });
 
       $('#btnToggleThisTerr').on('click', function () {
-        window.fsmPost(base + '/toggle_status.php', { id: t.id, is_active: t.is_active == 1 ? 0 : 1 })
+        window.fsmPost(endpoint + '?action=toggle_status', { id: t.id, is_active: t.is_active == 1 ? 0 : 1 })
           .done(function (r) {
             window.fsmToast(r.message, !r.success);
             if (r.success) {
@@ -190,7 +194,7 @@
 
     $('#territoryForm').on('submit', function (e) {
       e.preventDefault();
-      window.fsmPost(base + '/save.php', $(this).serialize())
+      window.fsmPost(endpoint + '?action=save', $(this).serialize())
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) {
@@ -203,7 +207,7 @@
 
     $('#addResourceForm').on('submit', function (e) {
       e.preventDefault();
-      window.fsmPost(base + '/add_resource.php', $(this).serialize())
+      window.fsmPost(endpoint + '?action=add_resource', $(this).serialize())
         .done(function (res) {
           window.fsmToast(res.message, !res.success);
           if (res.success) {

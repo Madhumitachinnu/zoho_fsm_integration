@@ -10,7 +10,8 @@ if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
 }
 
 set_exception_handler(function (Throwable $ex): void {
-    $isAjax = (strpos(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''), '/ajax/') !== false)
+    $isAjax = !empty($_REQUEST['action'])
+        || (strpos(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''), '/ajax/') !== false)
         || (strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest');
     if ($isAjax) {
         if (!headers_sent()) {
@@ -106,7 +107,15 @@ function json_response(bool $success, string $message = '', array $data = [], in
 function url_for(string $relativePath): string
 {
     $rel = ltrim($relativePath, '/');
-    return APP_BASE_URL . ($rel !== '' ? '/' . $rel : '');
+    return ERP_BASE_URL . ($rel !== '' ? '/' . $rel : '');
+}
+
+function module_asset_url(string $relativePath): string
+{
+    $rel = ltrim($relativePath, '/');
+    $disk = __DIR__ . '/../' . $rel;
+    $ver = file_exists($disk) ? ('?v=' . filemtime($disk)) : '';
+    return url_for($rel) . $ver;
 }
 
 function app_asset_url(string $relativePath): string
@@ -273,7 +282,7 @@ function render_access_denied_page(string $message = 'You do not have permission
        . '<div class="mb-3 text-danger fs-1"><i class="bi bi-shield-lock"></i></div>'
        . '<h5 class="fw-semibold mb-2">Access Denied</h5>'
        . '<p class="text-muted mb-3">' . e($message) . '</p>'
-       . '<a href="' . e(url_for('home/dashboard.php')) . '" class="btn fsm-btn-primary">Back to Dashboard</a>'
+       . '<a href="' . e(url_for('home/dashboard/dashboard.php')) . '" class="btn fsm-btn-primary">Back to Dashboard</a>'
        . '</div></div>';
     exit;
 }
@@ -322,6 +331,192 @@ function get_all_profiles(): array
     }
 }
 
+/**
+ * Ensures field_permissions rows exist for all (or one) profile in the organization.
+ */
+function ensure_field_permissions_for_org(int $orgId, ?int $onlyProfileId = null): void
+{
+    $defs = [
+        'Companies' => [
+            'companies' => [
+                ['mobile', 'Mobile', 0, 0],
+                ['company_type', 'Company Type', 0, 0],
+                ['price_book_id', 'Price Book', 0, 0],
+                ['service_address', 'Service Address', 0, 0],
+                ['billing_address', 'Billing Address', 0, 0],
+                ['company_name', 'Company Name', 1, 1],
+                ['website', 'Website', 1, 0],
+                ['email', 'Email', 1, 0],
+                ['phone', 'Phone', 1, 0],
+            ],
+            'addresses' => [
+                ['territory', 'Territory', 0, 0],
+                ['address_name', 'Address Name', 1, 0],
+                ['street_1', 'Street 1', 1, 0],
+                ['street_2', 'Street 2', 1, 0],
+                ['city', 'City', 1, 0],
+                ['state', 'State', 1, 0],
+                ['zip_code', 'Zip Code', 1, 0],
+                ['country', 'Country', 1, 0],
+            ],
+        ],
+        'Work Orders' => [
+            'work_orders' => [
+                ['summary', 'Summary', 0, 1],
+                ['priority', 'Priority', 0, 0],
+                ['type', 'Type', 0, 1],
+                ['due_date', 'Due Date', 0, 0],
+                ['company_id', 'Company', 0, 0],
+                ['contact_id', 'Contact', 0, 1],
+                ['asset_id', 'Asset', 0, 0],
+                ['service_address', 'Service Address', 0, 0],
+                ['billing_address', 'Billing Address', 0, 0],
+                ['territory_id', 'Territory', 0, 0],
+                ['preferred_date_1', 'Preferred Date 1', 0, 0],
+                ['preferred_date_2', 'Preferred Date 2', 0, 0],
+                ['preferred_time', 'Preferred Time', 0, 0],
+                ['preference_note', 'Preference Note', 0, 0],
+                ['description', 'Description', 0, 0],
+                ['email', 'Email', 1, 0],
+                ['phone', 'Phone', 1, 0],
+                ['mobile', 'Mobile', 1, 0],
+            ],
+        ],
+        'Service Reports' => [
+            'service_reports' => [
+                ['problem_statement', 'Problem Statement', 0, 0],
+                ['service_summary', 'Service Summary', 0, 0],
+                ['customer_feedback', 'Customer Feedback', 0, 0],
+                ['customer_rating', 'Customer Rating', 0, 0],
+                ['end_time', 'End Time', 0, 0],
+            ],
+        ],
+        'Users' => [
+            'users' => [
+                ['first_name', 'First Name', 0, 0],
+                ['last_name', 'Last Name', 0, 1],
+                ['employee_id', 'Employee Id', 0, 0],
+                ['profile_id', 'Profile', 0, 1],
+                ['language', 'Language', 0, 0],
+                ['street', 'Street', 0, 0],
+                ['city', 'City', 0, 0],
+                ['state', 'State', 0, 0],
+                ['country', 'Country', 0, 0],
+                ['zip', 'Zip Code', 0, 0],
+                ['email', 'Email', 1, 1],
+                ['mobile', 'Mobile', 1, 0],
+                ['phone', 'Phone', 1, 0],
+            ],
+        ],
+        'Crew' => [
+            'crew' => [
+                ['name', 'Crew Name', 0, 1],
+                ['size', 'Crew Size', 0, 0],
+                ['description', 'Description', 0, 0],
+            ],
+        ],
+        'Equipment' => [
+            'equipment' => [
+                ['name', 'Equipment Name', 0, 1],
+                ['description', 'Description', 0, 0],
+                ['status', 'Status', 0, 0],
+                ['type', 'Type', 0, 0],
+                ['serial_number', 'Serial Number', 0, 0],
+                ['model_number', 'Model Number', 0, 0],
+                ['warranty_status', 'Warranty Status', 0, 0],
+                ['warranty_expiry_date', 'Warranty Expiry Date', 0, 0],
+                ['purchase_date', 'Purchase Date', 0, 0],
+            ],
+        ],
+        'Contacts' => [
+            'contacts' => [
+                ['salutation', 'Salutation', 0, 0],
+                ['first_name', 'First Name', 1, 0],
+                ['last_name', 'Last Name', 1, 1],
+                ['email', 'Email', 1, 0],
+                ['phone', 'Phone', 1, 0],
+                ['mobile', 'Mobile', 1, 0],
+            ],
+        ],
+    ];
+
+    $pdo = db();
+    if ($onlyProfileId !== null && $onlyProfileId > 0) {
+        $pIds = [$onlyProfileId];
+    } else {
+        $st = $pdo->prepare('SELECT profile_id FROM profiles WHERE org_id = ?');
+        $st->execute([$orgId]);
+        $pIds = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+    }
+    if (empty($pIds)) {
+        return;
+    }
+
+    $ins = $pdo->prepare(
+        'INSERT IGNORE INTO field_permissions
+         (org_id, profile_id, module, sub_tab, field, field_label, is_pii, is_required, access, created_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)'
+    );
+    foreach ($pIds as $pid) {
+        foreach ($defs as $mod => $tabs) {
+            foreach ($tabs as $tab => $fields) {
+                foreach ($fields as [$fKey, $fLabel, $isPii, $isReq]) {
+                    $ins->execute([$orgId, $pid, $mod, $tab, $fKey, $fLabel, $isPii, $isReq, 'read_write']);
+                }
+            }
+        }
+    }
+}
+
+function field_permissions_map(string $module, string $subTab = ''): array
+{
+    static $cache = [];
+    $orgId = active_org_id();
+    $profileId = (int) (current_user()['profile_id'] ?? 0);
+    if ($profileId <= 0) {
+        return [];
+    }
+
+    $cacheKey = $orgId . ':' . $profileId . ':' . $module . ':' . $subTab;
+    if (isset($cache[$cacheKey])) {
+        return $cache[$cacheKey];
+    }
+
+    ensure_field_permissions_for_org($orgId, $profileId);
+
+    $sql = 'SELECT field, access FROM field_permissions WHERE org_id = ? AND profile_id = ? AND module = ?';
+    $params = [$orgId, $profileId, $module];
+    if ($subTab !== '') {
+        $sql .= ' AND sub_tab = ?';
+        $params[] = $subTab;
+    }
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+
+    $map = [];
+    foreach ($stmt->fetchAll() as $row) {
+        $map[$row['field']] = $row['access'];
+    }
+    $cache[$cacheKey] = $map;
+    return $map;
+}
+
+function field_access(string $module, string $field, string $subTab = ''): string
+{
+    $map = field_permissions_map($module, $subTab);
+    return $map[$field] ?? 'read_write';
+}
+
+function field_is_hidden(array $fpMap, string $field): bool
+{
+    return ($fpMap[$field] ?? 'read_write') === 'dont_show';
+}
+
+function field_is_readonly(array $fpMap, string $field): bool
+{
+    return ($fpMap[$field] ?? 'read_write') === 'read_only';
+}
+
 function get_all_organizations(): array
 {
     try {
@@ -337,7 +532,7 @@ function get_all_organizations(): array
  */
 function get_sidebar_menu(): array
 {
-    $ph = fn(string $label) => url_for('placeholder.php?module=' . urlencode($label));
+    $ph = fn(string $label) => url_for('placeholder/placeholder.php?module=' . urlencode($label));
 
     return [
         [
@@ -346,7 +541,7 @@ function get_sidebar_menu(): array
             'icon' => 'bi-house',
             'children' => [
                 ['key' => 'inbox', 'label' => 'Inbox', 'icon' => 'bi-inbox', 'url' => $ph('Inbox')],
-                ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'url' => url_for('home/dashboard.php')],
+                ['key' => 'dashboard', 'label' => 'Dashboard', 'icon' => 'bi-speedometer2', 'url' => url_for('home/dashboard/dashboard.php')],
                 ['key' => 'reminders', 'label' => 'Reminders', 'icon' => 'bi-alarm', 'url' => $ph('Reminders')],
             ],
         ],
@@ -356,7 +551,7 @@ function get_sidebar_menu(): array
             'icon' => 'bi-person-vcard',
             'children' => [
                 ['key' => 'contacts', 'label' => 'Contacts', 'icon' => 'bi-person-lines-fill', 'url' => $ph('Contacts')],
-                ['key' => 'companies', 'label' => 'Companies', 'icon' => 'bi-buildings', 'url' => $ph('Companies')],
+                ['key' => 'companies', 'label' => 'Companies', 'icon' => 'bi-buildings', 'url' => url_for('customers/companies/companies.php'), 'perm' => ['companies', 'view']],
                 ['key' => 'assets', 'label' => 'Assets', 'icon' => 'bi-box-seam', 'url' => $ph('Assets')],
             ],
         ],
@@ -367,10 +562,10 @@ function get_sidebar_menu(): array
             'children' => [
                 ['key' => 'requests', 'label' => 'Requests', 'icon' => 'bi-chat-square-text', 'url' => $ph('Requests')],
                 ['key' => 'estimates', 'label' => 'Estimates', 'icon' => 'bi-calculator', 'url' => $ph('Estimates')],
-                ['key' => 'work_orders', 'label' => 'Work Orders', 'icon' => 'bi-file-earmark-text', 'url' => $ph('Work Orders')],
+                ['key' => 'work_orders', 'label' => 'Work Orders', 'icon' => 'bi-file-earmark-text', 'url' => url_for('work_order_management/work_orders/work_orders.php'), 'perm' => ['work_orders', 'view']],
                 ['key' => 'service_appointments', 'label' => 'Service Appointments', 'icon' => 'bi-calendar2-check', 'url' => $ph('Service Appointments')],
-                ['key' => 'service_reports', 'label' => 'Service Reports', 'icon' => 'bi-file-earmark-medical', 'url' => $ph('Service Reports')],
-                ['key' => 'scheduled_maintenances', 'label' => 'Scheduled Maintenances', 'icon' => 'bi-calendar-range', 'url' => $ph('Scheduled Maintenances')],
+                ['key' => 'service_reports', 'label' => 'Service Reports', 'icon' => 'bi-file-earmark-medical', 'url' => url_for('work_order_management/service_reports/service_reports.php'), 'perm' => ['service_reports', 'view', 'own']],
+                ['key' => 'scheduled_maintenances', 'label' => 'Scheduled Maintenances', 'icon' => 'bi-calendar-range', 'url' => url_for('work_order_management/scheduled_maintenances/scheduled_maintenances.php'), 'perm' => ['scheduled_maintenances', 'view']],
             ],
         ],
         [
@@ -405,12 +600,12 @@ function get_sidebar_menu(): array
             'label' => 'Workforce',
             'icon' => 'bi-briefcase',
             'children' => [
-                ['key' => 'users', 'label' => 'Users', 'icon' => 'bi-person-circle', 'url' => url_for('workforce/users/index.php'), 'perm' => ['users', 'view']],
-                ['key' => 'crew', 'label' => 'Crew', 'icon' => 'bi-people', 'url' => url_for('workforce/crew/index.php'), 'perm' => ['crew', 'view']],
-                ['key' => 'equipment', 'label' => 'Equipment', 'icon' => 'bi-wrench-adjustable', 'url' => url_for('workforce/equipment/index.php'), 'perm' => ['equipment', 'view']],
-                ['key' => 'attendance', 'label' => 'Attendance', 'icon' => 'bi-fingerprint', 'url' => url_for('workforce/attendance/index.php'), 'perm' => ['attendance_logs', 'view', 'own']],
-                ['key' => 'time_off', 'label' => 'Time Off', 'icon' => 'bi-calendar-x', 'url' => url_for('workforce/time_off/index.php'), 'perm' => ['time_off', 'view', 'own']],
-                ['key' => 'trips', 'label' => 'Trips', 'icon' => 'bi-geo-alt', 'url' => $ph('Trips')],
+                ['key' => 'users', 'label' => 'Users', 'icon' => 'bi-person-circle', 'url' => url_for('workforce/users/users.php'), 'perm' => ['users', 'view']],
+                ['key' => 'crew', 'label' => 'Crew', 'icon' => 'bi-people', 'url' => url_for('workforce/crew/crew.php'), 'perm' => ['crew', 'view']],
+                ['key' => 'equipment', 'label' => 'Equipment', 'icon' => 'bi-wrench-adjustable', 'url' => url_for('workforce/equipment/equipment.php'), 'perm' => ['equipment', 'view']],
+                ['key' => 'attendance', 'label' => 'Attendance', 'icon' => 'bi-fingerprint', 'url' => url_for('workforce/attendance/attendance.php'), 'perm' => ['attendance_logs', 'view', 'own']],
+                ['key' => 'time_off', 'label' => 'Time Off', 'icon' => 'bi-calendar-x', 'url' => url_for('workforce/time_off/time_off.php'), 'perm' => ['time_off', 'view', 'own']],
+                ['key' => 'trips', 'label' => 'Trips', 'icon' => 'bi-geo-alt', 'url' => url_for('workforce/trips/trips.php'), 'perm' => ['trips', 'view', 'own']],
             ],
         ],
         [
@@ -437,7 +632,7 @@ function get_sidebar_menu(): array
  */
 function get_setup_sections(): array
 {
-    $ph = fn(string $label) => url_for('placeholder.php?setup=1&module=' . urlencode($label));
+    $ph = fn(string $label) => url_for('placeholder/placeholder.php?setup=1&module=' . urlencode($label));
 
     return [
         [
@@ -453,16 +648,16 @@ function get_setup_sections(): array
             'key' => 'workforce',
             'title' => 'Workforce',
             'items' => [
-                ['key' => 'setup_users', 'label' => 'Users', 'url' => url_for('workforce/users/index.php')],
-                ['key' => 'territories', 'label' => 'Territories', 'url' => url_for('setup/territories/index.php')],
-                ['key' => 'skills', 'label' => 'Skills', 'url' => url_for('setup/skills/index.php')],
+                ['key' => 'setup_users', 'label' => 'Users', 'url' => url_for('workforce/users/users.php')],
+                ['key' => 'territories', 'label' => 'Territories', 'url' => url_for('setup/territories/territories.php')],
+                ['key' => 'skills', 'label' => 'Skills', 'url' => url_for('setup/skills/skills.php')],
             ],
         ],
         [
             'key' => 'security_control',
             'title' => 'Security Control',
             'items' => [
-                ['key' => 'profiles', 'label' => 'Profiles', 'url' => url_for('setup/profiles/index.php'), 'perm' => ['manage_profiles', 'view']],
+                ['key' => 'profiles', 'label' => 'Profiles', 'url' => url_for('setup/profiles/profiles.php'), 'perm' => ['manage_profiles', 'view']],
                 ['key' => 'field_level_permissions', 'label' => 'Field Level Permissions', 'url' => url_for('setup/profiles/field_permissions.php'), 'badge' => 'sparkle', 'perm' => ['manage_profiles', 'view']],
                 ['key' => 'pii_fields', 'label' => 'PII Fields', 'url' => url_for('setup/profiles/pii_fields.php'), 'perm' => ['manage_profiles', 'view']],
             ],
@@ -478,7 +673,7 @@ function get_setup_sections(): array
             'key' => 'maintenance_plans',
             'title' => 'Maintenance Plans',
             'items' => [
-                ['key' => 'scheduled_maintenances_setup', 'label' => 'Scheduled Maintenances', 'url' => $ph('Scheduled Maintenances')],
+                ['key' => 'scheduled_maintenances_setup', 'label' => 'Scheduled Maintenances', 'url' => url_for('work_order_management/scheduled_maintenances/scheduled_maintenances.php?setup=1'), 'perm' => ['scheduled_maintenances', 'view']],
             ],
         ],
         [

@@ -1,0 +1,46 @@
+/* Workforce > Crew list module styles */
+
+.crew-empty-card {
+  min-height: calc(100vh - 120px);
+}
+
+.crew-empty-wrap {
+  max-width: 860px;
+}
+
+.crew-empty-text-col {
+  max-width: 530px;
+}
+
+.crew-empty-title {
+  font-size: 16px;
+  color: #111119;
+}
+
+.crew-empty-desc {
+  font-size: 13px;
+  line-height: 20px;
+  color: #111119;
+}
+
+.crew-status-select {
+  width: 155px;
+}
+
+.crew-search-wrap {
+  flex: 1 1 160px;
+  max-width: 230px;
+}
+
+.crew-search-wrap .fsm-search-icon {
+  left: 10px;
+  font-size: 12.5px;
+}
+
+.crew-section-title {
+  font-size: 14px;
+}
+
+.crew-form-label {
+  font-size: 13.5px;
+}

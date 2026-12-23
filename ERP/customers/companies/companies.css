@@ -1,0 +1,14 @@
+/* Companies list & empty state styles */
+.comp-empty-card { max-width: 720px; margin-left: auto; margin-right: auto; }
+.comp-empty-icon { font-size: 56px; opacity: .85; }
+.comp-empty-text { max-width: 520px; font-size: 13.5px; }
+.comp-view-select { width: 170px; font-weight: 600; }
+.comp-search-icon { left: 10px; font-size: 12px; }
+.comp-filter-panel { width: 250px; flex-shrink: 0; }
+.comp-filter-title { font-size: 12.5px; }
+.comp-per-page { width: auto; font-size: 12px; }
+.comp-sec-title { font-size: 13px; color: #1f2937; border-bottom: 1px solid #eef0f4; padding-bottom: 6px; }
+.comp-form-label { font-size: 12.5px; }
+@media (max-width: 991.98px) {
+  .comp-filter-panel { width: 100%; border-end: 0 !important; border-bottom: 1px solid #dee2e6; }
+}

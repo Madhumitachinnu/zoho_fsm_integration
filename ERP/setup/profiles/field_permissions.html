@@ -1,0 +1,90 @@
+<div class="fsm-card p-4" id="fieldPermsRoot" data-profile-id="<?= $selectedProfileId ?>">
+  <h5 class="fw-semibold mb-1 fp-heading">Field Permissions</h5>
+  <p class="text-muted mb-3 fp-subtitle">
+    For a custom profile, manage access control to specific data fields by setting field-level permissions. By carefully managing these permissions, you can ensure that your data is accessible to only the intended users.
+  </p>
+
+  <form method="get" id="fpFilterForm" class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <select name="module" class="form-select form-select-sm fp-module-select fp-auto-submit">
+        <?php foreach ($allowedModules as $m): ?>
+          <option value="<?= e($m) ?>" <?= $selectedModule === $m ? 'selected' : '' ?>><?= e($m) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <select name="profile_id" class="form-select form-select-sm fp-profile-select fp-auto-submit">
+        <?php foreach ($profiles as $p): ?>
+          <option value="<?= (int) $p['profile_id'] ?>" <?= (int) $p['profile_id'] === $selectedProfileId ? 'selected' : '' ?>><?= e($p['name']) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <div class="position-relative fp-search-wrap">
+        <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted fp-search-icon"></i>
+        <input type="text" id="fpSearchInput" class="form-control form-control-sm ps-4" placeholder="Search">
+      </div>
+    </div>
+    <button type="button" id="btnSaveFieldPerms" class="btn fsm-btn-primary" disabled>Save</button>
+  </form>
+
+  <?php if ($isSystem): ?>
+    <div class="fsm-system-banner mb-3">
+      <i class="bi bi-lock text-secondary"></i>
+      <span>System-defined profiles are read-only. Clone a profile first to customize field-level permissions.</span>
+    </div>
+  <?php endif; ?>
+
+  <?php if (count($subTabs) > 1): ?>
+    <div class="btn-group mb-3" role="group">
+      <?php foreach ($subTabs as $tk => $tl): ?>
+        <a href="?module=<?= urlencode($selectedModule) ?>&profile_id=<?= $selectedProfileId ?>&tab=<?= urlencode($tk) ?>"
+           class="btn btn-sm <?= $activeTab === $tk ? 'fsm-btn-primary' : 'fsm-btn-secondary' ?>">
+          <?= e($tl) ?>
+        </a>
+      <?php endforeach; ?>
+    </div>
+  <?php endif; ?>
+
+  <div class="fsm-table-wrap">
+    <table class="table fsm-table">
+      <thead>
+        <tr>
+          <th class="fp-col-fields">Fields</th>
+          <th class="text-center">Read And Write</th>
+          <th class="text-center">Read Only</th>
+          <th class="text-center">Don't Show</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php if (empty($fields)): ?>
+          <tr><td colspan="4" class="text-center py-4 text-muted">No fields configured for this tab.</td></tr>
+        <?php else: ?>
+          <?php $piiHeaderShown = false; foreach ($fields as $f): ?>
+            <?php if ((int) $f['is_pii'] === 1 && !$piiHeaderShown): $piiHeaderShown = true; ?>
+              <tr class="table-light">
+                <td colspan="4" class="fw-semibold fp-pii-group-row">
+                  PII Fields <i class="bi bi-info-circle text-muted ms-1" title="Personally Identifiable Information"></i>
+                </td>
+              </tr>
+            <?php endif; ?>
+            <tr class="fp-field-row" data-label="<?= e(strtolower($f['field_label'])) ?>">
+              <td>
+                <span class="<?= (int) $f['is_pii'] === 1 ? 'ps-3' : '' ?>"><?= e($f['field_label']) ?></span>
+                <?php if ((int) $f['is_required'] === 1): ?><span class="text-danger ms-1">*</span><?php endif; ?>
+              </td>
+              <?php foreach (['read_write', 'read_only', 'dont_show'] as $acc): ?>
+                <?php $lockedHide = ($acc === 'dont_show' && (int) $f['is_required'] === 1); ?>
+                <td class="text-center">
+                  <input class="form-check-input fp-radio" type="radio"
+                         name="fp_<?= (int) $f['id'] ?>"
+                         data-id="<?= (int) $f['id'] ?>"
+                         value="<?= e($acc) ?>"
+                         <?= $f['access'] === $acc ? 'checked' : '' ?>
+                         <?= ($isSystem || $lockedHide) ? 'disabled' : '' ?>>
+                </td>
+              <?php endforeach; ?>
+            </tr>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+

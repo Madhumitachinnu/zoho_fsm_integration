@@ -57,7 +57,7 @@ $isSetup = !empty($opts['is_setup']);
       <div class="fsm-trial-wrap d-none d-xl-inline-flex">
       <span>Premium Trial</span>
       <span>&bull;</span>
-      <a href="<?= e(url_for('placeholder.php?module=Upgrade')) ?>" class="fsm-upgrade-link">Upgrade</a>
+      <a href="<?= e(url_for('placeholder/placeholder.php?module=Upgrade')) ?>" class="fsm-upgrade-link">Upgrade</a>
     </div>
 
     <span class="fsm-divider-v d-none d-xl-inline-block"></span>
@@ -69,32 +69,32 @@ $isSetup = !empty($opts['is_setup']);
       <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size:13.5px;min-width:190px;">
         <li class="dropdown-header text-uppercase" style="font-size:11px;">Quick Create</li>
         <?php if (can('user_management', 'add_user')): ?>
-          <li><a class="dropdown-item" href="<?= e(url_for('workforce/users/index.php?new=1')) ?>"><i class="bi bi-person-plus me-2 text-success"></i>New User</a></li>
+          <li><a class="dropdown-item" href="<?= e(url_for('workforce/users/users.php?new=1')) ?>"><i class="bi bi-person-plus me-2 text-success"></i>New User</a></li>
         <?php endif; ?>
         <?php if (can_manage_crew()): ?>
-          <li><a class="dropdown-item" href="<?= e(url_for('workforce/crew/index.php?new=1')) ?>"><i class="bi bi-people me-2 text-success"></i>New Crew</a></li>
+          <li><a class="dropdown-item" href="<?= e(url_for('workforce/crew/crew.php?new=1')) ?>"><i class="bi bi-people me-2 text-success"></i>New Crew</a></li>
         <?php endif; ?>
         <?php if (can('equipment', 'create')): ?>
-          <li><a class="dropdown-item" href="<?= e(url_for('workforce/equipment/index.php?new=1')) ?>"><i class="bi bi-wrench-adjustable me-2 text-success"></i>New Equipment</a></li>
+          <li><a class="dropdown-item" href="<?= e(url_for('workforce/equipment/equipment.php?new=1')) ?>"><i class="bi bi-wrench-adjustable me-2 text-success"></i>New Equipment</a></li>
         <?php endif; ?>
         <?php if (can('time_off', 'create', 'own')): ?>
-          <li><a class="dropdown-item" href="<?= e(url_for('workforce/time_off/index.php?new=1')) ?>"><i class="bi bi-calendar-x me-2 text-success"></i>New Time Off</a></li>
+          <li><a class="dropdown-item" href="<?= e(url_for('workforce/time_off/time_off.php?new=1')) ?>"><i class="bi bi-calendar-x me-2 text-success"></i>New Time Off</a></li>
         <?php endif; ?>
         <?php if (can('territories', 'create')): ?>
-          <li><a class="dropdown-item" href="<?= e(url_for('setup/territories/index.php?new=1')) ?>"><i class="bi bi-geo-alt me-2 text-success"></i>New Territory</a></li>
+          <li><a class="dropdown-item" href="<?= e(url_for('setup/territories/territories.php?new=1')) ?>"><i class="bi bi-geo-alt me-2 text-success"></i>New Territory</a></li>
         <?php endif; ?>
         <?php if (can('skills', 'create')): ?>
-          <li><a class="dropdown-item" href="<?= e(url_for('setup/skills/index.php?new=1')) ?>"><i class="bi bi-award me-2 text-success"></i>New Skill</a></li>
+          <li><a class="dropdown-item" href="<?= e(url_for('setup/skills/skills.php?new=1')) ?>"><i class="bi bi-award me-2 text-success"></i>New Skill</a></li>
         <?php endif; ?>
         <?php if (can_manage_profiles()): ?>
-          <li><a class="dropdown-item" href="<?= e(url_for('setup/profiles/index.php?new=1')) ?>"><i class="bi bi-shield-plus me-2 text-success"></i>Clone Profile</a></li>
+          <li><a class="dropdown-item" href="<?= e(url_for('setup/profiles/profiles.php?new=1')) ?>"><i class="bi bi-shield-plus me-2 text-success"></i>Clone Profile</a></li>
         <?php endif; ?>
         <li><hr class="dropdown-divider"></li>
-        <li><a class="dropdown-item" href="<?= e(url_for('placeholder.php?module=Work+Order')) ?>"><i class="bi bi-file-earmark-plus me-2 text-muted"></i>New Work Order</a></li>
+        <li><a class="dropdown-item" href="<?= e(url_for('placeholder/placeholder.php?module=Work+Order')) ?>"><i class="bi bi-file-earmark-plus me-2 text-muted"></i>New Work Order</a></li>
       </ul>
     </div>
 
-    <a href="<?= e(url_for('setup/profiles/index.php')) ?>" class="fsm-top-icon-btn <?= $isSetup ? 'is-active' : '' ?>" title="Setup">
+    <a href="<?= e(url_for('setup/profiles/profiles.php')) ?>" class="fsm-top-icon-btn <?= $isSetup ? 'is-active' : '' ?>" title="Setup">
       <i class="bi bi-gear"></i>
     </a>
 

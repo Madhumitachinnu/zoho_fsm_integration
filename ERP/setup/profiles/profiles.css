@@ -1,0 +1,42 @@
+/* Setup > Security Control > Profiles list styles */
+
+.prof-heading {
+  color: #111119;
+}
+
+.prof-subtitle,
+.prof-form-label,
+.prof-menu-list {
+  font-size: 13.5px;
+}
+
+.prof-col-actions {
+  width: 60px;
+}
+
+.prof-custom-badge {
+  font-size: 11px;
+}
+
+.prof-desc-cell {
+  max-width: 480px;
+}
+
+.prof-row-menu-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.fsm-profile-row .fsm-row-hover-btn {
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.fsm-profile-row:hover .fsm-row-hover-btn {
+  opacity: 1;
+}
+
+.fsm-profile-row:hover .fsm-profile-name-link {
+  color: var(--fsm-green) !important;
+}
+

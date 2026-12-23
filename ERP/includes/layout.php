@@ -8,14 +8,15 @@ require_once __DIR__ . '/helpers.php';
 function render_app_start(array $opts = []): void
 {
     $GLOBALS['PAGE_OPTS'] = array_merge([
-        'title'        => 'Zoho FSM',
-        'parent_crumb' => 'Home',
-        'current_crumb'=> 'Dashboard',
-        'active_nav'   => 'dashboard',
-        'is_setup'     => false,
-        'setup_active' => '',
-        'back_url'     => '',
-        'back_label'   => 'Setup Home',
+        'title'         => 'Zoho FSM',
+        'parent_crumb'  => 'Home',
+        'current_crumb' => 'Dashboard',
+        'active_nav'    => 'dashboard',
+        'is_setup'      => false,
+        'setup_active'  => '',
+        'back_url'      => '',
+        'back_label'    => 'Setup Home',
+        'extra_styles'  => [],
     ], $opts);
 
     require __DIR__ . '/header.php';
