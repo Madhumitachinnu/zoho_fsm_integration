@@ -107,3 +107,6 @@ CREATE TABLE IF NOT EXISTS estimate_timeline (
   CONSTRAINT fk_estimate_timeline_estimate FOREIGN KEY (estimate_id) REFERENCES estimates (estimate_id) ON DELETE CASCADE,
   INDEX idx_estimate_timeline_estimate (estimate_id)
 ) ENGINE=InnoDB;
+
+-- the "Percentage to be collected" box that shows when the retainer invoice box is ticked
+ALTER TABLE estimates ADD COLUMN IF NOT EXISTS retainer_percentage DECIMAL(5,2) NULL AFTER retainer_invoice;

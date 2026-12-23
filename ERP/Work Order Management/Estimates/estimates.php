@@ -112,7 +112,7 @@ function book_price($item, $book, $rates) {
 }
 
 // the columns every list row and the detail page need
-$SELECT = "SELECT e.*, c.full_name AS contact_name, o.full_name AS owner_name, o.email AS owner_email, b.business_name AS territory,
+$SELECT = "SELECT e.*, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, o.full_name AS owner_name, o.email AS owner_email, sa.territory AS territory,
     a.name AS asset_name, pb.name AS price_book_name, rq.request_number, w.work_order_number,
     sa.address_name AS service_name, sa.street_1 AS service_street_1, sa.street_2 AS service_street_2, sa.city AS service_city,
     sa.state AS service_state, sa.zip_code AS service_zip, sa.country AS service_country,
@@ -142,7 +142,7 @@ if ($action === "download") {
   exit;
 }
 
-$writes = ["save", "delete", "status", "convert", "owner_change", "note_save", "note_delete", "file_upload", "file_delete"];
+$writes = ["save", "mass_update", "delete", "status", "convert", "owner_change", "note_save", "note_delete", "file_upload", "file_delete"];
 if (in_array($action, $writes, true)) {
   // a custom header cannot be sent cross-site without a preflight, which blocks forged requests
   if ($_SERVER["REQUEST_METHOD"] !== "POST" || ($_SERVER["HTTP_X_REQUESTED_WITH"] ?? "") !== "XMLHttpRequest") fail("Invalid request");
@@ -178,19 +178,25 @@ try {
 
   case "contacts":
     $s = "%" . text($_GET["search"] ?? "") . "%";
-    respond(["success" => true, "rows" => q("SELECT c.contact_id, c.full_name, c.email, c.phone, c.mobile, c.company_id, c.price_book_id, p.name AS price_book_name
+    respond(["success" => true, "rows" => q("SELECT c.contact_id, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS full_name, c.email, c.phone, c.mobile, c.company_id, c.price_book_id, p.name AS price_book_name
       FROM contacts c LEFT JOIN price_books p ON p.price_book_id = c.price_book_id
-      WHERE c.signup_id = ? AND c.deleted_at IS NULL AND (c.full_name LIKE ? OR c.email LIKE ?) ORDER BY c.full_name LIMIT 100", [$uid, $s, $s])]);
+      WHERE c.signup_id = ? AND c.deleted_at IS NULL AND (TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) LIKE ? OR c.email LIKE ?) ORDER BY c.full_name LIMIT 100", [$uid, $s, $s])]);
 
   case "assets":
-    $sql = "SELECT asset_id, name, asset_number FROM assets WHERE signup_id = ? AND deleted_at IS NULL";
+    $sql = "SELECT a.asset_id, a.name, a.asset_number, a.created_at, i.name AS service_name, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, ad.address_name
+      FROM assets a JOIN contacts c ON c.contact_id = a.contact_id
+      LEFT JOIN catalog_items i ON i.item_id = a.item_id LEFT JOIN addresses ad ON ad.address_id = a.address_id
+      WHERE a.signup_id = ? AND a.deleted_at IS NULL";
     $p = [$uid];
-    if (!empty($_GET["contact_id"])) { $sql .= " AND contact_id = ?"; $p[] = (int) $_GET["contact_id"]; }
-    respond(["success" => true, "rows" => q($sql . " ORDER BY name LIMIT 100", $p)]);
+    if (!empty($_GET["contact_id"])) { $sql .= " AND a.contact_id = ?"; $p[] = (int) $_GET["contact_id"]; }
+    respond(["success" => true, "rows" => q($sql . " ORDER BY a.name LIMIT 100", $p)]);
+
+  case "price_books":
+    respond(["success" => true, "rows" => q("SELECT price_book_id, name, type FROM price_books WHERE signup_id = ? ORDER BY name LIMIT 100", [$uid])]);
 
   case "addresses":
     $c = own_contact($_GET["contact_id"] ?? 0);
-    respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country FROM addresses
+    respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude FROM addresses
       WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
 
   case "items":
@@ -223,8 +229,8 @@ try {
     elseif (mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) $err["email"] = "Please enter a valid Email.";
     $phone = text($in["phone"] ?? "");
     $mobile = text($in["mobile"] ?? "");
-    if (mb_strlen($phone) > 30) $err["phone"] = "Use at most 30 characters";
-    if (mb_strlen($mobile) > 30) $err["mobile"] = "Use at most 30 characters";
+    if (mb_strlen($phone) > 30) $err["phone"] = "Maximum 30 are allowed";
+    if (mb_strlen($mobile) > 30) $err["mobile"] = "Maximum 30 are allowed";
     $terms = text($in["terms"] ?? "");
     if (mb_strlen($terms) > 5000) $err["terms"] = "Use at most 5000 characters";
 
@@ -257,6 +263,14 @@ try {
     $adjust = (float) ($in["adjustment"] ?? 0);
     if ($discount < 0) $err["discount"] = "Discount cannot be negative";
     if ($dtype === "Percent" && $discount > 100) $err["discount"] = "Discount cannot be more than 100%";
+    // the retainer invoice box needs the percentage to be collected (Zoho: more than 0, at most 100)
+    $retainer = !empty($in["retainer_invoice"]) ? 1 : 0;
+    $retainer_pct = null;
+    if ($retainer) {
+      $p = trim((string) ($in["retainer_percentage"] ?? ""));
+      if (!is_numeric($p) || (float) $p <= 0 || (float) $p > 100) $err["retainer_percentage"] = "Percentage to be collected should be greater than 0 and not more than 100.";
+      else $retainer_pct = round((float) $p, 2);
+    }
 
     // the lines: every line needs a name, the amounts are worked out here, never taken from the page
     $lines = [];
@@ -289,16 +303,16 @@ try {
 
     $conn->begin_transaction();
     $vals = [$summary, $expiry, $c["contact_id"], $c["company_id"], $asset_id, $email, blank_null($phone), blank_null($mobile),
-      $service["address_id"], $billing ? $billing["address_id"] : null, $book_id, $discount, $dtype, $adjust, $sub, $grand, blank_null($terms), !empty($in["retainer_invoice"]) ? 1 : 0];
+      $service["address_id"], $billing ? $billing["address_id"] : null, $book_id, $discount, $dtype, $adjust, $sub, $grand, blank_null($terms), $retainer, $retainer_pct];
     if ($old) {
       q("UPDATE estimates SET summary = ?, expiry_date = ?, contact_id = ?, company_id = ?, asset_id = ?, email = ?, phone = ?, mobile = ?, service_address_id = ?, billing_address_id = ?,
-         price_book_id = ?, discount = ?, discount_type = ?, adjustment = ?, sub_total = ?, grand_total = ?, terms = ?, retainer_invoice = ? WHERE estimate_id = ? AND signup_id = ?", array_merge($vals, [$id, $uid]));
+         price_book_id = ?, discount = ?, discount_type = ?, adjustment = ?, sub_total = ?, grand_total = ?, terms = ?, retainer_invoice = ?, retainer_percentage = ? WHERE estimate_id = ? AND signup_id = ?", array_merge($vals, [$id, $uid]));
       q("DELETE FROM estimate_line_items WHERE estimate_id = ?", [$id]);
       log_event($id, "Estimate updated");
       $msg = "Updated Successfully";
     } else {
       q("INSERT INTO estimates (summary, expiry_date, contact_id, company_id, asset_id, email, phone, mobile, service_address_id, billing_address_id, price_book_id, discount, discount_type,
-         adjustment, sub_total, grand_total, terms, retainer_invoice, signup_id, owner_id, request_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+         adjustment, sub_total, grand_total, terms, retainer_invoice, retainer_percentage, signup_id, owner_id, request_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         array_merge($vals, [$uid, $uid, $request_id]));
       $id = new_id();
       q("UPDATE estimates SET estimate_number = ? WHERE estimate_id = ?", ["ES" . $id, $id]);
@@ -308,12 +322,15 @@ try {
         q("UPDATE requests SET status = 'Estimate Created' WHERE request_id = ? AND status IN ('Draft', 'New', 'Estimate Rejected')", [$request_id]);
         q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$request_id, "Estimate created", "ES" . $id, $uid]);
       }
-      $body = text($in["note"] ?? "");
-      if ($body !== "") {
-        q("INSERT INTO estimate_notes (estimate_id, title, body) VALUES (?, ?, ?)", [$id, "", $body]);
-        log_event($id, "Note created", $body);
+      // files and notes added in the create form
+      if (!empty($_FILES["files"])) { store_uploads($id, null); log_event($id, "Attachment created", implode(", ", $_FILES["files"]["name"])); }
+      foreach (is_array($in["notes"] ?? null) ? $in["notes"] : [] as $n) {
+        $body = text($n["body"] ?? "");
+        if ($body === "") continue;
+        $title = mb_substr(text($n["title"] ?? ""), 0, 255);
+        q("INSERT INTO estimate_notes (estimate_id, title, body) VALUES (?, ?, ?)", [$id, $title, $body]);
+        log_event($id, "Note created", trim($title . "\n" . $body));
       }
-      if (!empty($_FILES["files"])) { store_uploads($id, null); log_event($id, "Attachment added"); }
       $msg = "Saved Successfully";
     }
     foreach ($lines as $l) {
@@ -322,6 +339,27 @@ try {
     }
     $conn->commit();
     respond(["success" => true, "id" => $id, "message" => $msg]);
+
+  case "mass_update":
+    $ids = $in["ids"] ?? [];
+    if (!is_array($ids) || !$ids) fail("Nothing selected");
+    $field = text($in["field"] ?? "");
+    $value = text($in["value"] ?? "");
+    // field => longest text allowed
+    $fields = ["summary" => 2000, "email" => 150, "phone" => 30, "mobile" => 30];
+    if (!isset($fields[$field])) fail("Choose a field");
+    $error = null;
+    if (($field === "summary" || $field === "email") && $value === "") $error = ucfirst($field) . " is mandatory";
+    elseif (mb_strlen($value) > $fields[$field]) $error = "Maximum " . $fields[$field] . " are allowed";
+    elseif ($field === "email" && !filter_var($value, FILTER_VALIDATE_EMAIL)) $error = "Please enter a valid Email.";
+    if ($error) fail($error, [$field => $error]);
+    foreach ($ids as $id) {
+      $e = own_estimate($id);
+      // the column name comes from the fixed list above
+      q("UPDATE estimates SET $field = ? WHERE estimate_id = ? AND signup_id = ?", [blank_null($value), $e["estimate_id"], $uid]);
+      log_event($e["estimate_id"], "Estimate updated");
+    }
+    respond(["success" => true, "message" => "Updated Successfully"]);
 
   case "status":
     // send / approve / reject / cancel / expire; each is allowed from certain statuses only
@@ -395,7 +433,7 @@ try {
     } else {
       q("INSERT INTO estimate_notes (estimate_id, title, body) VALUES (?, ?, ?)", [$e["estimate_id"], $title, $body]);
       $nid = new_id();
-      log_event($e["estimate_id"], "Note created", $body);
+      log_event($e["estimate_id"], "Note created", trim($title . "\n" . $body));
     }
     store_uploads($e["estimate_id"], $nid);
     respond(["success" => true]);
@@ -412,7 +450,7 @@ try {
   case "file_upload":
     $e = own_estimate($in["id"] ?? 0);
     if (!store_uploads($e["estimate_id"], null)) fail("Choose a file to upload");
-    log_event($e["estimate_id"], "Attachment added");
+    log_event($e["estimate_id"], "Attachment created", implode(", ", $_FILES["files"]["name"]));
     respond(["success" => true]);
 
   case "file_delete":

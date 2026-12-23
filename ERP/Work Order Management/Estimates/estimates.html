@@ -11,7 +11,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="estimates.css?v=1">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="estimates.css?v=7">
 </head>
 
 <body>
@@ -199,6 +200,7 @@
           <button type="button" class="link" id="btn_clear_selection">Clear Selection</button>
         </div>
         <div class="right">
+          <button type="button" class="btn" id="btn_mass">Mass Update</button>
           <button type="button" class="btn red" id="btn_bulk_delete">Delete</button>
           <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
         </div>
@@ -324,6 +326,8 @@
           <p class="rq_sum" id="d_summary"></p>
           <div class="dt_meta rq_meta">
             <span class="rq_st" id="d_status"></span>
+            <span class="rq_due es_ret" id="d_retainer"></span>
+            <span class="rq_due" id="d_due"></span>
             <span class="rq_owner"><svg class="rq_crown" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 12.5h12l1-7-3.5 2.8L8 3 4.5 8.3 1 5.5z" fill="currentColor"/></svg><span class="owner_name"></span></span>
           </div>
         </div>
@@ -425,10 +429,10 @@
                 <h2>Attachments</h2>
                 <button type="button" class="link add_file"><i class="bi bi-plus-lg"></i> Add Attachments</button>
               </div>
-              <table class="as_child" id="file_table">
-                <thead><tr><th>File Name</th><th>Size</th><th>Added Time</th><th></th></tr></thead>
-                <tbody id="file_rows"></tbody>
-              </table>
+              <div class="file_tools">
+                <input class="inp" id="file_search" placeholder="Search">
+              </div>
+              <div class="file_cards" id="file_rows"></div>
             </div>
             <input type="file" id="file_picker" multiple hidden>
           </div>
@@ -546,7 +550,7 @@
         <div class="row">
           <label for="expiry_date">Expiry Date</label>
           <div class="field">
-            <input class="inp as_date" id="expiry_date" placeholder="MMM DD, YYYY" readonly>
+            <input class="inp as_date" id="expiry_date" placeholder="MMM DD, YYYY" autocomplete="off">
             <div class="err" id="e_expiry_date" role="alert" hidden></div>
           </div>
         </div>
@@ -581,11 +585,11 @@
         </div>
         <div class="row">
           <label for="phone">Phone</label>
-          <div class="field"><input class="inp" id="phone" maxlength="150" autocomplete="off"><div class="err" id="e_phone" role="alert" hidden></div></div>
+          <div class="field"><input class="inp" id="phone" autocomplete="off"><div class="err" id="e_phone" role="alert" hidden></div></div>
         </div>
         <div class="row">
           <label for="mobile">Mobile</label>
-          <div class="field"><input class="inp" id="mobile" maxlength="150" autocomplete="off"><div class="err" id="e_mobile" role="alert" hidden></div></div>
+          <div class="field"><input class="inp" id="mobile" autocomplete="off"><div class="err" id="e_mobile" role="alert" hidden></div></div>
         </div>
 
         <div class="sec_title sec_gap">Asset Details</div>
@@ -611,6 +615,7 @@
             <div class="lk as_lk" id="box_service">
               <input class="inp req as_pick" id="service_address_id" data-kind="service" readonly aria-required="true">
               <button type="button" class="lk_btn as_open" data-kind="service" aria-label="Select service address"><i class="bi bi-geo-alt"></i></button>
+              <div class="ac_list ac_addr" data-kind="service" hidden></div>
             </div>
             <div class="rq_card" id="card_service" hidden></div>
             <button type="button" class="link rq_copy" id="copy_service" hidden>Copy Billing Address</button>
@@ -623,6 +628,7 @@
             <div class="lk as_lk" id="box_billing">
               <input class="inp as_pick" id="billing_address_id" data-kind="billing" readonly>
               <button type="button" class="lk_btn as_open" data-kind="billing" aria-label="Select billing address"><i class="bi bi-geo-alt"></i></button>
+              <div class="ac_list ac_addr" data-kind="billing" hidden></div>
             </div>
             <div class="rq_card" id="card_billing" hidden></div>
             <button type="button" class="link rq_copy" id="copy_billing" hidden>Copy Service Address</button>
@@ -631,9 +637,10 @@
         </div>
 
         <div class="es_wide">
-          <div class="es_pb"><span>Price Book</span> <b id="pb_name">Select Price Book</b></div>
-
-          <div class="sec_title sec_gap">Services</div>
+          <div class="es_head sec_gap">
+            <div class="sec_title">Services</div>
+            <button type="button" class="link" id="pb_name">Select Price Book</button>
+          </div>
           <div class="es_lines" id="grid_service">
             <table class="es_grid">
               <thead><tr><th class="es_h_name">Service</th><th>Quantity</th><th>List Price</th><th>Line Item Amount</th><th></th></tr></thead>
@@ -667,31 +674,48 @@
           </div>
 
           <div class="es_totals">
-            <div class="es_t_row"><label>Sub Total</label><span class="es_t_cur">₹</span><input class="inp" id="sub_total" readonly value="0.00"></div>
+            <div class="es_t_row"><label>Sub Total</label><div class="es_t_box es_t_ro"><span class="es_t_cur">₹</span><input class="inp" id="sub_total" readonly tabindex="-1" value="0.00"></div></div>
             <div class="es_t_row"><label for="discount">Discount</label>
-              <input class="inp" id="discount" type="number" min="0" step="0.01" value="0">
-              <select class="inp sel_native" id="discount_type" aria-label="Discount type"><option value="Percent">%</option><option value="Currency">₹</option></select>
+              <div class="es_t_box es_t_split">
+                <input class="inp" id="discount" type="number" min="0" step="0.01" value="0">
+                <select class="inp sel_native" id="discount_type" aria-label="Discount type"><option value="Percent">%</option><option value="Currency">₹</option></select>
+              </div>
             </div>
             <div class="err" id="e_discount" role="alert" hidden></div>
-            <div class="es_t_row"><label for="adjustment">Adjustment</label><span class="es_t_cur">₹</span><input class="inp" id="adjustment" type="number" step="0.01" value="0"></div>
-            <div class="es_t_row es_grand"><label>Grand Total</label><span class="es_t_cur">₹</span><input class="inp" id="grand_total" readonly value="0.00"></div>
+            <div class="es_t_row"><label for="adjustment">Adjustment</label><div class="es_t_box"><span class="es_t_cur">₹</span><input class="inp" id="adjustment" type="number" step="0.01" value="0"></div></div>
+            <div class="es_t_row es_grand"><label>Grand Total</label><div class="es_t_box es_t_ro"><span class="es_t_cur">₹</span><input class="inp" id="grand_total" readonly tabindex="-1" value="0.00"></div></div>
           </div>
 
-          <div class="es_terms">
+          <div class="sec_title sec_gap">Terms and Conditions</div>
+          <div class="row">
             <label for="terms">Terms and Conditions</label>
-            <textarea class="inp as_area" id="terms" maxlength="5000" rows="3"></textarea>
-            <div class="err" id="e_terms" role="alert" hidden></div>
+            <div class="field">
+              <textarea class="inp as_area" id="terms" maxlength="5000" rows="2"></textarea>
+              <div class="err" id="e_terms" role="alert" hidden></div>
+            </div>
           </div>
 
-          <label class="es_retainer"><input type="checkbox" id="retainer_invoice"> Create a retainer invoice for this estimate automatically <i class="bi bi-info-circle" title="A retainer invoice asks the contact for an advance payment"></i></label>
+          <label class="es_retainer"><input type="checkbox" id="retainer_invoice"> <span>Create a retainer invoice for this estimate automatically</span> <i class="bi bi-info-circle" title="A retainer invoice asks the contact for an advance payment"></i></label>
+          <div class="es_ret_box" id="retainer_box" hidden>
+            <div class="es_ret_label"><label for="retainer_percentage">Percentage to be collected</label> <i class="bi bi-info-circle" title="The share of the estimate total that the retainer invoice asks for"></i></div>
+            <div class="es_ret_inp"><input class="inp" id="retainer_percentage" type="number" min="0" max="100" step="0.01"><span class="es_ret_pct">%</span></div>
+            <div class="err" id="e_retainer_percentage" role="alert" hidden></div>
+          </div>
+
+          <div id="form_notes_box" hidden>
+            <div class="sec_title sec_gap">Notes</div>
+            <div id="form_notes"></div>
+          </div>
+          <div id="form_files_box" hidden>
+            <div class="sec_title sec_gap">Attachments</div>
+            <div class="rq_files"><div class="rq_files_n" id="form_files_count"></div><div id="form_files"></div></div>
+          </div>
         </div>
       </div>
 
       <div class="rq_addbar" id="addbar">
         <button type="button" class="link" id="btn_form_note"><i class="bi bi-plus-lg"></i> Add Notes</button>
         <button type="button" class="link" id="btn_form_file"><i class="bi bi-plus-lg"></i> Add Attachments</button>
-        <span class="rq_pending" id="pending_text"></span>
-        <input type="file" id="form_picker" multiple hidden>
       </div>
 
       <div class="drawer_foot">
@@ -704,9 +728,13 @@
   <!-- the small calendar under the date boxes -->
   <div class="as_cal" id="calendar" hidden>
     <div class="as_cal_head">
-      <button type="button" id="cal_prev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>
       <span id="cal_title"></span>
-      <button type="button" id="cal_next" aria-label="Next month"><i class="bi bi-chevron-right"></i></button>
+      <span>
+        <button type="button" id="cal_prev_year" aria-label="Previous year"><i class="bi bi-chevron-double-left"></i></button>
+        <button type="button" id="cal_prev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" id="cal_next" aria-label="Next month"><i class="bi bi-chevron-right"></i></button>
+        <button type="button" id="cal_next_year" aria-label="Next year"><i class="bi bi-chevron-double-right"></i></button>
+      </span>
     </div>
     <div class="as_cal_days"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
     <div class="as_cal_grid" id="cal_grid"></div>
@@ -724,7 +752,7 @@
     <div class="modal addr_modal" role="dialog" aria-modal="true">
       <div class="am_head">
         <h3 id="lookup_title"></h3>
-        <button type="button" class="x" id="lookup_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <button type="button" class="btn green" id="lookup_create">Create</button>
       </div>
       <div class="am_filter">
         <input class="inp am_q" id="lookup_search" type="search" autocomplete="off" aria-label="Search">
@@ -744,6 +772,7 @@
           <span class="num" id="lookup_page">1</span>
           <button type="button" id="lookup_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
         </span>
+        <button type="button" class="btn" id="lookup_close">Cancel</button>
       </div>
     </div>
   </div>
@@ -794,6 +823,7 @@
         </div>
         <div class="nt_att_title">Attachments</div>
         <div class="nt_drop" id="note_drop">Drag file here or <button type="button" class="link" id="note_browse">browse</button> to upload
+          <div><button type="button" class="link rq_record" id="note_record"><i class="bi bi-mic"></i> <span>Record</span></button></div>
           <div class="nt_files" id="note_files"></div>
         </div>
         <input type="file" id="note_picker" multiple hidden>
@@ -801,6 +831,105 @@
       <div class="modal_foot">
         <button type="button" class="btn" id="note_cancel">Cancel</button>
         <button type="button" class="btn green" id="note_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Add Attachments window of the create form -->
+  <div class="modal_wrap" id="att_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-label="Add Attachments">
+      <div class="modal_body">
+        <h3>Add Attachments</h3>
+        <div class="nt_att_title">Attachments <span id="att_count"></span></div>
+        <div class="nt_drop" id="att_drop">Drag file here or <button type="button" class="link" id="att_browse">browse</button> to upload
+          <div><button type="button" class="link rq_record" id="att_record"><i class="bi bi-mic"></i> <span>Record</span></button></div>
+        </div>
+        <div id="att_list"></div>
+        <input type="file" id="att_picker" multiple hidden>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="att_cancel">Cancel</button>
+        <button type="button" class="btn green" id="att_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mass Update window of the list -->
+  <div class="modal_wrap" id="mass_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-label="Mass Update">
+      <div class="modal_body">
+        <h3>Mass Update</h3>
+        <div class="row">
+          <label for="mass_field">Field Name</label>
+          <div class="field"><select class="inp sel_native" id="mass_field">
+              <option value="">Select</option>
+              <option value="summary">Summary</option>
+              <option value="email">Email</option>
+              <option value="phone">Phone</option>
+              <option value="mobile">Mobile</option>
+            </select></div>
+        </div>
+        <div class="row" id="mass_value_row" hidden>
+          <label for="mass_text">Value</label>
+          <div class="field"><input class="inp" id="mass_text"></div>
+        </div>
+        <div class="err" id="e_mass" role="alert" hidden></div>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="mass_cancel">Cancel</button>
+        <button type="button" class="btn green" id="mass_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Address (same form as the Contacts page) -->
+  <div class="drawer_wrap ct_drawer addr_drawer" id="address_modal" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Address">
+      <div class="drawer_head">
+        <h2 id="address_title">Add Address</h2>
+        <button type="button" class="x" id="address_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="drawer_body">
+        <div class="row"><label>Address relation</label><div class="field"><div class="rq_relation"><span id="af_relation"></span><small>Contact</small></div></div></div>
+        <div class="row"><label for="af_address_name">Address Name</label><div class="field"><input class="inp" id="af_address_name" maxlength="100" autocomplete="off"><div class="err" id="ae_address_name" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_street_1">Street 1</label><div class="field"><input class="inp" id="af_street_1" maxlength="150" autocomplete="off"><div class="err" id="ae_street_1" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_street_2">Street 2</label><div class="field"><input class="inp" id="af_street_2" maxlength="150" autocomplete="off"><div class="err" id="ae_street_2" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_city">City</label><div class="field"><input class="inp" id="af_city" maxlength="100" autocomplete="off"><div class="err" id="ae_city" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_state">State</label><div class="field"><input class="inp" id="af_state" maxlength="100" autocomplete="off"><div class="err" id="ae_state" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_zip_code">Zip Code</label><div class="field"><input class="inp" id="af_zip_code" maxlength="20" autocomplete="off"><div class="err" id="ae_zip_code" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_country">Country</label><div class="field"><input class="inp" id="af_country" maxlength="100" autocomplete="off"><div class="err" id="ae_country" role="alert" hidden></div></div></div>
+        <div class="row">
+          <label for="af_territory">Territory</label>
+          <div class="field">
+            <div class="lk">
+              <input class="inp" id="af_territory" maxlength="100" placeholder="Search Territory" autocomplete="off">
+              <button type="button" class="lk_btn" disabled aria-label="Territory lookup"><i class="bi bi-diagram-3"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label>Geo Code</label>
+          <div class="field">
+            <div class="geo">
+              <input class="inp" id="af_latitude" type="number" step="any" placeholder="Latitude" aria-label="Latitude" autocomplete="off">
+              <input class="inp" id="af_longitude" type="number" step="any" placeholder="Longitude" aria-label="Longitude" autocomplete="off">
+            </div>
+            <div class="err" id="ae_latitude" role="alert" hidden></div>
+            <div class="err" id="ae_longitude" role="alert" hidden></div>
+            <div class="geo_map">
+              <div class="map_tabs">
+                <button type="button" class="on" data-layer="map">Map</button>
+                <button type="button" data-layer="satellite">Satellite</button>
+              </div>
+              <div id="af_map"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="address_cancel">Cancel</button>
+        <button type="button" class="btn green" id="address_save">Save</button>
       </div>
     </div>
   </div>
@@ -903,7 +1032,7 @@
           <button type="button" class="ln_gear" aria-label="Line options"><i class="bi bi-gear"></i></button>
           <div class="ac_list ln_list" hidden></div>
         </div>
-        <textarea class="inp ln_desc" placeholder="Add a Description" rows="1" hidden></textarea>
+        <textarea class="inp ln_desc" placeholder="Add a Description" rows="1"></textarea>
       </td>
       <td class="es_c_qty">
         <div class="es_qty">
@@ -919,7 +1048,8 @@
   </template>
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-  <script src="estimates.js?v=1"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="estimates.js?v=7"></script>
 </body>
 
 </html>

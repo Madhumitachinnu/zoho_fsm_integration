@@ -3689,8 +3689,38 @@ select.dd {
    ESTIMATES ONLY: wide form, line grids, totals, preview paper
    ========================================================== */
 
+/* Zoho measured at 1280 wide: panel starts at x=256 (80% of the window), labels end 180px
+   from the left padding, inputs start 20px after that and are 350px wide */
 .es_drawer .drawer {
-  width: 1152px;
+  width: 80vw;
+  max-width: 100vw;
+}
+
+.es_drawer .drawer_head h2 {
+  font-weight: 600;
+}
+
+.es_drawer .row > label {
+  width: 200px;
+}
+
+.es_drawer .row > .field {
+  width: 350px;
+}
+
+/* Zoho's Summary box is 46px high and cannot be dragged bigger */
+.es_drawer textarea.as_area {
+  height: 46px !important;
+  min-height: 46px;
+  resize: none;
+}
+
+.es_drawer .drawer_body {
+  padding-top: 19px;
+}
+
+.es_drawer .sec_title {
+  margin-bottom: 16px;
 }
 
 .es_wide {
@@ -3843,61 +3873,150 @@ select.dd {
   margin-top: 10px;
 }
 
+/* totals: Zoho has the label 30px left of a 238px box, rows 48px apart, the rupee sign inside the box */
 .es_totals {
-  width: 340px;
-  margin: 28px 0 0 auto;
+  width: 400px;
+  margin: 24px 0 0 auto;
 }
 
 .es_t_row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  justify-content: flex-end;
+  gap: 30px;
+  margin-bottom: 19px;
 }
 
 .es_t_row label {
-  width: 100px;
   font-size: 14px;
+  color: var(--label);
+  white-space: nowrap;
 }
 
-.es_t_row .inp {
+.es_t_box {
+  width: 238px;
+  height: 29px;
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.es_t_box:focus-within {
+  border-color: var(--green);
+}
+
+.es_t_box .es_t_cur {
+  width: auto;
+  padding: 0 4px 0 10px;
+  color: #333;
+}
+
+.es_t_box .inp {
   flex: 1;
   min-width: 0;
+  height: 27px;
+  min-height: 27px;
+  border: 0;
+  border-radius: 0;
+  background-color: transparent;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  box-shadow: none;
 }
 
-.es_t_row select.inp {
+.es_t_ro {
+  background: #f3f5f6;
+}
+
+.es_t_ro .inp {
+  color: #333;
+}
+
+.es_t_split .inp {
+  width: 50%;
   flex: none;
-  width: 70px;
+}
+
+.es_t_split select.inp {
+  text-align: left;
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
 }
 
 .es_grand label {
-  font-weight: 600;
+  font-weight: 400;
 }
 
-.es_terms {
-  margin-top: 20px;
-}
-
-.es_terms label {
-  display: block;
-  font-size: 14px;
-  margin-bottom: 6px;
-}
-
-.es_terms .inp {
-  width: 100%;
+.es_wide .row {
+  margin-top: 0;
 }
 
 .es_retainer {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: 16px;
-  font-size: 13px;
+  margin-top: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
 }
 
 .es_retainer i {
   color: var(--muted);
+  font-weight: 400;
+}
+
+/* "Percentage to be collected" shows under the box when it is ticked */
+.es_ret_box {
+  margin: 14px 0 0 22px;
+}
+
+.es_ret_label {
+  font-size: 14px;
+  color: var(--label);
+  margin-bottom: 6px;
+}
+
+.es_ret_label label {
+  font-size: 14px;
+}
+
+.es_ret_label i {
+  color: var(--muted);
+  margin-left: 4px;
+}
+
+.es_ret_inp {
+  display: flex;
+  width: 221px;
+  height: 34px;
+}
+
+.es_ret_inp .inp {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  border-radius: 4px 0 0 4px;
+  text-align: right;
+}
+
+.es_ret_pct {
+  width: 35px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line);
+  border-left: 0;
+  border-radius: 0 4px 4px 0;
+  background: #f3f5f6;
+  color: #333;
+}
+
+.es_ret_box .err {
+  margin-left: -22px;
 }
 
 /* detail */
@@ -4033,4 +4152,165 @@ select.dd {
   cursor: pointer;
   padding: 0 12px;
   color: var(--muted);
+}
+
+/* ---------- Add / Edit Address (same as Contacts) ---------- */
+.geo {
+  display: flex;
+  gap: 8px;
+}
+
+.geo .inp {
+  width: 171px;
+}
+
+.addr_drawer {
+  z-index: 60;
+}
+
+.addr_drawer .drawer {
+  width: 50vw;
+}
+
+.geo input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.geo_map {
+  position: relative;
+  margin-top: 8px;
+  width: 100%;
+  max-width: 100%;
+}
+
+#af_map {
+  height: 260px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.map_tabs {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 500;
+  display: flex;
+  background: #fff;
+  border-radius: 2px;
+  box-shadow: rgba(0, 0, 0, .3) 0 1px 4px;
+}
+
+.map_tabs button {
+  padding: 5px 14px;
+  font-size: 13px;
+  color: #565656;
+}
+
+.map_tabs button.on {
+  color: #000;
+  font-weight: 600;
+}
+
+/* select window: Create on top, Cancel at the bottom */
+.addr_modal .am_head .btn { flex: none; }
+.addr_modal .am_table { max-height: 260px; }
+
+/* picked address: the card with change / edit / add beside it */
+.rq_card { position: relative; display: flex; padding: 0; }
+.rq_card .rq_card_info { flex: 1; min-width: 0; padding: 8px 40px 8px 10px; }
+.rq_card .rq_card_info b { display: block; }
+.rq_card .rq_card_info span { display: block; }
+.rq_card .rq_x { position: absolute; top: 50%; right: 44px; transform: translateY(-50%); }
+.rq_card_side { display: flex; flex-direction: column; justify-content: flex-start; width: 36px; flex: none; background: var(--head); border-left: 1px solid var(--line); }
+.rq_card_side button { height: 30px; color: var(--muted); }
+.rq_card_side button:hover { background: var(--soft); }
+.rq_linked { display: flex; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+/* calendar */
+.as_cal_grid button.weekend { color: #e2483d; }
+.as_cal_grid button.out, .as_cal_grid button:disabled { color: #b0b8c4; }
+.as_cal_grid button.weekend.out, .as_cal_grid button.weekend:disabled { color: #f1aaa5; }
+.as_cal_grid button.on { color: #fff; }
+.as_cal_grid button:disabled { cursor: default; background: none; }
+
+/* notes and files inside the create form */
+.rq_note_card, .rq_files { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; position: relative; }
+.rq_note_card b { display: block; margin-bottom: 4px; }
+.rq_note_card div { white-space: pre-wrap; word-break: break-word; padding-right: 24px; }
+.rq_note_card button { position: absolute; top: 8px; right: 8px; color: var(--muted); }
+.rq_files_n { color: var(--muted); margin-bottom: 8px; }
+.rq_chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; margin: 0 8px 8px 0; font-size: 13px; }
+.rq_chip button { color: var(--muted); }
+.rq_record { margin-top: 8px; }
+.rq_record.recording { color: #e2483d; }
+.note_form .add_title.remove { color: #e2483d; }
+
+/* priority and due date in the header of one request */
+.rq_prio, .rq_due { display: inline-flex; align-items: center; gap: 6px; }
+.rq_prio i { color: #eb6f8b; }
+.rq_prio.Low i { color: #4aa96c; }
+.rq_prio.Medium i { color: #e5a33a; }
+.rq_due i { color: #667085; }
+.dt_val.owner_link { color: var(--green); }
+
+/* attachment cards */
+.file_tools .inp { width: 220px; height: 30px; margin-bottom: 14px; }
+.file_cards { display: flex; flex-wrap: wrap; gap: 12px; }
+.file_card { width: 176px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.file_card .file_top { display: flex; align-items: center; gap: 6px; }
+.file_card .file_top a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+.file_card .file_top i { color: #e5a33a; }
+.file_card .file_top button i { color: var(--muted); }
+.file_card .file_view { height: 96px; margin: 8px 0; border: 1px solid var(--line); border-radius: 6px; }
+.file_card small { color: var(--muted); font-size: 12px; }
+
+/* left cards of one request: icon beside each label */
+.dt_lbl i { margin-right: 10px; color: #667085; }
+.dt_blk.beside { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; }
+.dt_blk.beside .dt_val { margin-top: 0; }
+.dt_blk:not(.beside) .dt_val, .dt_blk small { padding-left: 24px; }
+
+/* Address relation box of the address form */
+.rq_relation { border: 1px solid var(--line); border-left: 3px solid #e2483d; border-radius: 4px; padding: 6px 10px; background: var(--head); }
+.rq_relation span { display: block; }
+.rq_relation small { color: var(--muted); font-size: 12px; }
+
+/* Services header with the price book link on its right */
+.es_head { display: flex; align-items: center; justify-content: space-between; }
+.es_head .sec_title { margin: 0; }
+.es_head + .es_lines { margin-top: 12px; }
+.es_ret::before { content: ""; width: 14px; height: 9px; border-radius: 5px; background: #8a8f98; }
+
+/* Zoho's inline lists: the address cards and the "+ Create New" row */
+.ac_addr {
+  max-height: 260px;
+}
+
+.ac_head {
+  padding: 8px 14px 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ac_card b {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+
+.ac_create {
+  position: sticky;
+  bottom: -4px;
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding: 9px 14px;
+  font-size: 14px;
+  color: var(--green);
+  cursor: pointer;
+}
+
+.ac_create:hover {
+  background: var(--head);
 }

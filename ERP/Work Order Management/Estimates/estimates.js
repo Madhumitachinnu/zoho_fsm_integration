@@ -26,6 +26,9 @@ $(function () {
   var ASSETS_PAGE = "../../Customers/Assets/assets.html";
   var REQUESTS_PAGE = "../Requests/requests.html";
   var APPOINTMENTS_PAGE = "../Service Appointments/service_appointments.html";
+  // addresses are saved by the Contacts page, they belong to the contact
+  var CONTACTS_API = "../../Customers/Contacts/contacts.php";
+  var PRICE_BOOKS_PAGE = "../../Catalog and Pricing/Price Books/price_books.html";
 
   var UNITS = ["Box", "Carton", "Dozen", "Each", "Hours", "Impressions", "Lb", "M", "Pack", "Pages", "Pieces", "Quantity", "Reams", "Sheet", "Spiral Binders"];
 
@@ -122,7 +125,7 @@ $(function () {
   function askConfirm(title, text, okLabel, onOk) {
     $("#confirm_title").text(title);
     $("#confirm_text").text(text);
-    $("#confirm_ok").text(okLabel).toggleClass("red", okLabel === "Delete").toggleClass("green", okLabel !== "Delete");
+    $("#confirm_ok").text(okLabel).removeClass("red").addClass("green");
     confirmAction = onOk;
     $("#confirm_modal").prop("hidden", false);
   }
@@ -257,6 +260,7 @@ $(function () {
     if ($(".pop:visible").length) { closePopups(); return; }
     if ($("#calendar:visible").length) { $("#calendar").prop("hidden", true); return; }
     if ($(".as_lk .ac_list:visible").length) { $(".as_lk .ac_list").prop("hidden", true); return; }
+    if ($("#address_modal:visible").length) { $("#address_modal").prop("hidden", true); return; }
     var $modal = $(".modal_wrap:visible").last();
     if ($modal.length) { $modal.prop("hidden", true); return; }
     if ($("#estimate_drawer:visible").length) { tryCloseDrawer(); return; }
@@ -388,9 +392,10 @@ $(function () {
     var term = $.trim($("#view_search").val()).toLowerCase();
     var $box = $("#view_items").empty();
     var names = $.map(VIEWS, function (v) { return v[0]; });
-    $.each(names.concat($.map(names, function (n) { return "My " + n; })), function (i, name) {
+    var mine = ["My Estimates"].concat($.map(names, function (n) { return n === "All Estimates" ? null : "My " + n; }));
+    var at = names.indexOf("New Estimates");
+    $.each(names.slice(0, at).concat(mine, names.slice(at)), function (i, name) {
       if (term && name.toLowerCase().indexOf(term) < 0) return;
-      if (i === names.length) $("<div class='pop_title'>MY VIEWS</div>").appendTo($box);
       $("<div class='pop_item'></div>").text(name).toggleClass("on", name === viewName).appendTo($box);
     });
   }
@@ -429,6 +434,31 @@ $(function () {
     });
   });
 
+  // Mass Update: one field, one value, for every ticked row
+  $("#btn_mass").on("click", function () {
+    $("#mass_field, #mass_text").val("");
+    $("#mass_value_row, #e_mass").prop("hidden", true);
+    $("#mass_modal").prop("hidden", false);
+  });
+  $("#mass_field").on("change", function () {
+    $("#mass_text").val("");
+    $("#e_mass").prop("hidden", true);
+    $("#mass_value_row").prop("hidden", !this.value);
+  });
+  $("#mass_cancel").on("click", function () { $("#mass_modal").prop("hidden", true); });
+  $("#mass_save").on("click", function () {
+    var field = $("#mass_field").val();
+    if (!field) { $("#e_mass").text("Field Name is mandatory").prop("hidden", false); return; }
+    callApi("mass_update", { ids: selectedIds(), field: field, value: $.trim($("#mass_text").val()) }, "POST").then(function (res) {
+      $("#mass_modal").prop("hidden", true);
+      selected = {};
+      showToast(res.message);
+      loadEstimates().then(showListPage);
+    }, function (res) {
+      if (res && res.errors) $("#e_mass").text(res.errors[field] || res.message).prop("hidden", false);
+    });
+  });
+
   $(".create_estimate").on("click", function () { openForm(null); });
 
 
@@ -451,7 +481,7 @@ $(function () {
     var editing = !!e && !opts.clone;
     form = {
       editing: editing, estimate: a, lines: e ? e.lines : [], request: opts.request || null, afterSave: opts.afterSave, saving: false,
-      contacts: [], assets: [], addresses: [], items: { Service: [], Part: [] }, files: [], note: "",
+      contacts: [], assets: [], addresses: [], items: { Service: [], Part: [] }, files: [], notes: [],
       priceBookId: e ? (a.price_book_id || "") : "",
       priceBookName: e ? (a.price_book_name || "") : "",
       picked: {
@@ -487,7 +517,8 @@ $(function () {
       }).then(function () {
         fillForm();
         $("#estimate_drawer").prop("hidden", false);
-        $("#summary").trigger("focus");
+        // Zoho opens the form at the top and does not put the cursor in Summary
+        $("#estimate_drawer .drawer_body").scrollTop(0);
       });
   }
 
@@ -510,6 +541,8 @@ $(function () {
     $("#discount_type").val(a.discount_type || "Percent");
     $("#adjustment").val(a.adjustment != null && a.adjustment !== "" ? num(a.adjustment) : 0);
     $("#retainer_invoice").prop("checked", String(a.retainer_invoice) === "1");
+    $("#retainer_percentage").val(a.retainer_percentage != null && a.retainer_percentage !== "" ? num(a.retainer_percentage) : "");
+    drawRetainerBox();
     $("#addbar").prop("hidden", form.editing);
     clearAllErrors();
     drawPicks();
@@ -518,15 +551,21 @@ $(function () {
     // the lines: an edited or cloned estimate brings its own, a new one starts with one empty service line
     $("#rows_service, #rows_part, #opt_rows_service, #opt_rows_part").empty();
     $.each(form.lines, function (i, l) { addLine(l.kind, String(l.is_optional) === "1", l); });
-    if (!form.lines.length) addLine("Service", false);
     refreshOptionalTitles();
     recalc();
-    form.snapshot = JSON.stringify(readForm());
   }
 
   function drawPriceBook() {
     $("#pb_name").text(form.priceBookName || "Select Price Book");
   }
+
+  // ticking "Create a retainer invoice" shows the "Percentage to be collected" box
+  function drawRetainerBox() {
+    var on = $("#retainer_invoice").prop("checked");
+    $("#retainer_box").prop("hidden", !on);
+    if (!on) clearError("retainer_percentage");
+  }
+  $("#retainer_invoice").on("change", drawRetainerBox);
 
   function pickedId(kind) { return form.picked[kind] ? form.picked[kind].id : ""; }
 
@@ -540,27 +579,56 @@ $(function () {
     drawAddressCard("billing");
   }
 
+  // the card in the form joins the lines with commas the way Zoho does: "14, Main Road, Velachery," / "Chennai, Tamil Nadu, 600042," / "India"
+  function cardLines(a) {
+    var lines = [
+      [a.street_1, a.street_2].filter(Boolean).join(", "),
+      [a.city, a.state, a.zip_code].filter(Boolean).join(", "),
+      a.country
+    ].filter(Boolean);
+    return $.map(lines, function (t, i) { return i < lines.length - 1 ? t + "," : t; });
+  }
+
+  // an address that was picked shows as a card with change / edit / add buttons beside it
   function drawAddressCard(kind) {
     var picked = form.picked[kind];
     var other = kind === "service" ? "billing" : "service";
     var $card = $("#card_" + kind).empty();
     $("#box_" + kind).prop("hidden", !!picked);
     $card.prop("hidden", !picked);
-    if (picked && picked.row) {
-      $("<b></b>").text(picked.row.address_name || "").appendTo($card);
-      $.each(addressLines(picked.row), function (i, line) { $("<span class='blk' style='display:block'></span>").text(line).appendTo($card); });
-      $("<small>Address linked to Contact</small>").appendTo($card);
+    $("#linked_" + kind).remove();
+    if (picked) {
+      var $info = $("<div class='rq_card_info'></div>").appendTo($card);
+      $("<b></b>").text(picked.row.address_name || "").appendTo($info);
+      $.each(cardLines(picked.row), function (i, line) { $("<span></span>").text(line).appendTo($info); });
       $("<button type='button' class='rq_x' aria-label='Clear'><i class='bi bi-x-lg'></i></button>").data("kind", kind).appendTo($card);
+      var $side = $("<div class='rq_card_side'></div>").appendTo($card);
+      $.each([["rq_change", "bi-arrow-repeat", "Change address"], ["rq_edit", "bi-pencil", "Edit address"], ["rq_new", "bi-plus-lg", "New address"]], function (i, btn) {
+        $("<button type='button'></button>").addClass(btn[0]).attr({ "aria-label": btn[2], title: btn[2] }).data("kind", kind).append($("<i class='bi'></i>").addClass(btn[1])).appendTo($side);
+      });
     }
-    $("#copy_" + kind).prop("hidden", !!picked || !form.picked[other]);
+    // "Copy Billing Address" shows whenever the other one is picked
+    $("#copy_" + kind).prop("hidden", !form.picked[other]);
+    // Zoho shows this note only on an address that was copied from the other box
+    if (picked && form.picked[other] && form.picked[other].id === picked.id) $("<div class='rq_linked'><i class='bi bi-info-circle'></i> Address linked to Contact</div>").attr("id", "linked_" + kind).insertAfter("#copy_" + kind);
   }
   $("#estimate_drawer").on("click", ".rq_x", function () {
-    form.picked[$(this).data("kind")] = null;
+    var kind = $(this).data("kind");
+    form.picked[kind] = null;
     drawPicks();
+  });
+  $("#estimate_drawer").on("click", ".rq_change", function () { openLookup($(this).data("kind")); });
+  $("#estimate_drawer").on("click", ".rq_new", function () { openAddressForm(null, $(this).data("kind")); });
+  $("#estimate_drawer").on("click", ".rq_edit", function () {
+    var kind = $(this).data("kind");
+    var id = form.picked[kind].id;
+    var row = form.addresses.filter(function (a) { return String(a.address_id) === id; })[0];
+    openAddressForm(row || form.picked[kind].row, kind);
   });
   $("#copy_service, #copy_billing").on("click", function () {
     var kind = this.id === "copy_service" ? "service" : "billing";
-    var from = form.picked[kind === "service" ? "billing" : "service"];
+    var other = kind === "service" ? "billing" : "service";
+    var from = form.picked[other];
     if (!from) return;
     form.picked[kind] = { id: from.id, label: from.label, row: from.row };
     clearError(PICKS[kind].input.slice(1));
@@ -574,12 +642,13 @@ $(function () {
     var $tr = $($.trim($("#line_template").html()));
     $tr.data("kind", kind).data("optional", optional ? 1 : 0).data("item_id", l.item_id || "");
     var $unit = $tr.find(".ln_unit");
+    $("<option value=''>Select</option>").appendTo($unit);
     $.each(UNITS, function (i, u) { $("<option></option>").val(u).text(u).appendTo($unit); });
     $tr.find(".ln_name").attr("placeholder", "Search " + kind);
     $tr.find(".ln_name").val(l.item_name || "");
-    if (l.description) $tr.find(".ln_desc").val(l.description).prop("hidden", false);
-    $tr.find(".ln_qty").val(l.quantity != null ? num(l.quantity) : 1);
-    $tr.find(".ln_unit").val(l.unit || "Each");
+    $tr.find(".ln_desc").val(l.description || "");
+    $tr.find(".ln_qty").val(l.quantity != null ? num(l.quantity) : 0);
+    $tr.find(".ln_unit").val(l.unit || "");
     $tr.find(".ln_qtype").val(l.quantity_type || "Manual");
     $tr.find(".ln_price").val(l.list_price != null ? num(l.list_price) : 0);
     $tr.find(".ln_book").text(l.item_name && form.priceBookName ? form.priceBookName : "");
@@ -592,6 +661,9 @@ $(function () {
     $.each(["service", "part"], function (i, k) {
       var has = $("#opt_rows_" + k).children().length > 0;
       $("#opt_title_" + k + ", #opt_grid_" + k).prop("hidden", !has);
+      // like Zoho, the column header shows only once the first line is added
+      var any = has || $("#rows_" + k).children().length > 0;
+      $("#grid_" + k + " thead").prop("hidden", !any);
     });
   }
   function lineAmount($tr) {
@@ -616,10 +688,7 @@ $(function () {
   });
   $("#estimate_drawer").on("click", ".ln_remove", function () {
     var $tr = $(this).closest("tr");
-    var $grid = $tr.parent();
     $tr.remove();
-    // the first service line always stays so the grid is never empty
-    if (!$("#rows_service").children().length && !$grid.is("#opt_rows_service, #opt_rows_part")) addLine("Service", false);
     refreshOptionalTitles();
     recalc();
   });
@@ -637,6 +706,7 @@ $(function () {
       $("<div class='ac_item' role='option'></div>").text(it.name).data("item", it).appendTo($list);
     });
     if (!found) $list.append("<div class='ac_none'>No Results found</div>");
+    $list.append("<div class='ac_create' role='button'><i class='bi bi-plus-lg'></i> Create New</div>");
     $list.prop("hidden", false);
   }
   $("#estimate_drawer").on("input focus", ".ln_name", function (ev) {
@@ -649,10 +719,11 @@ $(function () {
     var $tr = $(this).closest("tr");
     $tr.data("item_id", it.item_id);
     $tr.find(".ln_name").val(it.name);
+    if (!num($tr.find(".ln_qty").val())) $tr.find(".ln_qty").val(1);
     if (it.unit && UNITS.indexOf(it.unit) >= 0) $tr.find(".ln_unit").val(it.unit);
     $tr.find(".ln_price").val(num(it.list_price));
     $tr.find(".ln_book").text(form.priceBookName || "");
-    if (it.description) $tr.find(".ln_desc").val(it.description).prop("hidden", false);
+    $tr.find(".ln_desc").val(it.description || "");
     $(this).parent().prop("hidden", true);
     $tr.find(".ln_name").removeClass("bad");
     recalc();
@@ -699,6 +770,7 @@ $(function () {
     v.billing_address_id = pickedId("billing");
     v.price_book_id = form.priceBookId || "";
     v.retainer_invoice = $("#retainer_invoice").prop("checked") ? 1 : 0;
+    v.retainer_percentage = v.retainer_invoice ? $.trim($("#retainer_percentage").val()) : "";
     v.request_id = form.request ? form.request.request_id : (form.editing ? (form.estimate.request_id || "") : "");
     v.lines = readLines();
     return v;
@@ -713,6 +785,11 @@ $(function () {
     if (!v.service_address_id) errors.service_address_id = "Service Address is mandatory";
     var named = $.grep(v.lines, function (l) { return l.item_name && l.kind === "Service" && !l.is_optional; });
     if (!named.length && !form.editing) errors.lines_service = "Atleast one Service must be selected";
+    $.each(["phone", "mobile"], function (i, f) { if (v[f].length > 30) errors[f] = "Maximum 30 are allowed"; });
+    if (v.retainer_invoice) {
+      var pct = parseFloat(v.retainer_percentage);
+      if (isNaN(pct) || pct <= 0 || pct > 100) errors.retainer_percentage = "Percentage to be collected should be greater than 0 and not more than 100.";
+    }
     return errors;
   }
 
@@ -744,30 +821,92 @@ $(function () {
   }
   $("#estimate_drawer").on("input change", ".inp", function () { if (this.id) clearError(this.id); });
 
-  function formIsDirty() { return JSON.stringify(readForm()) !== form.snapshot || form.files.length > 0 || !!form.note; }
+  // like Zoho the form closes at once, nothing is asked
   function closeDrawer() {
     $("#estimate_drawer").prop("hidden", true);
     $(".as_lk .ac_list, #calendar").prop("hidden", true);
+    stopRecording();
   }
   function tryCloseDrawer() {
-    if (form.saving) return;
-    if (!formIsDirty()) { closeDrawer(); return; }
-    askConfirm("Discard changes?", "The changes you made to this estimate have not been saved.", "Discard", closeDrawer);
+    if (!form.saving) closeDrawer();
   }
   $("#drawer_close, #drawer_cancel").on("click", tryCloseDrawer);
 
-  function drawPending() {
-    var parts = [];
-    if (form.note) parts.push("1 note");
-    if (form.files.length) parts.push(form.files.length + " attachment" + (form.files.length > 1 ? "s" : ""));
-    $("#pending_text").text(parts.join(", "));
+  // ---- Add Notes / Add Attachments links of the create form ----
+  function fileChip(file, index) {
+    return $("<span class='rq_chip'><i class='bi bi-file-earmark'></i></span>")
+      .append($("<span></span>").text(file.name), $("<span></span>").text("(" + fileSize(file.size) + ")"),
+        $("<button type='button' aria-label='Remove file'><i class='bi bi-x-lg'></i></button>").data("index", index));
   }
+  // what was added so far shows at the bottom of the form
+  function drawPending() {
+    $("#form_notes_box").prop("hidden", !form.notes.length);
+    var $notes = $("#form_notes").empty();
+    $.each(form.notes, function (i, n) {
+      $("<div class='rq_note_card'></div>").append($("<b></b>").text(n.title), $("<div></div>").text(n.body),
+        $("<button type='button' aria-label='Remove note'><i class='bi bi-x-lg'></i></button>").data("index", i)).appendTo($notes);
+    });
+    $("#form_files_box").prop("hidden", !form.files.length);
+    $("#form_files_count").text("Attachments (" + form.files.length + ")");
+    var $files = $("#form_files").empty();
+    $.each(form.files, function (i, f) { $files.append(fileChip(f, i)); });
+  }
+  $("#form_notes").on("click", "button", function () { form.notes.splice($(this).data("index"), 1); drawPending(); });
+  $("#form_files").on("click", "button", function () { form.files.splice($(this).data("index"), 1); drawPending(); });
   $("#btn_form_note").on("click", function () { openNoteForm(null, true); });
-  $("#btn_form_file").on("click", function () { $("#form_picker")[0].click(); });
-  $("#form_picker").on("change", function () {
-    $.each(this.files, function (i, f) { form.files.push(f); });
-    this.value = "";
+
+  // the Add Attachments window keeps its own list until Save
+  var attFiles = [];
+  function drawAttFiles() {
+    $("#att_count").text(attFiles.length ? "(" + attFiles.length + " Files)" : "");
+    var $list = $("#att_list").empty();
+    $.each(attFiles, function (i, f) { $list.append(fileChip(f, i)); });
+  }
+  function addAttFiles(files) {
+    $.each(files, function (i, f) {
+      if (f.size > 20 * 1024 * 1024) showToast("File size should not exceed 20 MB", true);
+      else attFiles.push(f);
+    });
+    drawAttFiles();
+  }
+  $("#btn_form_file").on("click", function () { attFiles = []; drawAttFiles(); $("#att_modal").prop("hidden", false); });
+  $("#att_browse").on("click", function () { $("#att_picker")[0].click(); });
+  $("#att_picker").on("change", function () { addAttFiles($.makeArray(this.files)); this.value = ""; });
+  $("#att_drop").on("dragover", function (e) { e.preventDefault(); })
+    .on("drop", function (e) { e.preventDefault(); addAttFiles(e.originalEvent.dataTransfer.files); });
+  $("#att_list").on("click", "button", function () { attFiles.splice($(this).data("index"), 1); drawAttFiles(); });
+  $("#att_cancel").on("click", function () { stopRecording(); $("#att_modal").prop("hidden", true); });
+  $("#att_save").on("click", function () {
+    stopRecording();
+    $.each(attFiles, function (i, f) { form.files.push(f); });
     drawPending();
+    $("#att_modal").prop("hidden", true);
+  });
+
+  // ---- Record: a voice note that is attached as a file ----
+  var recorder = null;
+  function stopRecording() {
+    if (recorder && recorder.state === "recording") recorder.stop();
+  }
+  function toggleRecording($button, done) {
+    if (recorder && recorder.state === "recording") { recorder.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { showToast("Recording is not supported in this browser", true); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var parts = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = function (e) { parts.push(e.data); };
+      recorder.onstop = function () {
+        $.each(stream.getTracks(), function (i, t) { t.stop(); });
+        $button.removeClass("recording").find("span").text("Record");
+        done(new File(parts, "Recording " + ymdOf(new Date()) + " " + Date.now() + ".webm", { type: "audio/webm" }));
+      };
+      recorder.start();
+      $button.addClass("recording").find("span").text("Stop recording");
+    }, function () { showToast("Microphone access was not allowed", true); });
+  }
+  $("#att_record").on("click", function () { toggleRecording($(this), function (file) { addAttFiles([file]); }); });
+  $("#note_record").on("click", function () {
+    toggleRecording($(this), function (file) { noteFiles.push(file); drawNoteFiles(); });
   });
 
   function setSaving(on) {
@@ -780,7 +919,7 @@ $(function () {
     var v = readForm();
     var errors = checkForm(v);
     if (!$.isEmptyObject(errors)) { showFormErrors(errors); return; }
-    if (!form.editing) v.note = form.note;
+    if (!form.editing) v.notes = form.notes;
     setSaving(true);
     callApi("save", v, "POST", form.editing ? [] : form.files).then(function (res) {
       setSaving(false);
@@ -803,19 +942,25 @@ $(function () {
   function rowsFor(kind) {
     if (kind === "contact") return form.contacts;
     if (kind === "asset") return form.assets;
+    if (kind === "book") return form.books || [];
     return form.addresses;
   }
 
+  var ADDRESS_COLUMNS = [["address_name", "Address Name"], ["street_1", "Street 1"], ["street_2", "Street 2"], ["city", "City"], ["state", "State"], ["country", "Country"], ["zip_code", "Zip Code"]];
   var LOOKUPS = {
-    contact: { title: "Select Contact", search: "Search Contact", columns: [["full_name", "Full Name"], ["company", "Company"], ["email", "Email"], ["mobile", "Mobile"]] },
-    asset: { title: "Select Asset", search: "Search Asset", columns: [["name", "Asset Name"], ["asset_number", "Asset Number"]] },
-    service: { title: "Select Service Address", search: "Search Address", columns: [["address_name", "Address Name"], ["street_1", "Street 1"], ["city", "City"], ["state", "State"], ["zip_code", "Zip Code"], ["country", "Country"]] },
-    billing: { title: "Select Billing Address", search: "Search Address", columns: [["address_name", "Address Name"], ["street_1", "Street 1"], ["city", "City"], ["state", "State"], ["zip_code", "Zip Code"], ["country", "Country"]] }
+    contact: { title: "Select Contact", columns: [["full_name", "Full Name"], ["company", "Company"], ["email", "Email"], ["mobile", "Mobile"], ["phone", "Phone"], ["owner", "Contact Owner"]] },
+    asset: { title: "Select Asset", columns: [["name", "Asset Name"], ["asset_number", "Asset Number"], ["service_name", "Service And Part"], ["contact_name", "Contact"], ["company", "Company"], ["address_name", "Address"], ["owner", "Asset Owner"], ["created", "Created Time"]] },
+    service: { title: "Select Service Address", search: "Search Service Address", columns: ADDRESS_COLUMNS },
+    book: { title: "Select Price Book", search: "Search Price Book", columns: [["name", "Price Book Name"], ["type", "Price Book Type"]] },
+    billing: { title: "Select Billing Address", search: "Search Billing Address", columns: ADDRESS_COLUMNS }
   };
   var LOOKUP_PER_PAGE = 10;
 
   function cellText(row, key) {
     if (key === "company") return companyText(row);
+    // the account has one user, so that user owns every record
+    if (key === "owner") return user ? user.full_name : "";
+    if (key === "created") return formatDateTime(row.created_at);
     return row[key] == null ? "" : String(row[key]);
   }
 
@@ -827,7 +972,8 @@ $(function () {
     var cfg = LOOKUPS[kind];
     lookup = { kind: kind, page: 1, term: "" };
     $("#lookup_title").text(cfg.title);
-    $("#lookup_search").val("").attr("placeholder", cfg.search);
+    $("#lookup_search").val("").attr("placeholder", cfg.search || "");
+    $("#lookup_search").parent().prop("hidden", !cfg.search);
     var $head = $("#lookup_head").empty();
     $.each(cfg.columns, function (i, c) { $("<th></th>").text(c[1]).appendTo($head); });
     drawLookup();
@@ -849,9 +995,10 @@ $(function () {
     if (lookup.page > pages) lookup.page = pages;
     var $body = $("#lookup_rows").empty();
     if (!rows.length) $body.append($('<tr class="none"><td>No Records Found</td></tr>').children().attr("colspan", cfg.columns.length).end());
-    var idKey = PICKS[lookup.kind].idKey;
+    var idKey = lookup.kind === "book" ? "price_book_id" : PICKS[lookup.kind].idKey;
+    var chosen = lookup.kind === "book" ? String(form.priceBookId) : pickedId(lookup.kind);
     $.each(rows.slice((lookup.page - 1) * LOOKUP_PER_PAGE, lookup.page * LOOKUP_PER_PAGE), function (i, r) {
-      var $tr = $("<tr tabindex='0'></tr>").data("row", r).toggleClass("on", String(r[idKey]) === pickedId(lookup.kind));
+      var $tr = $("<tr tabindex='0'></tr>").data("row", r).toggleClass("on", String(r[idKey]) === chosen);
       $.each(cfg.columns, function (j, c) {
         var text = cellText(r, c[0]);
         $("<td></td>").text(text).attr("title", text).appendTo($tr);
@@ -870,8 +1017,38 @@ $(function () {
   $("#lookup_rows").on("click keydown", "tr", function (e) {
     if (e.type === "keydown" && e.key !== "Enter") return;
     if ($(this).hasClass("none")) return;
-    choose(lookup.kind, $(this).data("row"));
+    if (lookup.kind === "book") usePriceBook($(this).data("row"));
+    else choose(lookup.kind, $(this).data("row"));
     $("#lookup_modal").prop("hidden", true);
+  });
+
+  // "Select Price Book": its rates replace the list prices
+  function usePriceBook(book) {
+    form.priceBookId = book.price_book_id;
+    form.priceBookName = book.name;
+    drawPriceBook();
+    loadItems().then(repriceLines);
+  }
+  $("#pb_name").on("click", function () {
+    callApi("price_books", {}, "GET").then(function (res) {
+      form.books = res.rows;
+      openLookup("book");
+    });
+  });
+  // Create: an address is typed right here, anything else is made on its own page in a new tab
+  $("#lookup_create").on("click", function () {
+    var kind = lookup.kind;
+    $("#lookup_modal").prop("hidden", true);
+    if (kind === "service" || kind === "billing") openAddressForm(null, kind);
+    else if (kind === "book") window.open(PRICE_BOOKS_PAGE, "_blank");
+    else window.open((kind === "contact" ? CONTACTS_PAGE : ASSETS_PAGE) + "#/new", "_blank");
+  });
+  // coming back from that tab: read the lists again so the new record can be picked
+  $(window).on("focus", function () {
+    if ($("#estimate_drawer").prop("hidden")) return;
+    var contactId = pickedId("contact");
+    callApi("contacts", {}, "GET").then(function (res) { form.contacts = res.rows; });
+    callApi("assets", contactId ? { contact_id: contactId } : {}, "GET").then(function (res) { form.assets = res.rows; });
   });
 
   function choose(kind, row) {
@@ -920,7 +1097,34 @@ $(function () {
 
   $("#estimate_drawer").on("click", ".as_open", function () { openLookup($(this).data("kind")); });
   $("#estimate_drawer").on("click", ".as_x", function () { choose($(this).data("kind"), null); });
-  $("#service_address_id, #billing_address_id").on("click", function () { openLookup($(this).data("kind")); });
+  // like Zoho, clicking the box lists the contact's addresses right under it; only the pin button opens the big window
+  $("#service_address_id, #billing_address_id").on("click", function () {
+    var kind = $(this).data("kind");
+    if (!form.picked.contact) { showFormErrors({ contact_id: "Contact is mandatory" }); return; }
+    var $list = $('.ac_list[data-kind="' + kind + '"]').empty();
+    $list.append("<div class='ac_head'>Addresses linked to selected Contact</div>");
+    $.each(form.addresses, function (i, a) {
+      var $item = $("<div class='ac_item ac_card' role='option'></div>").data("row", a).toggleClass("on", String(a.address_id) === pickedId(kind));
+      $("<b></b>").text(a.address_name).appendTo($item);
+      $.each(addressLines(a), function (j, line) { $("<small></small>").text(line).appendTo($item); });
+      $list.append($item);
+    });
+    $list.append("<div class='ac_create' role='button'><i class='bi bi-plus-lg'></i> Create New</div>");
+    $list.prop("hidden", false);
+  });
+  // contacts and assets are created on their own pages, in a new tab
+  $("#estimate_drawer").on("mousedown", ".ac_list:not(.ac_addr) .ac_create", function (e) {
+    e.preventDefault();
+    var kind = $(this).parent().data("kind");
+    $(this).parent().prop("hidden", true);
+    window.open((kind === "contact" ? CONTACTS_PAGE : ASSETS_PAGE) + "#/new", "_blank");
+  });
+  $("#estimate_drawer").on("mousedown", ".ac_addr .ac_create", function (e) {
+    e.preventDefault();
+    var kind = $(this).parent().data("kind");
+    $(this).parent().prop("hidden", true);
+    openAddressForm(null, kind);
+  });
 
   function showTypeahead($input) {
     var kind = $input.data("kind");
@@ -937,6 +1141,7 @@ $(function () {
       $list.append($item);
     });
     if (!found) $list.append("<div class='ac_none'>No Results found</div>");
+    $list.append("<div class='ac_create' role='button'><i class='bi bi-plus-lg'></i> Create New</div>");
     $list.prop("hidden", false);
   }
   $("#estimate_drawer").on("input", ".as_pick:not([readonly])", function () {
@@ -971,6 +1176,107 @@ $(function () {
     $(this).parent().prop("hidden", true);
   });
 
+  // ---- Add / Edit Address ----
+  var ADDRESS_FIELDS = ["address_name", "street_1", "street_2", "city", "state", "zip_code", "country", "territory", "latitude", "longitude"];
+  var addrForm = {};
+
+  function openAddressForm(address, kind) {
+    var a = address || {};
+    addrForm = { id: a.address_id || 0, saving: false, kind: kind };
+    $("#address_title").text(a.address_id ? "Edit Address" : "Add Address");
+    $.each(ADDRESS_FIELDS, function (i, f) {
+      var v = a[f] === null || a[f] === undefined ? "" : a[f];
+      if ((f === "latitude" || f === "longitude") && v !== "") v = String(parseFloat(v));
+      $("#af_" + f).val(v).removeClass("bad");
+    });
+    $("#address_modal .err").prop("hidden", true).text("");
+    $("#af_relation").text(form.picked.contact.label);
+    $("#address_modal").prop("hidden", false);
+    $("#af_address_name").trigger("focus");
+    showMap();
+  }
+  $("#address_modal").on("input", ".inp", function () {
+    $("#ae_" + this.id.replace("af_", "")).prop("hidden", true);
+    $(this).removeClass("bad");
+  });
+  $("#address_cancel, #address_close").on("click", function () { $("#address_modal").prop("hidden", true); });
+  function showAddressErrors(errors) {
+    $.each(errors, function (f, m) { $("#af_" + f).addClass("bad"); $("#ae_" + f).text(m).prop("hidden", false); });
+  }
+  $("#address_save").on("click", function () {
+    if (addrForm.saving) return;
+    var contactId = pickedId("contact");
+    var data = { id: addrForm.id, contact_id: contactId };
+    $.each(ADDRESS_FIELDS, function (i, f) { data[f] = $.trim($("#af_" + f).val()); });
+    var body = new FormData();
+    body.append("data", JSON.stringify(data));
+    addrForm.saving = true;
+    $.ajax({ url: CONTACTS_API + "?action=address_save", method: "POST", data: body, processData: false, contentType: false, dataType: "json", headers: { "X-Requested-With": "XMLHttpRequest" } })
+      .then(function (res) {
+        if (!res.success) {
+          addrForm.saving = false;
+          if (res.errors) showAddressErrors(res.errors); else showToast(res.message, true);
+          return;
+        }
+        callApi("addresses", { contact_id: contactId }, "GET").then(function (list) {
+          addrForm.saving = false;
+          form.addresses = list.rows;
+          var row = list.rows.filter(function (a) { return String(a.address_id) === String(res.id); })[0];
+          // the other box may show the same address: refresh it too
+          $.each(["service", "billing"], function (i, kind) {
+            var picked = form.picked[kind];
+            if (kind === addrForm.kind || (picked && picked.id === String(res.id))) {
+              form.picked[kind] = { id: String(row.address_id), label: row.address_name, row: row };
+              clearError(kind + "_address_id");
+            }
+          });
+          drawPicks();
+          $("#address_modal").prop("hidden", true);
+          showToast(addrForm.id ? "Address updated successfully." : "Address created successfully.");
+        });
+      }, function () {
+        addrForm.saving = false;
+        showToast("Could not reach the server, please try again", true);
+      });
+  });
+
+  // ---- map in the address form: clicking it fills Latitude and Longitude ----
+  var geoMap = null, geoMarker = null, geoLayers = {};
+  function showMap() {
+    if (!window.L) { $(".geo_map").prop("hidden", true); return; }
+    if (!geoMap) {
+      geoMap = L.map("af_map", { zoomControl: false }).setView([22.9, 79], 4);
+      L.control.zoom({ position: "bottomright" }).addTo(geoMap);
+      geoLayers.map = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "&copy; OpenStreetMap" });
+      geoLayers.satellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Esri" });
+      geoLayers.map.addTo(geoMap);
+      geoMap.on("click", function (e) {
+        $("#af_latitude").val(e.latlng.lat.toFixed(6)).trigger("input");
+        $("#af_longitude").val(e.latlng.lng.toFixed(6)).trigger("input");
+      });
+    }
+    setTimeout(function () { geoMap.invalidateSize(); syncMarker(true); }, 60);
+  }
+  function syncMarker(move) {
+    if (!geoMap) return;
+    var lat = parseFloat($("#af_latitude").val()), lng = parseFloat($("#af_longitude").val());
+    if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      if (geoMarker) { geoMap.removeLayer(geoMarker); geoMarker = null; }
+      if (move) geoMap.setView([22.9, 79], 4);
+      return;
+    }
+    if (!geoMarker) geoMarker = L.marker([lat, lng]).addTo(geoMap); else geoMarker.setLatLng([lat, lng]);
+    if (move) geoMap.setView([lat, lng], Math.max(geoMap.getZoom(), 12));
+  }
+  $("#af_latitude, #af_longitude").on("input", function () { syncMarker(false); });
+  $(".map_tabs").on("click", "button", function () {
+    var layer = $(this).data("layer");
+    $(".map_tabs button").removeClass("on");
+    $(this).addClass("on");
+    $.each(geoLayers, function (name, l) { if (geoMap) geoMap.removeLayer(l); });
+    if (geoMap) geoLayers[layer].addTo(geoMap);
+  });
+
   // ---- calendar ----
   var cal = { field: "", year: 0, month: 0 };
 
@@ -978,6 +1284,20 @@ $(function () {
     $("#" + field).data("value", ymd).val(formatDay(ymd));
     clearError(field);
   }
+  // an Expiry Date cannot be in the past
+  function tooEarly(field, ymd) { return field === "expiry_date" && ymd !== "" && ymd < ymdOf(new Date()); }
+  // a date typed as "Jan 04, 2027"
+  $("#estimate_drawer").on("change", ".as_date", function () {
+    var m = /^([A-Za-z]{3}) (\d{1,2}),? (\d{4})$/.exec($.trim(this.value));
+    var month = m ? $.map(MONTHS, function (name) { return name.toLowerCase(); }).indexOf(m[1].toLowerCase()) : -1;
+    var ymd = "";
+    if (month >= 0) {
+      var d = new Date(m[3], month, m[2]);
+      if (d.getMonth() === month) ymd = ymdOf(d);
+    }
+    setDate(this.id, tooEarly(this.id, ymd) ? "" : ymd);
+    $("#calendar").prop("hidden", true);
+  });
   function drawCalendar() {
     var first = new Date(cal.year, cal.month, 1);
     var start = new Date(cal.year, cal.month, 1 - first.getDay());
@@ -989,6 +1309,7 @@ $(function () {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
       var ymd = ymdOf(d);
       $("<button type='button'></button>").text(d.getDate()).data("ymd", ymd)
+        .toggleClass("weekend", d.getDay() === 0 || d.getDay() === 6).prop("disabled", tooEarly(cal.field, ymd))
         .toggleClass("out", d.getMonth() !== cal.month).toggleClass("today", ymd === today).toggleClass("on", ymd === picked).appendTo($grid);
     }
   }
@@ -1011,6 +1332,10 @@ $(function () {
     if (cal.month > 11) { cal.month = 0; cal.year++; }
     drawCalendar();
   });
+  $("#cal_prev_year, #cal_next_year").on("click", function () {
+    cal.year += this.id === "cal_next_year" ? 1 : -1;
+    drawCalendar();
+  });
   $("#cal_grid").on("click", "button", function () { setDate(cal.field, $(this).data("ymd")); $("#calendar").prop("hidden", true); });
   $("#cal_today").on("click", function () { setDate(cal.field, ymdOf(new Date())); $("#calendar").prop("hidden", true); });
   $("#cal_clear").on("click", function () { setDate(cal.field, ""); $("#calendar").prop("hidden", true); });
@@ -1030,13 +1355,19 @@ $(function () {
     }, function () { location.hash = "#/"; });
   }
 
+  var LABEL_ICONS = { "Summary": "bi-card-text", "Parent Work Order": "bi-clipboard-check", "Request": "bi-chat-square-text", "Expiry Date": "bi-calendar-event",
+    "Company": "bi-buildings", "Contact": "bi-person-circle", "Email": "bi-envelope", "Phone": "bi-telephone", "Mobile": "bi-phone", "Asset": "bi-grid",
+    "Territory": "bi-diagram-3", "Service Address": "bi-geo-alt", "Billing Address": "bi-geo-alt", "Retainer Details": "bi-receipt",
+    "Terms and Conditions": "bi-card-text" };
+  // short values sit beside their label, long ones go under it
+  var STACKED = ["Summary", "Territory", "Service Address", "Billing Address", "Retainer Details", "Terms and Conditions"];
   function card(title, rows) {
     var $card = $("<div class='dt_card'></div>");
     $("<button type='button' class='dt_card_h' aria-expanded='true'></button>").append($("<span></span>").text(title), "<i class='bi bi-chevron-up'></i>").appendTo($card);
     var $body = $("<div class='dt_card_b'></div>").appendTo($card);
     $.each(rows, function (i, r) {
-      var $row = $("<div class='dt_blk'></div>");
-      $("<div class='dt_lbl'></div>").text(r[0]).appendTo($row);
+      var $row = $("<div class='dt_blk'></div>").toggleClass("beside", STACKED.indexOf(r[0]) < 0);
+      $("<div class='dt_lbl'></div>").append($("<i class='bi'></i>").addClass(LABEL_ICONS[r[0]]), document.createTextNode(r[0])).appendTo($row);
       var $val = $("<div class='dt_val'></div>").appendTo($row);
       if (r[1] && r[1].jquery) $val.append(r[1]); else $val.text(orDash(r[1]));
       $body.append($row);
@@ -1065,6 +1396,10 @@ $(function () {
     $("#d_name").text(e.estimate_number);
     $("#d_summary").text(e.summary);
     $("#d_status").empty().append(statusPill(e.status));
+    // the pill is the retainer invoice status; Zoho shows N/A until an invoice exists (the Billing module is not built here yet)
+    $("#d_retainer").text("N/A");
+    $("#d_due").prop("hidden", !e.expiry_date).empty()
+      .append("<i class='bi bi-calendar-event'></i>", $("<span></span>").text(formatDay(e.expiry_date)));
 
     var b = buttonsFor(e.status);
     $("#dt_primary").text(b[0]).data("act", b[1]);
@@ -1084,12 +1419,15 @@ $(function () {
     $left.append(card("Contact Details", [["Company", companyText(e)], ["Contact", $("<a class='g'></a>").attr("href", CONTACTS_PAGE).text(e.contact_name)], ["Email", e.email], ["Phone", e.phone], ["Mobile", e.mobile]]));
     $left.append(card("Asset Details", [["Asset", e.asset_name ? $("<a class='g'></a>").attr("href", ASSETS_PAGE + "#/view/" + e.asset_id).text(e.asset_name) : ""]]));
     $left.append(card("Address", [["Territory", e.territory], ["Service Address", addressBlock(pickAddress(e, "service"))], ["Billing Address", addressBlock(pickAddress(e, "billing"))]]));
-    $left.append(card("Retainer Details", [["Create retainer invoice automatically", String(e.retainer_invoice) === "1" ? "Yes" : "No"]]));
+    // Zoho shows the amount that will be collected and the percentage it is taken from, e.g. "₹ 897.50 (25%)"
+    var retainerText = String(e.retainer_invoice) === "1" && e.retainer_percentage != null
+      ? "₹ " + money(num(e.grand_total) * num(e.retainer_percentage) / 100) + " (" + num(e.retainer_percentage) + "%)" : "";
+    $left.append(card("Retainer Details", [["Retainer Details", retainerText]]));
     $left.append(card("Terms and Conditions", [["Terms and Conditions", e.terms]]));
     var $own = $("<div class='dt_card'></div>").append("<div class='dt_card_b'>" +
-      "<div class='dt_blk'><div class='dt_lbl'>Estimate Owner</div><div class='dt_val owner_name'></div></div>" +
-      "<div class='dt_blk'><div class='dt_lbl'>Created By</div><div class='dt_val owner_name'></div><small>on " + formatDateTime(e.created_at) + "</small></div>" +
-      "<div class='dt_blk'><div class='dt_lbl'>Modified By</div><div class='dt_val owner_name'></div><small>on " + formatDateTime(e.modified_at) + "</small></div></div>");
+      "<div class='dt_blk'><div class='dt_lbl'><i class='bi bi-award'></i>Owner</div><div class='dt_val owner_link owner_name'></div><div class='dt_val owner_email'></div></div>" +
+      "<div class='dt_blk'><div class='dt_lbl'><i class='bi bi-file-earmark-plus'></i>Created By</div><div class='dt_val owner_link owner_name'></div><small>on " + formatDateTime(e.created_at) + "</small></div>" +
+      "<div class='dt_blk'><div class='dt_lbl'><i class='bi bi-pencil-square'></i>Modified By</div><div class='dt_val owner_link owner_name'></div><small>on " + formatDateTime(e.modified_at) + "</small></div></div>");
     $left.append($own);
     showUserEverywhere();
 
@@ -1327,16 +1665,21 @@ $(function () {
     var files = detail.files;
     $("#files_blank").prop("hidden", files.length > 0);
     $("#files_box").prop("hidden", !files.length);
+    var term = $.trim($("#file_search").val()).toLowerCase();
     var $rows = $("#file_rows").empty();
     $.each(files, function (i, f) {
-      var $tr = $("<tr></tr>");
-      $("<td></td>").append($("<a class='g'></a>").attr("href", API + "?action=download&id=" + f.attachment_id).text(f.file_name)).appendTo($tr);
-      $("<td></td>").text(fileSize(f.size)).appendTo($tr);
-      $("<td></td>").text(formatDateTime(f.created_at)).appendTo($tr);
-      $("<td></td>").append($("<button type='button' class='link file_del' aria-label='Delete file'><i class='bi bi-trash'></i></button>").data("id", f.attachment_id)).appendTo($tr);
-      $rows.append($tr);
+      if (term && f.file_name.toLowerCase().indexOf(term) < 0) return;
+      var $card = $("<div class='file_card'></div>");
+      var $top = $("<div class='file_top'><i class='bi bi-file-earmark-text'></i></div>").appendTo($card);
+      $("<a></a>").attr({ href: API + "?action=download&id=" + f.attachment_id, title: f.file_name }).text(f.file_name).appendTo($top);
+      $("<button type='button' class='file_del' aria-label='Delete file'><i class='bi bi-trash'></i></button>").data("id", f.attachment_id).appendTo($top);
+      $("<div class='file_view'></div>").appendTo($card);
+      $("<small></small>").text("Size: " + fileSize(f.size)).appendTo($card);
+      $rows.append($card);
     });
+    if (files.length && !$rows.children().length) $rows.append("<div class='none'>No Records Found</div>");
   }
+  $("#file_search").on("input", drawFiles);
   $(".add_file").on("click", function () { $("#file_picker")[0].click(); });
   $("#file_picker").on("change", function () {
     var files = $.makeArray(this.files);
@@ -1377,9 +1720,9 @@ $(function () {
     noteFiles = [];
     drawNoteFiles();
     $("#note_title_text").text(note ? "Edit Note" : "Add Note");
-    $("#n_title").val(note ? note.title : "").prop("hidden", !(note && note.title));
-    $("#btn_add_title").prop("hidden", !!(note && note.title));
-    $("#n_body").val(note ? note.body : (fromForm ? form.note : "")).removeClass("bad");
+    $("#n_title").val(note ? note.title : "");
+    showTitle(!!(note && note.title));
+    $("#n_body").val(note ? note.body : "").removeClass("bad");
     $("#note_modal .err").prop("hidden", true).text("");
     $("#note_save").prop("disabled", false).text("Save");
     $("#note_modal").prop("hidden", false);
@@ -1389,9 +1732,16 @@ $(function () {
     $("#note_files").text($.map(noteFiles, function (f) { return f.name; }).join(", "));
   }
   $(".dt_right").on("click", ".add_note", function () { openNoteForm(null, false); });
+  // "+ Add Title" turns into "x Remove Title"
+  function showTitle(on) {
+    $("#n_title").prop("hidden", !on);
+    $("#btn_add_title").toggleClass("remove", on).html(on ? "<i class='bi bi-x-lg'></i> Remove Title" : "<i class='bi bi-plus-lg'></i> Add Title");
+  }
   $("#btn_add_title").on("click", function () {
-    $(this).prop("hidden", true);
-    $("#n_title").prop("hidden", false).trigger("focus");
+    var on = $("#n_title").prop("hidden");
+    if (!on) $("#n_title").val("");
+    showTitle(on);
+    if (on) $("#n_title").trigger("focus");
   });
   $("#note_browse").on("click", function () { $("#note_picker")[0].click(); });
   $("#note_picker").on("change", function () {
@@ -1405,7 +1755,7 @@ $(function () {
       $.each(e.originalEvent.dataTransfer.files, function (i, f) { noteFiles.push(f); });
       drawNoteFiles();
     });
-  $("#note_cancel").on("click", function () { $("#note_modal").prop("hidden", true); });
+  $("#note_cancel").on("click", function () { stopRecording(); $("#note_modal").prop("hidden", true); });
   $("#n_body, #n_title").on("input", function () {
     $("#e_" + this.id).prop("hidden", true).text("");
     $(this).removeClass("bad");
@@ -1422,7 +1772,7 @@ $(function () {
     if (!body && !noteFiles.length) { showNoteErrors({ n_body: "Note cannot be empty" }); return; }
     if (title.length > 255) { showNoteErrors({ n_title: "Title can have at most 255 characters" }); return; }
     if (noteInForm) {
-      form.note = body;
+      if (body) form.notes.push({ title: title, body: body });
       $.each(noteFiles, function (i, f) { form.files.push(f); });
       drawPending();
       $("#note_modal").prop("hidden", true);
@@ -1473,7 +1823,7 @@ $(function () {
   // #/ is the list, #/view/5 is estimate 5, #/new opens the create form, #/new/request/3 is "Convert to Estimate" for request 3
   function route() {
     closePopups();
-    $("#estimate_drawer, .modal_wrap, #calendar").prop("hidden", true);
+    $("#estimate_drawer, #address_modal, .modal_wrap, #calendar").prop("hidden", true);
     var match = /^#\/view\/(\d+)$/.exec(location.hash);
     var fromRequest = /^#\/new\/request\/(\d+)$/.exec(location.hash);
     if (!match) currentTabRecord = 0;
