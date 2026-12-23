@@ -2,7 +2,7 @@ USE zoho_fsm;
 
 -- Setup > General > Organization Details (company name, industry, country, state, currency and time zone stay in `business`)
 CREATE TABLE IF NOT EXISTS org_settings (
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   website VARCHAR(255) NOT NULL DEFAULT '',
   phone VARCHAR(30) NOT NULL DEFAULT '',
   mobile VARCHAR(30) NOT NULL DEFAULT '',
@@ -32,14 +32,14 @@ CREATE TABLE IF NOT EXISTS org_settings (
   fiscal_set_by VARCHAR(100) NULL,
   fiscal_set_at DATETIME NULL,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  CONSTRAINT pk_org_settings PRIMARY KEY (signup_id),
-  CONSTRAINT fk_org_settings_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT pk_org_settings PRIMARY KEY (org_id),
+  CONSTRAINT fk_org_settings_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 );
 
 -- Setup > General > Currency
 CREATE TABLE IF NOT EXISTS org_currencies (
   currency_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   code VARCHAR(3) NOT NULL,
   name VARCHAR(60) NOT NULL,
   exchange_rate DECIMAL(22,9) NOT NULL DEFAULT 1,
@@ -49,14 +49,14 @@ CREATE TABLE IF NOT EXISTS org_currencies (
   is_base TINYINT NOT NULL DEFAULT 0,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_org_currencies PRIMARY KEY (currency_id),
-  CONSTRAINT uq_org_currency UNIQUE (signup_id, code),
-  CONSTRAINT fk_org_currencies_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT uq_org_currency UNIQUE (org_id, code),
+  CONSTRAINT fk_org_currencies_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 );
 
 -- Setup > General > Service Locations
 CREATE TABLE IF NOT EXISTS service_locations (
   location_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   name VARCHAR(120) NOT NULL,
   street1 VARCHAR(255) NOT NULL DEFAULT '',
   street2 VARCHAR(255) NOT NULL DEFAULT '',
@@ -69,5 +69,5 @@ CREATE TABLE IF NOT EXISTS service_locations (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT pk_service_locations PRIMARY KEY (location_id),
-  CONSTRAINT fk_service_locations_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT fk_service_locations_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 );

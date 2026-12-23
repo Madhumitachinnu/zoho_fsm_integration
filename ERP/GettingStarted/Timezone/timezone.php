@@ -9,7 +9,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
   exit;
 }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   echo json_encode(["success" => false, "message" => "Session expired, please sign in again"]);
   exit;
 }
@@ -28,8 +28,8 @@ if ($language === "" || mb_strlen($language) > 120) {
 }
 
 try {
-  $user_id = (int) $_SESSION["user_id"];
-  $find = $conn->prepare("SELECT 1 FROM business WHERE signup_id = ?");
+  $user_id = (int) ($_SESSION["org_id"] ?? 0); // the organization (tenant) of the signed-in account
+  $find = $conn->prepare("SELECT 1 FROM business WHERE org_id = ?");
   $find->bind_param("i", $user_id);
   $find->execute();
   $find->store_result();
@@ -41,7 +41,7 @@ try {
     exit;
   }
 
-  $save = $conn->prepare("UPDATE business SET timezone = ?, language = ? WHERE signup_id = ?");
+  $save = $conn->prepare("UPDATE business SET timezone = ?, language = ? WHERE org_id = ?");
   $save->bind_param("ssi", $timezone, $language, $user_id);
   $save->execute();
   $save->close();

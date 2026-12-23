@@ -155,3 +155,9 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
   (727, 2, 'user_location', 'User Location', 'Work Force Management', 4, 42, 'delete', 'Delete', 4, 'own', 'scoped_actions', 0, 2, '2026-12-02 12:47:00');
 
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
+
+-- Display names of workforce users, used by the Requests / Estimates / Service Appointments / Dispatch Console pages
+-- (owners, resources, timeline authors).
+CREATE OR REPLACE VIEW `user_names` AS
+  SELECT `user_id`, `org_id`, TRIM(CONCAT(COALESCE(`first_name`, ''), ' ', COALESCE(`last_name`, ''))) AS `full_name`, `email`, `status`
+  FROM `users`;

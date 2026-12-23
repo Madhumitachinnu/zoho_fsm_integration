@@ -14,10 +14,12 @@ function fail($message, $errors = null) {
   respond($out);
 }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   respond(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
 }
-$uid = (int) $_SESSION["user_id"];
+$uid = (int) ($_SESSION["org_id"] ?? 0);      // the organization (tenant): every row is filtered by it
+$sid = (int) $_SESSION["user_id"];              // the signed-in account (signup)
+$me = (int) ($_SESSION["fsm_user_id"] ?? 0);    // the workforce user acting inside the org (users.user_id)
 session_write_close();
 
 require "../../../DB/db.php";
@@ -46,19 +48,19 @@ function blank_null($v) { return $v === "" ? null : $v; }
 
 function own_contact($id) {
   global $uid;
-  $rows = q("SELECT * FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM contacts WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
   if (!$rows) fail("Contact not found");
   return $rows[0];
 }
 function own_address($id, $contact_id = null) {
   global $uid;
-  $rows = q("SELECT * FROM addresses WHERE address_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM addresses WHERE address_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
   if (!$rows || ($contact_id !== null && (int) $rows[0]["contact_id"] !== (int) $contact_id)) fail("Address not found");
   return $rows[0];
 }
 function own_price_book($id) {
   global $uid;
-  return (bool) q("SELECT price_book_id FROM price_books WHERE price_book_id = ? AND signup_id = ?", [(int) $id, $uid]);
+  return (bool) q("SELECT price_book_id FROM price_books WHERE price_book_id = ? AND org_id = ?", [(int) $id, $uid]);
 }
 function log_event($contact_id, $title, $detail = null) {
   q("INSERT INTO contact_timeline (contact_id, title, detail) VALUES (?, ?, ?)", [$contact_id, mb_substr($title, 0, 255), $detail === null ? null : mb_substr($detail, 0, 1000)]);
@@ -113,7 +115,7 @@ function address_params($v) {
 }
 function insert_address($contact_id, $v) {
   global $uid;
-  q("INSERT INTO addresses (address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude, signup_id, contact_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  q("INSERT INTO addresses (address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude, org_id, contact_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     array_merge(address_params($v), [$uid, $contact_id]));
   return new_id();
 }
@@ -146,7 +148,7 @@ $action = $_GET["action"] ?? "";
 
 // file download is the only GET that returns something other than json
 if ($action === "download") {
-  $rows = q("SELECT a.* FROM contact_attachments a JOIN contacts c ON c.contact_id = a.contact_id WHERE a.attachment_id = ? AND c.signup_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
+  $rows = q("SELECT a.* FROM contact_attachments a JOIN contacts c ON c.contact_id = a.contact_id WHERE a.attachment_id = ? AND c.org_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
   if (!$rows || !is_file($FILES_DIR . "/" . $rows[0]["stored_name"] . ".php")) { http_response_code(404); exit("File not found"); }
   header("Content-Type: application/octet-stream");
   header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($rows[0]["file_name"]));
@@ -169,9 +171,9 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.signup_id = s.signup_id WHERE s.signup_id = ?", [$uid]);
+    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
-    respond(["success" => true, "user" => $u[0] + ["id" => $uid]]);
+    respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
   case "list":
     // every contact comes at once, the page filters, sorts and pages them itself
@@ -181,23 +183,23 @@ try {
       LEFT JOIN price_books p ON p.price_book_id = c.price_book_id
       LEFT JOIN addresses sa ON sa.address_id = c.service_address_id
       LEFT JOIN addresses ba ON ba.address_id = c.billing_address_id
-      WHERE c.signup_id = ? AND c.deleted_at IS NULL ORDER BY c.contact_id DESC LIMIT 5000", [$uid]);
-    respond(["success" => true, "rows" => $rows, "views" => q("SELECT * FROM contact_views WHERE signup_id = ? ORDER BY name", [$uid])]);
+      WHERE c.org_id = ? AND c.deleted_at IS NULL ORDER BY c.contact_id DESC LIMIT 5000", [$uid]);
+    respond(["success" => true, "rows" => $rows, "views" => q("SELECT * FROM contact_views WHERE org_id = ? ORDER BY name", [$uid])]);
 
   case "get":
     $c = own_contact($_GET["id"] ?? 0);
     $cid = $c["contact_id"];
-    $book = $c["price_book_id"] ? q("SELECT name FROM price_books WHERE price_book_id = ? AND signup_id = ?", [$c["price_book_id"], $uid]) : [];
+    $book = $c["price_book_id"] ? q("SELECT name FROM price_books WHERE price_book_id = ? AND org_id = ?", [$c["price_book_id"], $uid]) : [];
     $c["price_book_name"] = $book ? $book[0]["name"] : null;
     respond(["success" => true, "contact" => $c,
-      "addresses" => q("SELECT * FROM addresses WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [$cid, $uid]),
+      "addresses" => q("SELECT * FROM addresses WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL ORDER BY address_id", [$cid, $uid]),
       "notes" => q("SELECT * FROM contact_notes WHERE contact_id = ? ORDER BY note_id DESC", [$cid]),
       "files" => q("SELECT attachment_id, note_id, file_name, size, created_at FROM contact_attachments WHERE contact_id = ? ORDER BY attachment_id DESC", [$cid]),
       "timeline" => q("SELECT title, detail, created_at FROM contact_timeline WHERE contact_id = ? ORDER BY event_id DESC", [$cid])]);
 
   case "price_books":
     // active books, plus the one the contact already uses even if it was switched off since
-    respond(["success" => true, "books" => q("SELECT price_book_id, name FROM price_books WHERE signup_id = ? AND (is_active = 1 OR price_book_id = ?) ORDER BY name", [$uid, (int) ($_GET["include"] ?? 0)])]);
+    respond(["success" => true, "books" => q("SELECT price_book_id, name FROM price_books WHERE org_id = ? AND (is_active = 1 OR price_book_id = ?) ORDER BY name", [$uid, (int) ($_GET["include"] ?? 0)])]);
 
   case "save":
     $id = (int) ($in["id"] ?? 0);
@@ -224,17 +226,17 @@ try {
         continue;
       }
       // a picked address has to belong to this contact
-      if (!$old || !is_numeric($pick) || !q("SELECT 1 FROM addresses WHERE address_id = ? AND contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $pick, $id, $uid])) $e[$field] = "Choose an address of this contact";
+      if (!$old || !is_numeric($pick) || !q("SELECT 1 FROM addresses WHERE address_id = ? AND contact_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $pick, $id, $uid])) $e[$field] = "Choose an address of this contact";
     }
     if ($e) fail("Please correct the highlighted fields", $e);
 
     $conn->begin_transaction();
     $vals = [blank_null($v["salutation"]), blank_null($v["first_name"]), $v["last_name"], blank_null($v["email"]), blank_null($v["phone"]), blank_null($v["mobile"]), $book];
     if ($id) {
-      q("UPDATE contacts SET salutation = ?, first_name = ?, last_name = ?, email = ?, phone = ?, mobile = ?, price_book_id = ? WHERE contact_id = ? AND signup_id = ?",
+      q("UPDATE contacts SET salutation = ?, first_name = ?, last_name = ?, email = ?, phone = ?, mobile = ?, price_book_id = ? WHERE contact_id = ? AND org_id = ?",
         array_merge($vals, [$id, $uid]));
     } else {
-      q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, signup_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", array_merge($vals, [$uid]));
+      q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", array_merge($vals, [$uid]));
       $id = new_id();
       log_event($id, "Contact created");
     }
@@ -246,7 +248,7 @@ try {
     }
     $svcId = $svc === "" ? null : (isset($made[$svc]) ? $made[$svc] : (int) $svc);
     $bilId = $bil === "" ? null : (isset($made[$bil]) ? $made[$bil] : (int) $bil);
-    q("UPDATE contacts SET service_address_id = ?, billing_address_id = ? WHERE contact_id = ? AND signup_id = ?", [$svcId, $bilId, $id, $uid]);
+    q("UPDATE contacts SET service_address_id = ?, billing_address_id = ? WHERE contact_id = ? AND org_id = ?", [$svcId, $bilId, $id, $uid]);
     if ($old) {
       // the timeline names every field that changed
       $labels = ["salutation" => "Salutation", "first_name" => "First Name", "last_name" => "Last Name", "email" => "Email", "phone" => "Phone", "mobile" => "Mobile"];
@@ -269,8 +271,8 @@ try {
     foreach ($ids as $one) $owned[] = (int) own_contact($one)["contact_id"];
     $conn->begin_transaction();
     foreach ($owned as $cid) {
-      q("UPDATE addresses SET deleted_at = NOW() WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [$cid, $uid]);
-      q("UPDATE contacts SET deleted_at = NOW() WHERE contact_id = ? AND signup_id = ?", [$cid, $uid]);
+      q("UPDATE addresses SET deleted_at = NOW() WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL", [$cid, $uid]);
+      q("UPDATE contacts SET deleted_at = NOW() WHERE contact_id = ? AND org_id = ?", [$cid, $uid]);
     }
     $conn->commit();
     respond(["success" => true]);
@@ -288,7 +290,7 @@ try {
     $labels = ["salutation" => "Salutation", "first_name" => "First Name", "last_name" => "Last Name", "email" => "Email", "phone" => "Phone", "mobile" => "Mobile"];
     $conn->begin_transaction();
     foreach ($owned as $cid) {
-      q("UPDATE contacts SET $field = ? WHERE contact_id = ? AND signup_id = ?", [blank_null($v[$field]), $cid, $uid]);
+      q("UPDATE contacts SET $field = ? WHERE contact_id = ? AND org_id = ?", [blank_null($v[$field]), $cid, $uid]);
       log_event($cid, "Contact updated", $labels[$field] . " updated by mass update");
     }
     $conn->commit();
@@ -303,7 +305,7 @@ try {
   case "merge_search":
     $term = "%" . addcslashes(text($_GET["q"] ?? ""), "\\%_") . "%";
     respond(["success" => true, "rows" => q("SELECT contact_id, full_name, email, mobile, phone, company_id, created_at FROM contacts
-      WHERE signup_id = ? AND deleted_at IS NULL AND contact_id <> ? AND (full_name LIKE ? OR email LIKE ?) ORDER BY contact_id DESC LIMIT 20",
+      WHERE org_id = ? AND deleted_at IS NULL AND contact_id <> ? AND (full_name LIKE ? OR email LIKE ?) ORDER BY contact_id DESC LIMIT 20",
       [$uid, (int) ($_GET["id"] ?? 0), $term, $term])]);
 
   case "merge":
@@ -322,18 +324,18 @@ try {
     foreach (["salutation", "first_name", "last_name", "email", "phone", "mobile", "price_book_id"] as $f) {
       $from = (int) ($picks[$f] ?? $mid);
       if ($from === $mid || !isset($others[$from])) continue;
-      q("UPDATE contacts SET $f = ? WHERE contact_id = ? AND signup_id = ?", [$others[$from][$f], $mid, $uid]);
+      q("UPDATE contacts SET $f = ? WHERE contact_id = ? AND org_id = ?", [$others[$from][$f], $mid, $uid]);
     }
     foreach ($others as $oid => $row) {
-      q("UPDATE addresses SET contact_id = ? WHERE contact_id = ? AND signup_id = ?", [$mid, $oid, $uid]);
+      q("UPDATE addresses SET contact_id = ? WHERE contact_id = ? AND org_id = ?", [$mid, $oid, $uid]);
       q("UPDATE contact_notes SET contact_id = ? WHERE contact_id = ?", [$mid, $oid]);
       q("UPDATE contact_attachments SET contact_id = ? WHERE contact_id = ?", [$mid, $oid]);
       q("UPDATE contact_timeline SET contact_id = ? WHERE contact_id = ?", [$mid, $oid]);
       // a picked service / billing address that moved with the record
       foreach (["service_address_id", "billing_address_id"] as $f) {
-        if ((int) ($picks[$f] ?? $mid) === $oid && $row[$f]) q("UPDATE contacts SET $f = ? WHERE contact_id = ? AND signup_id = ?", [$row[$f], $mid, $uid]);
+        if ((int) ($picks[$f] ?? $mid) === $oid && $row[$f]) q("UPDATE contacts SET $f = ? WHERE contact_id = ? AND org_id = ?", [$row[$f], $mid, $uid]);
       }
-      q("UPDATE contacts SET service_address_id = NULL, billing_address_id = NULL, deleted_at = NOW() WHERE contact_id = ? AND signup_id = ?", [$oid, $uid]);
+      q("UPDATE contacts SET service_address_id = NULL, billing_address_id = NULL, deleted_at = NOW() WHERE contact_id = ? AND org_id = ?", [$oid, $uid]);
     }
     log_event($mid, "Contacts merged", count($others) . " record(s) merged into this contact");
     $conn->commit();
@@ -346,7 +348,7 @@ try {
     $id = (int) ($in["id"] ?? 0);
     if ($id) {
       own_address($id, $c["contact_id"]);
-      q("UPDATE addresses SET address_name = ?, street_1 = ?, street_2 = ?, city = ?, state = ?, zip_code = ?, country = ?, territory = ?, latitude = ?, longitude = ? WHERE address_id = ? AND signup_id = ?",
+      q("UPDATE addresses SET address_name = ?, street_1 = ?, street_2 = ?, city = ?, state = ?, zip_code = ?, country = ?, territory = ?, latitude = ?, longitude = ? WHERE address_id = ? AND org_id = ?",
         array_merge(address_params($v), [$id, $uid]));
       log_event($c["contact_id"], "Address updated", $v["address_name"]);
     } else {
@@ -358,9 +360,9 @@ try {
   case "address_delete":
     $a = own_address($in["id"] ?? 0);
     $conn->begin_transaction();
-    q("UPDATE addresses SET deleted_at = NOW() WHERE address_id = ? AND signup_id = ?", [$a["address_id"], $uid]);
-    q("UPDATE contacts SET service_address_id = NULL WHERE service_address_id = ? AND signup_id = ?", [$a["address_id"], $uid]);
-    q("UPDATE contacts SET billing_address_id = NULL WHERE billing_address_id = ? AND signup_id = ?", [$a["address_id"], $uid]);
+    q("UPDATE addresses SET deleted_at = NOW() WHERE address_id = ? AND org_id = ?", [$a["address_id"], $uid]);
+    q("UPDATE contacts SET service_address_id = NULL WHERE service_address_id = ? AND org_id = ?", [$a["address_id"], $uid]);
+    q("UPDATE contacts SET billing_address_id = NULL WHERE billing_address_id = ? AND org_id = ?", [$a["address_id"], $uid]);
     log_event($a["contact_id"], "Address deleted", $a["address_name"]);
     $conn->commit();
     respond(["success" => true]);
@@ -384,7 +386,7 @@ try {
     respond(["success" => true]);
 
   case "note_delete":
-    $rows = q("SELECT n.* FROM contact_notes n JOIN contacts c ON c.contact_id = n.contact_id WHERE n.note_id = ? AND c.signup_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
+    $rows = q("SELECT n.* FROM contact_notes n JOIN contacts c ON c.contact_id = n.contact_id WHERE n.note_id = ? AND c.org_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
     if (!$rows) fail("Note not found");
     $files = q("SELECT stored_name FROM contact_attachments WHERE note_id = ?", [$rows[0]["note_id"]]);
     q("DELETE FROM contact_notes WHERE note_id = ?", [$rows[0]["note_id"]]);
@@ -399,7 +401,7 @@ try {
     respond(["success" => true]);
 
   case "file_delete":
-    $rows = q("SELECT a.* FROM contact_attachments a JOIN contacts c ON c.contact_id = a.contact_id WHERE a.attachment_id = ? AND c.signup_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
+    $rows = q("SELECT a.* FROM contact_attachments a JOIN contacts c ON c.contact_id = a.contact_id WHERE a.attachment_id = ? AND c.org_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
     if (!$rows) fail("File not found");
     q("DELETE FROM contact_attachments WHERE attachment_id = ?", [$rows[0]["attachment_id"]]);
     remove_files($rows);
@@ -409,16 +411,16 @@ try {
   case "view_save":
     $name = text($in["name"] ?? "");
     if ($name === "" || mb_strlen($name) > 150) fail("Name is mandatory");
-    q("INSERT INTO contact_views (signup_id, name, criteria, columns_json) VALUES (?, ?, ?, ?)",
+    q("INSERT INTO contact_views (org_id, name, criteria, columns_json) VALUES (?, ?, ?, ?)",
       [$uid, $name, json_encode(array_values((array) ($in["criteria"] ?? []))), json_encode(array_values((array) ($in["columns"] ?? [])))]);
     respond(["success" => true, "view_id" => new_id()]);
 
   case "view_delete":
-    q("DELETE FROM contact_views WHERE view_id = ? AND signup_id = ?", [(int) ($in["view_id"] ?? 0), $uid]);
+    q("DELETE FROM contact_views WHERE view_id = ? AND org_id = ?", [(int) ($in["view_id"] ?? 0), $uid]);
     respond(["success" => true]);
 
   case "import_history":
-    respond(["success" => true, "rows" => q("SELECT i.*, s.full_name AS imported_by FROM contact_imports i JOIN signup s ON s.signup_id = i.signup_id WHERE i.signup_id = ? ORDER BY i.import_id DESC LIMIT 500", [$uid])]);
+    respond(["success" => true, "rows" => q("SELECT i.*, s.full_name AS imported_by FROM contact_imports i LEFT JOIN user_names s ON s.user_id = i.imported_by WHERE i.org_id = ? ORDER BY i.import_id DESC LIMIT 500", [$uid])]);
 
   case "import_run":
     $module = text($in["module"] ?? "");
@@ -433,7 +435,7 @@ try {
     $conn->begin_transaction();
     if ($module === "Contacts") {
       $books = [];
-      foreach (q("SELECT price_book_id, name FROM price_books WHERE signup_id = ?", [$uid]) as $b) $books[strtolower(trim($b["name"]))] = (int) $b["price_book_id"];
+      foreach (q("SELECT price_book_id, name FROM price_books WHERE org_id = ?", [$uid]) as $b) $books[strtolower(trim($b["name"]))] = (int) $b["price_book_id"];
       $sals = [];
       foreach ($SALUTATIONS as $s1) { $sals[strtolower($s1)] = $s1; $sals[rtrim(strtolower($s1), ".")] = $s1; }
       foreach ($rows as $r) {
@@ -446,10 +448,10 @@ try {
         if ($mode !== "add" || $by !== "") {
           $key = $mode === "add" ? $by : ($by === "email" ? "email" : "contact_id");
           if ($key === "contact_id" && ($r["contact_id"] ?? "") !== "" && ctype_digit($r["contact_id"])) {
-            $f = q("SELECT * FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $r["contact_id"], $uid]);
+            $f = q("SELECT * FROM contacts WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $r["contact_id"], $uid]);
             $existing = $f ? $f[0] : null;
           } elseif ($key === "email" && $v["email"] !== "") {
-            $f = q("SELECT * FROM contacts WHERE email = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY contact_id LIMIT 1", [$v["email"], $uid]);
+            $f = q("SELECT * FROM contacts WHERE email = ? AND org_id = ? AND deleted_at IS NULL ORDER BY contact_id LIMIT 1", [$v["email"], $uid]);
             $existing = $f ? $f[0] : null;
           }
         }
@@ -465,13 +467,13 @@ try {
             $sets[] = "$f = ?"; $vals[] = blank_null($v[$f]);
           }
           if ($book !== null) { $sets[] = "price_book_id = ?"; $vals[] = $book; }
-          if ($sets) { $vals[] = $existing["contact_id"]; $vals[] = $uid; q("UPDATE contacts SET " . implode(", ", $sets) . " WHERE contact_id = ? AND signup_id = ?", $vals); log_event($existing["contact_id"], "Contact updated", "Updated by data import"); }
+          if ($sets) { $vals[] = $existing["contact_id"]; $vals[] = $uid; q("UPDATE contacts SET " . implode(", ", $sets) . " WHERE contact_id = ? AND org_id = ?", $vals); log_event($existing["contact_id"], "Contact updated", "Updated by data import"); }
           $updated++;
           continue;
         }
         if ($mode === "update") { $skipped++; continue; }
         if ($e) { $skipped++; continue; }
-        q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, signup_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
           [blank_null($v["salutation"]), blank_null($v["first_name"]), $v["last_name"], blank_null($v["email"]), blank_null($v["phone"]), blank_null($v["mobile"]), $book, $uid]);
         $cid = new_id();
         log_event($cid, "Contact created", "Created by data import");
@@ -484,7 +486,7 @@ try {
           list($av, $ae) = check_address($a);
           if ($ae) continue;
           $aid = insert_address($cid, $av);
-          q("UPDATE contacts SET " . $kind . "_address_id = ? WHERE contact_id = ? AND signup_id = ?", [$aid, $cid, $uid]);
+          q("UPDATE contacts SET " . $kind . "_address_id = ? WHERE contact_id = ? AND org_id = ?", [$aid, $cid, $uid]);
         }
         $added++;
       }
@@ -492,7 +494,7 @@ try {
       foreach ($rows as $r) {
         $r = is_array($r) ? array_map(function ($x) { return is_scalar($x) ? text($x) : ""; }, $r) : [];
         $cid = ctype_digit($r["contact_id"] ?? "") ? (int) $r["contact_id"] : 0;
-        if (!$cid || !q("SELECT 1 FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [$cid, $uid])) { $skipped++; continue; }
+        if (!$cid || !q("SELECT 1 FROM contacts WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL", [$cid, $uid])) { $skipped++; continue; }
         $a = [];
         foreach (["address_name", "street_1", "street_2", "city", "state", "zip_code", "country", "territory", "latitude", "longitude"] as $f) $a[$f] = $r[$f] ?? "";
         $any = false;
@@ -509,14 +511,14 @@ try {
         $r = is_array($r) ? array_map(function ($x) { return is_scalar($x) ? text($x) : ""; }, $r) : [];
         $cid = ctype_digit($r["parent_id"] ?? "") ? (int) $r["parent_id"] : 0;
         $body = $r["note_content"] ?? "";
-        if (!$cid || $body === "" || !q("SELECT 1 FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [$cid, $uid])) { $skipped++; continue; }
+        if (!$cid || $body === "" || !q("SELECT 1 FROM contacts WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL", [$cid, $uid])) { $skipped++; continue; }
         q("INSERT INTO contact_notes (contact_id, title, body) VALUES (?, ?, ?)", [$cid, mb_substr($r["note_title"] ?? "", 0, 255), $body]);
         log_event($cid, "Note created", $body);
         $added++;
       }
     }
-    q("INSERT INTO contact_imports (signup_id, file_name, module, status, total, added, updated, skipped) VALUES (?, ?, ?, 'Completed', ?, ?, ?, ?)",
-      [$uid, $file, $module, count($rows), $added, $updated, $skipped]);
+    q("INSERT INTO contact_imports (imported_by, org_id, file_name, module, status, total, added, updated, skipped) VALUES (?, ?, ?, ?, 'Completed', ?, ?, ?, ?)",
+      [$me, $uid, $file, $module, count($rows), $added, $updated, $skipped]);
     $conn->commit();
     respond(["success" => true, "added" => $added, "updated" => $updated, "skipped" => $skipped]);
 

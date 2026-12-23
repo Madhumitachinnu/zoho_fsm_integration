@@ -3,11 +3,13 @@
 
 declare(strict_types=1);
 
-define('DB_HOST', 'localhost');
-define('DB_PORT', '3306');
-define('DB_NAME', 'zoho_fsm');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+// connection settings come from DB/.env (same file DB/db.php reads); the defaults are used when there is no .env
+$__env = file_exists(__DIR__ . '/.env') ? (parse_ini_file(__DIR__ . '/.env', false, INI_SCANNER_RAW) ?: []) : [];
+define('DB_HOST', getenv('DB_HOST') ?: ($__env['DB_HOST'] ?? 'localhost'));
+define('DB_PORT', $__env['DB_PORT'] ?? '3306');
+define('DB_NAME', $__env['DB_NAME'] ?? 'zoho_fsm');
+define('DB_USER', $__env['DB_USER'] ?? 'root');
+define('DB_PASS', $__env['DB_PASS'] ?? '');
 define('DB_CHARSET', 'utf8mb4');
 
 // Static fallback organization & identity constants (auth module owned by another teammate)
@@ -68,7 +70,15 @@ function current_org(): array
         session_start();
     }
 
-    $targetOrgId = !empty($_SESSION['dev_view_org_id']) ? (int) $_SESSION['dev_view_org_id'] : ORG_ID;
+    // the signed-in account's organization (set at sign-in by DB/tenant.php); a page that already released the session
+    // lock passes its identity in $GLOBALS['FSM_ACTOR'] instead. ORG_ID / dev switcher remain as the stand-alone fallback.
+    if (!empty($GLOBALS['FSM_ACTOR']['org_id'])) {
+        $targetOrgId = (int) $GLOBALS['FSM_ACTOR']['org_id'];
+    } elseif (!empty($_SESSION['org_id'])) {
+        $targetOrgId = (int) $_SESSION['org_id'];
+    } else {
+        $targetOrgId = !empty($_SESSION['dev_view_org_id']) ? (int) $_SESSION['dev_view_org_id'] : ORG_ID;
+    }
 
     try {
         $stmt = db()->prepare('SELECT org_id, name, next_employee_no, created_at FROM organizations WHERE org_id = ? LIMIT 1');
@@ -122,14 +132,16 @@ function current_user(): array
     ];
 
     try {
-        // Return the organization's Administrator (is_org_admin = 1) for the active org
+        // The signed-in workforce user of the active org; without a session identity, the org's Administrator (is_org_admin = 1)
+        $actorId = (int) ($GLOBALS['FSM_ACTOR']['user_id'] ?? ($_SESSION['fsm_user_id'] ?? 0));
         $stmt = db()->prepare(
             'SELECT u.*, p.name AS profile_name
              FROM users u
              INNER JOIN profiles p ON p.profile_id = u.profile_id AND p.org_id = u.org_id
-             WHERE u.org_id = ? AND u.is_org_admin = 1 LIMIT 1'
+             WHERE u.org_id = ? AND (u.user_id = ? OR (? = 0 AND u.is_org_admin = 1))
+             ORDER BY (u.user_id = ?) DESC LIMIT 1'
         );
-        $stmt->execute([$orgId]);
+        $stmt->execute([$orgId, $actorId, $actorId, $actorId]);
         $row = $stmt->fetch();
         if ($row) {
             $row['id'] = (int) $row['user_id'];

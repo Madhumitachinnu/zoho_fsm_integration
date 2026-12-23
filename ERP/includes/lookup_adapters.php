@@ -27,7 +27,7 @@ function lookup_contacts(int $orgId, array $filters = []): array
     if ($table === '') {
         return [];
     }
-    $sql = "SELECT contact_id, company_id, full_name, email, phone, mobile FROM {$table} WHERE org_id = :org_id";
+    $sql = "SELECT contact_id, company_id, full_name, email, phone, mobile FROM {$table} WHERE org_id = :org_id" . ($table === 'contacts' ? ' AND deleted_at IS NULL' : '');
     $params = [':org_id' => $orgId];
     if (!empty($filters['company_id'])) {
         $sql .= ' AND company_id = :cid';
@@ -51,7 +51,7 @@ function lookup_assets(int $orgId, array $filters = []): array
     if ($table === '') {
         return [];
     }
-    $sql = "SELECT asset_id, company_id, contact_id, name, asset_number FROM {$table} WHERE org_id = :org_id";
+    $sql = "SELECT asset_id, company_id, contact_id, name, asset_number FROM {$table} WHERE org_id = :org_id" . ($table === 'assets' ? ' AND deleted_at IS NULL' : '');
     $params = [':org_id' => $orgId];
     if (!empty($filters['company_id'])) {
         $sql .= ' AND company_id = :cid';
@@ -73,11 +73,12 @@ function lookup_services_parts(int $orgId, string $type = ''): array
     if ($table === '') {
         return [];
     }
-    $sql = "SELECT item_id, type, name, description, unit, unit_price, sku FROM {$table} WHERE org_id = :org_id";
+    // the Services and Parts module calls parts 'Goods'; the Work Order contract calls them 'Parts'
+    $sql = "SELECT item_id, CASE WHEN type = 'Goods' THEN 'Parts' ELSE type END AS type, name, description, unit, unit_price, sku FROM {$table} WHERE org_id = :org_id";
     $params = [':org_id' => $orgId];
     if ($type !== '') {
         $sql .= ' AND type = :tp';
-        $params[':tp'] = $type;
+        $params[':tp'] = ($type === 'Parts' && $table === 'catalog_items') ? 'Goods' : $type;
     }
     $sql .= ' ORDER BY name ASC LIMIT 300';
     $st = db()->prepare($sql);
@@ -137,8 +138,9 @@ function lookup_appointments(int $orgId, array $filters = []): array
     if ($table === '') {
         return [];
     }
-    $sql = "SELECT appointment_id, work_order_id, company_id, contact_id, assigned_to, appointment_no, summary, status, scheduled_start, scheduled_end
-            FROM {$table} WHERE org_id = :org_id";
+    $noCol = $table === 'service_appointments' ? 'appointment_number AS appointment_no' : 'appointment_no';
+    $sql = "SELECT appointment_id, work_order_id, company_id, contact_id, assigned_to, {$noCol}, summary, status, scheduled_start, scheduled_end
+            FROM {$table} WHERE org_id = :org_id" . ($table === 'service_appointments' ? ' AND deleted_at IS NULL' : '');
     $params = [':org_id' => $orgId];
     if (!empty($filters['work_order_id'])) {
         $sql .= ' AND work_order_id = :woid';
@@ -164,7 +166,8 @@ function lookup_requests(int $orgId, array $filters = []): array
     if ($table === '') {
         return [];
     }
-    $sql = "SELECT request_id, company_id, contact_id, request_no, summary, status, created_at FROM {$table} WHERE org_id = :org_id";
+    $noCol = $table === 'requests' ? 'request_number AS request_no' : 'request_no';
+    $sql = "SELECT request_id, company_id, contact_id, {$noCol}, summary, status, created_at FROM {$table} WHERE org_id = :org_id" . ($table === 'requests' ? ' AND deleted_at IS NULL' : '');
     $params = [':org_id' => $orgId];
     if (!empty($filters['company_id'])) {
         $sql .= ' AND company_id = :cid';
@@ -182,7 +185,8 @@ function lookup_estimates(int $orgId, array $filters = []): array
     if ($table === '') {
         return [];
     }
-    $sql = "SELECT estimate_id, company_id, contact_id, estimate_no, summary, status, grand_total, created_at FROM {$table} WHERE org_id = :org_id";
+    $noCol = $table === 'estimates' ? 'estimate_number AS estimate_no' : 'estimate_no';
+    $sql = "SELECT estimate_id, company_id, contact_id, {$noCol}, summary, status, grand_total, created_at FROM {$table} WHERE org_id = :org_id" . ($table === 'estimates' ? ' AND deleted_at IS NULL' : '');
     $params = [':org_id' => $orgId];
     if (!empty($filters['company_id'])) {
         $sql .= ' AND company_id = :cid';

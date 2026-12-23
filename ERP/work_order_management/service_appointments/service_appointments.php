@@ -14,13 +14,17 @@ function fail($message, $errors = null) {
   respond($out);
 }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   respond(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
 }
-$uid = (int) $_SESSION["user_id"];
+$uid = (int) ($_SESSION["org_id"] ?? 0);      // the organization (tenant): every row is filtered by it
+$sid = (int) $_SESSION["user_id"];              // the signed-in account (signup)
+$me = (int) ($_SESSION["fsm_user_id"] ?? 0);    // the workforce user acting inside the org (users.user_id)
 session_write_close();
 
 require "../../../DB/db.php";
+require_once __DIR__ . "/../../includes/legacy_bridge.php";
+bridge_set_actor($uid, $me);
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 // uploaded files are saved inside ERP/Settings/Attachments, every file starts with this line so opening it by its URL shows nothing
@@ -64,7 +68,8 @@ function nice_time($v) { return date("M d, Y h:i A", strtotime($v)); }
 
 function own_row($table, $key, $id, $what) {
   global $uid;
-  $rows = q("SELECT * FROM $table WHERE $key = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  $live = $table === "work_orders" ? "" : " AND deleted_at IS NULL";   // work orders are closed or cancelled, not deleted
+  $rows = q("SELECT * FROM $table WHERE $key = ? AND org_id = ?" . $live, [(int) $id, $uid]);
   if (!$rows) fail($what . " not found");
   return $rows[0];
 }
@@ -79,8 +84,10 @@ function log_event($appointment_id, $title, $detail = null) {
 
 // the service lines of a work order, each with its service tasks
 function service_lines($work_order_id) {
-  $rows = q("SELECT l.line_id, l.quantity, i.item_id, i.name, i.description, i.unit, i.unit_price, i.duration_min
-    FROM work_order_services l JOIN catalog_items i ON i.item_id = l.item_id WHERE l.work_order_id = ? ORDER BY l.line_id", [$work_order_id]);
+  global $uid;
+  $rows = q("SELECT l.line_id, l.qty AS quantity, i.item_id, i.name, i.description, i.unit, i.unit_price, i.duration_min
+    FROM work_order_lines l JOIN catalog_items i ON i.item_id = l.item_id
+    WHERE l.work_order_id = ? AND l.org_id = ? AND l.line_type = 'Service' ORDER BY l.line_id", [$work_order_id, $uid]);
   foreach ($rows as &$r) {
     $r["tasks"] = q("SELECT task_id, name, duration_min FROM catalog_service_tasks WHERE item_id = ? ORDER BY task_id", [$r["item_id"]]);
   }
@@ -88,7 +95,7 @@ function service_lines($work_order_id) {
 }
 function contact_assets($contact_id) {
   global $uid;
-  return q("SELECT asset_id, name FROM assets WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY name", [$contact_id, $uid]);
+  return q("SELECT asset_id, name FROM assets WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL ORDER BY name", [$contact_id, $uid]);
 }
 
 // stores the files posted under $key, returns their names
@@ -120,7 +127,8 @@ function add_note($appointment_id, $title, $body, $file_key) {
 
 // the chosen service lines must belong to the work order; Service is mandatory when the work order has lines
 function read_lines($in, $work_order_id, &$e) {
-  $all = array_map("intval", array_column(q("SELECT line_id FROM work_order_services WHERE work_order_id = ?", [$work_order_id]), "line_id"));
+  global $uid;
+  $all = array_map("intval", array_column(q("SELECT line_id FROM work_order_lines WHERE work_order_id = ? AND org_id = ? AND line_type = 'Service' AND item_id IS NOT NULL", [$work_order_id, $uid]), "line_id"));
   $ids = array_values(array_intersect($all, array_map("intval", (array) ($in["line_ids"] ?? []))));
   if ($all && !$ids) $e["service"] = "Service is mandatory";
   return $ids;
@@ -171,23 +179,24 @@ function read_schedule($in, &$e) {
   }
   $assigned = null;
   if (!empty($in["assigned_to"])) {
-    // the account owner is the only service resource until the Users module exists
-    if ((int) $in["assigned_to"] !== $uid) $e["resource"] = "Service resource not found";
-    else $assigned = $uid;
+    // the service resource is an active workforce user of the organization
+    $found = q("SELECT user_id FROM users WHERE user_id = ? AND org_id = ? AND status = 'Active'", [(int) $in["assigned_to"], $uid]);
+    if (!$found) $e["resource"] = "Service resource not found";
+    else $assigned = (int) $found[0]["user_id"];
   }
   return [$kind, $start, $end, $duration, $assigned];
 }
 
 // the columns every list row and the detail page need
-$SELECT = "SELECT a.*, COALESCE(a.summary, w.summary) AS summary, w.work_order_number, c.full_name AS contact_name, c.email AS contact_email,
+$SELECT = "SELECT a.*, COALESCE(a.summary, w.summary) AS summary, w.work_order_no AS work_order_number, c.full_name AS contact_name, c.email AS contact_email,
     c.phone AS contact_phone, c.mobile AS contact_mobile, r.full_name AS resource_name, r.email AS resource_email, s.name AS asset_name,
-    o.full_name AS owner_name, o.email AS owner_email,
+    TRIM(CONCAT(COALESCE(o.first_name, ''), ' ', COALESCE(o.last_name, ''))) AS owner_name, o.email AS owner_email,
     ad.address_name, ad.street_1, ad.street_2, ad.city, ad.state, ad.zip_code, ad.country
   FROM service_appointments a
   JOIN work_orders w ON w.work_order_id = a.work_order_id
   JOIN contacts c ON c.contact_id = a.contact_id
-  JOIN signup o ON o.signup_id = a.signup_id
-  LEFT JOIN signup r ON r.signup_id = a.assigned_to
+  JOIN users o ON o.org_id = a.org_id AND o.is_org_admin = 1
+  LEFT JOIN user_names r ON r.user_id = a.assigned_to
   LEFT JOIN assets s ON s.asset_id = a.asset_id
   LEFT JOIN addresses ad ON ad.address_id = a.service_address_id";
 
@@ -196,7 +205,7 @@ $action = $_GET["action"] ?? "";
 // file download is the only GET that returns something other than json
 if ($action === "download") {
   $rows = q("SELECT f.* FROM service_appointment_attachments f JOIN service_appointments a ON a.appointment_id = f.appointment_id
-    WHERE f.attachment_id = ? AND a.signup_id = ? AND a.deleted_at IS NULL", [(int) ($_GET["id"] ?? 0), $uid]);
+    WHERE f.attachment_id = ? AND a.org_id = ? AND a.deleted_at IS NULL", [(int) ($_GET["id"] ?? 0), $uid]);
   $path = $rows ? $FILES_DIR . "/" . $rows[0]["stored_name"] . ".php" : "";
   if (!$rows || !is_file($path)) { http_response_code(404); exit("File not found"); }
   $data = substr(file_get_contents($path), strlen(FILE_GUARD));
@@ -219,13 +228,13 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.signup_id = s.signup_id WHERE s.signup_id = ?", [$uid]);
+    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
-    respond(["success" => true, "user" => $u[0] + ["id" => $uid]]);
+    respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
   case "list":
     // every appointment comes at once, the page filters, sorts and pages them itself
-    $rows = q($SELECT . " WHERE a.signup_id = ? AND a.deleted_at IS NULL ORDER BY a.appointment_id DESC LIMIT 5000", [$uid]);
+    $rows = q($SELECT . " WHERE a.org_id = ? AND a.deleted_at IS NULL ORDER BY a.appointment_id DESC LIMIT 5000", [$uid]);
     respond(["success" => true, "rows" => $rows]);
 
   case "get":
@@ -246,31 +255,32 @@ try {
     $by = $_GET["by"] ?? "Name";
     if ($by === "Company") $search_sql = "? = '%%'";       // Companies does not exist yet, so only an empty search matches
     elseif ($by === "Contact") $search_sql = "c.full_name LIKE ?";
-    else $search_sql = "CONCAT(w.work_order_number, ' ', w.summary) LIKE ?";
-    $rows = q("SELECT w.work_order_id, w.work_order_number, w.summary, w.priority, w.type, c.full_name AS contact_name
+    else $search_sql = "CONCAT(w.work_order_no, ' ', w.summary) LIKE ?";
+    $rows = q("SELECT w.work_order_id, w.work_order_no AS work_order_number, w.summary, w.priority, w.type, c.full_name AS contact_name
       FROM work_orders w JOIN contacts c ON c.contact_id = w.contact_id
-      WHERE w.signup_id = ? AND w.deleted_at IS NULL AND w.status = 'New' AND $search_sql
+      WHERE w.org_id = ? AND w.status = 'New' AND $search_sql
       ORDER BY w.work_order_id DESC LIMIT 50", [$uid, $search]);
     respond(["success" => true, "rows" => $rows]);
 
   case "work_order":
     $w = own_work_order($_GET["id"] ?? 0);
+    $w["work_order_number"] = $w["work_order_no"];   // the page's name for it
     respond(["success" => true, "work_order" => $w, "services" => service_lines($w["work_order_id"]), "assets" => contact_assets($w["contact_id"])]);
 
   case "lookups":
     // the choices of the Create Work Order form
     respond(["success" => true,
-      "contacts" => q("SELECT contact_id, full_name, email, phone, mobile, service_address_id, billing_address_id FROM contacts WHERE signup_id = ? AND deleted_at IS NULL ORDER BY full_name LIMIT 500", [$uid]),
-      "services" => q("SELECT item_id, name, duration_min FROM catalog_items WHERE signup_id = ? AND type = 'Service' ORDER BY name LIMIT 500", [$uid])]);
+      "contacts" => q("SELECT contact_id, full_name, email, phone, mobile, service_address_id, billing_address_id FROM contacts WHERE org_id = ? AND deleted_at IS NULL ORDER BY full_name LIMIT 500", [$uid]),
+      "services" => q("SELECT item_id, name, duration_min FROM catalog_items WHERE org_id = ? AND type = 'Service' ORDER BY name LIMIT 500", [$uid])]);
 
   case "contact_data":
     $c = own_contact($_GET["contact_id"] ?? 0);
     respond(["success" => true, "assets" => contact_assets($c["contact_id"]),
       "addresses" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country FROM addresses
-        WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
+        WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
 
   case "resources":
-    respond(["success" => true, "rows" => q("SELECT signup_id AS id, full_name FROM signup WHERE signup_id = ?", [$uid])]);
+    respond(["success" => true, "rows" => q("SELECT user_id AS id, full_name FROM user_names WHERE org_id = ? AND status = 'Active' ORDER BY full_name", [$uid])]);
 
   case "work_order_save":
     $e = [];
@@ -293,7 +303,7 @@ try {
     if (!$c) $e["contact"] = "Contact is mandatory";
     $addresses = [];
     foreach (["service_address_id" => "Service Address", "billing_address_id" => "Billing Address"] as $f => $label) {
-      $found = $c && !empty($in[$f]) ? q("SELECT address_id FROM addresses WHERE address_id = ? AND contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $in[$f], $c["contact_id"], $uid]) : [];
+      $found = $c && !empty($in[$f]) ? q("SELECT address_id FROM addresses WHERE address_id = ? AND contact_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $in[$f], $c["contact_id"], $uid]) : [];
       if (!$found) $e[$f] = $label . " is mandatory";
       else $addresses[$f] = (int) $found[0]["address_id"];
     }
@@ -305,22 +315,24 @@ try {
     $lines = [];
     foreach ((array) ($in["services"] ?? []) as $line) {
       if (empty($line["item_id"])) continue;
-      $item = q("SELECT item_id FROM catalog_items WHERE item_id = ? AND signup_id = ? AND type = 'Service'", [(int) $line["item_id"], $uid]);
+      $item = q("SELECT item_id FROM catalog_items WHERE item_id = ? AND org_id = ? AND type = 'Service'", [(int) $line["item_id"], $uid]);
       $qty = (float) ($line["quantity"] ?? 0);
       if (!$item || $qty <= 0 || $qty > 99999) $e["services"] = "Enter a service and a quantity greater than 0";
       else $lines[] = [(int) $item[0]["item_id"], $qty];
     }
     if ($e) fail("Please fix the highlighted fields", $e);
 
-    $conn->begin_transaction();
-    q("INSERT INTO work_orders (signup_id, summary, contact_id, service_address_id, billing_address_id, priority, type, due_date, preferred_date_1, preferred_date_2, preference_note, asset_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [$uid, $summary, $c["contact_id"], $addresses["service_address_id"], $addresses["billing_address_id"], blank_null($priority), $type,
-       $dates["due_date"], $dates["preferred_date_1"], $dates["preferred_date_2"], blank_null($note), $asset]);
-    $id = new_id();
-    q("UPDATE work_orders SET work_order_number = ? WHERE work_order_id = ?", ["WO-" . $id, $id]);
-    foreach ($lines as $l) q("INSERT INTO work_order_services (work_order_id, item_id, quantity) VALUES (?, ?, ?)", [$id, $l[0], $l[1]]);
-    $conn->commit();
+    // the Work Order itself is created by the Work Orders module (ERP/includes/work_order_api.php)
+    $svc = q("SELECT * FROM addresses WHERE address_id = ? AND org_id = ?", [$addresses["service_address_id"], $uid]);
+    $bill = q("SELECT * FROM addresses WHERE address_id = ? AND org_id = ?", [$addresses["billing_address_id"], $uid]);
+    $wo_lines = [];
+    foreach ($lines as $l) $wo_lines[] = ["line_type" => "Service", "item_id" => $l[0], "qty" => $l[1]];
+    $id = create_work_order_from($uid, "", 0, [
+      "summary" => $summary, "type" => $type, "priority" => blank_null($priority), "due_date" => $dates["due_date"],
+      "company_id" => $c["company_id"] ?? null, "contact_id" => $c["contact_id"], "email" => $c["email"] ?? null, "phone" => $c["phone"] ?? null, "mobile" => $c["mobile"] ?? null,
+      "asset_id" => $asset, "service_address" => bridge_address_text($svc[0] ?? null), "billing_address" => bridge_address_text($bill[0] ?? null),
+      "service_address_id" => $addresses["service_address_id"], "billing_address_id" => $addresses["billing_address_id"],
+      "preferred_date_1" => $dates["preferred_date_1"], "preferred_date_2" => $dates["preferred_date_2"], "preference_note" => blank_null($note), "lines" => $wo_lines]);
     respond(["success" => true, "id" => $id, "message" => "Work Order created successfully"]);
 
   case "save":
@@ -340,15 +352,15 @@ try {
 
     $conn->begin_transaction();
     // numbers run AP-1, AP-2 ... inside one account
-    $n = (int) q("SELECT COUNT(*) AS n FROM service_appointments WHERE signup_id = ?", [$uid])[0]["n"] + 1;
-    q("INSERT INTO service_appointments (signup_id, appointment_number, work_order_id, contact_id, service_address_id, assigned_to, status, summary, type, asset_id,
+    $n = (int) q("SELECT COUNT(*) AS n FROM service_appointments WHERE org_id = ?", [$uid])[0]["n"] + 1;
+    q("INSERT INTO service_appointments (org_id, appointment_number, work_order_id, contact_id, company_id, service_address_id, assigned_to, status, summary, type, asset_id,
          schedule_type, scheduled_start, scheduled_end, duration_min, due_date)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      [$uid, "AP-" . $n, $wo["work_order_id"], $wo["contact_id"], $wo["service_address_id"], $assigned, $dispatch ? "Dispatched" : "Scheduled",
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      [$uid, "AP-" . $n, $wo["work_order_id"], $wo["contact_id"], $wo["company_id"], $wo["service_address_id"], $assigned, $dispatch ? "Dispatched" : "Scheduled",
        $summary, $type, $asset, $kind, $start, $end, $duration, $due]);
     $id = new_id();
     save_lines($id, $lines);
-    q("UPDATE work_orders SET status = 'In Progress' WHERE work_order_id = ?", [$wo["work_order_id"]]);
+    bridge_wo_status($uid, (int) $wo["work_order_id"], "Scheduled Appointment");
     log_event($id, "Service Appointment created");
     foreach (array_slice((array) ($in["notes"] ?? []), 0, 10) as $i => $note) add_note($id, $note["title"] ?? "", $note["body"] ?? "", "note_files_" . (int) $i);
     foreach (store_uploads("files", $id) as $name) log_event($id, "Attachment added", $name);
@@ -362,7 +374,7 @@ try {
     $lines = read_lines($in, $a["work_order_id"], $e);
     list($summary, $type, $asset) = read_about($in, $a["contact_id"], $e);
     if ($e) fail("Please fix the highlighted fields", $e);
-    q("UPDATE service_appointments SET summary = ?, type = ?, asset_id = ? WHERE appointment_id = ? AND signup_id = ?", [$summary, $type, $asset, $a["appointment_id"], $uid]);
+    q("UPDATE service_appointments SET summary = ?, type = ?, asset_id = ? WHERE appointment_id = ? AND org_id = ?", [$summary, $type, $asset, $a["appointment_id"], $uid]);
     save_lines($a["appointment_id"], $lines);
     log_event($a["appointment_id"], "Service Appointment details updated");
     respond(["success" => true, "message" => "Service Appointment updated successfully"]);
@@ -380,7 +392,7 @@ try {
     if (!$assigned && !isset($e["resource"])) $e["resource"] = "Service Resource is mandatory";
     if ($e) fail("Please fix the highlighted fields", $e);
     q("UPDATE service_appointments SET status = 'Scheduled', schedule_type = ?, scheduled_start = ?, scheduled_end = ?, duration_min = ?, assigned_to = ?, asset_id = ?, actual_start = NULL, actual_end = NULL
-       WHERE appointment_id = ? AND signup_id = ?", [$kind, $start, $end, $duration, $assigned, $asset, $a["appointment_id"], $uid]);
+       WHERE appointment_id = ? AND org_id = ?", [$kind, $start, $end, $duration, $assigned, $asset, $a["appointment_id"], $uid]);
     log_event($a["appointment_id"], "Service Appointment rescheduled", nice_time($start) . " to " . nice_time($end));
     respond(["success" => true, "message" => "Service Appointment rescheduled"]);
 
@@ -394,9 +406,10 @@ try {
     $set = "status = ?";
     if ($to === "In Progress") $set .= ", actual_start = IFNULL(actual_start, NOW())";
     if ($to === "Completed") $set .= ", actual_end = NOW()";
-    q("UPDATE service_appointments SET $set WHERE appointment_id = ? AND signup_id = ?", [$to, $a["appointment_id"], $uid]);
+    q("UPDATE service_appointments SET $set WHERE appointment_id = ? AND org_id = ?", [$to, $a["appointment_id"], $uid]);
     log_event($a["appointment_id"], "Status updated to " . $to, $reason === "" ? null : $reason);
-    if ($to === "Completed" && !empty($in["complete_work_order"])) q("UPDATE work_orders SET status = 'Completed' WHERE work_order_id = ? AND signup_id = ?", [$a["work_order_id"], $uid]);
+    if ($to === "In Progress") bridge_wo_status($uid, (int) $a["work_order_id"], "In Progress");
+    if ($to === "Completed" && !empty($in["complete_work_order"])) bridge_wo_status($uid, (int) $a["work_order_id"], "Completed");
     respond(["success" => true, "message" => "Status updated to " . $to]);
 
   case "note_save":
@@ -427,9 +440,11 @@ try {
     $n = 0;
     foreach ($ids as $id) {
       $a = own_appointment($id);
-      q("UPDATE service_appointments SET deleted_at = NOW() WHERE appointment_id = ? AND signup_id = ?", [$a["appointment_id"], $uid]);
+      q("UPDATE service_appointments SET deleted_at = NOW() WHERE appointment_id = ? AND org_id = ?", [$a["appointment_id"], $uid]);
       // a work order with no appointment left can get one again
-      q("UPDATE work_orders SET status = 'New' WHERE work_order_id = ? AND status = 'In Progress' AND NOT EXISTS (SELECT 1 FROM service_appointments WHERE work_order_id = ? AND deleted_at IS NULL)", [$a["work_order_id"], $a["work_order_id"]]);
+      $open = q("SELECT 1 FROM work_orders w WHERE w.work_order_id = ? AND w.org_id = ? AND w.status IN ('Scheduled Appointment', 'In Progress')
+        AND NOT EXISTS (SELECT 1 FROM service_appointments WHERE work_order_id = w.work_order_id AND deleted_at IS NULL)", [$a["work_order_id"], $uid]);
+      if ($open) bridge_wo_status($uid, (int) $a["work_order_id"], "New");
       $n++;
     }
     respond(["success" => true, "message" => $n === 1 ? "Record Deleted Successfully" : $n . " Records Deleted Successfully"]);

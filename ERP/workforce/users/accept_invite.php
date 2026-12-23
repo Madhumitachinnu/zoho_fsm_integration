@@ -3,6 +3,7 @@
 
 declare(strict_types=1);
 
+define('ERP_PUBLIC_PAGE', true); // invitees are not signed in
 require_once __DIR__ . '/../../includes/helpers.php';
 
 $org         = current_org();

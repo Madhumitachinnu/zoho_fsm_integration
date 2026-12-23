@@ -14,13 +14,16 @@ function fail($message, $errors = null) {
   respond($out);
 }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   respond(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
 }
-$uid = (int) $_SESSION["user_id"];
+$uid = (int) ($_SESSION["org_id"] ?? 0);      // the organization (tenant): every row is filtered by it
+$sid = (int) $_SESSION["user_id"];              // the signed-in account (signup)
+$me = (int) ($_SESSION["fsm_user_id"] ?? 0);    // the workforce user acting inside the org (users.user_id)
 session_write_close();
 
 require "../../../DB/db.php";
+require_once __DIR__ . "/../../includes/legacy_bridge.php";
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $STATUSES = ["New", "Waiting For Approval", "Approved", "Converted to Work Order", "Rejected", "Expired", "Cancelled"];
@@ -53,26 +56,26 @@ function read_day($v) {
 
 function own_estimate($id) {
   global $uid;
-  $rows = q("SELECT * FROM estimates WHERE estimate_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM estimates WHERE estimate_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
   if (!$rows) fail("Estimate not found");
   return $rows[0];
 }
 function own_contact($id) {
   global $uid;
-  $rows = q("SELECT * FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM contacts WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
   if (!$rows) fail("Contact not found");
   return $rows[0];
 }
 // an address that belongs to the contact
 function own_address($id, $contact_id) {
   global $uid;
-  $rows = q("SELECT * FROM addresses WHERE address_id = ? AND contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, (int) $contact_id, $uid]);
+  $rows = q("SELECT * FROM addresses WHERE address_id = ? AND contact_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, (int) $contact_id, $uid]);
   return $rows ? $rows[0] : null;
 }
 function log_event($estimate_id, $title, $detail = null) {
-  global $uid;
+  global $me;
   q("INSERT INTO estimate_timeline (estimate_id, title, detail, created_by) VALUES (?, ?, ?, ?)",
-    [$estimate_id, mb_substr($title, 0, 255), $detail === null ? null : mb_substr($detail, 0, 1000), $uid]);
+    [$estimate_id, mb_substr($title, 0, 255), $detail === null ? null : mb_substr($detail, 0, 1000), $me]);
 }
 function remove_files($rows) {
   global $FILES_DIR;
@@ -113,15 +116,15 @@ function book_price($item, $book, $rates) {
 
 // the columns every list row and the detail page need
 $SELECT = "SELECT e.*, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, o.full_name AS owner_name, o.email AS owner_email, sa.territory AS territory,
-    a.name AS asset_name, pb.name AS price_book_name, rq.request_number, w.work_order_number,
+    a.name AS asset_name, pb.name AS price_book_name, rq.request_number, w.work_order_no AS work_order_number,
     sa.address_name AS service_name, sa.street_1 AS service_street_1, sa.street_2 AS service_street_2, sa.city AS service_city,
     sa.state AS service_state, sa.zip_code AS service_zip, sa.country AS service_country,
     ba.address_name AS billing_name, ba.street_1 AS billing_street_1, ba.street_2 AS billing_street_2, ba.city AS billing_city,
     ba.state AS billing_state, ba.zip_code AS billing_zip, ba.country AS billing_country
   FROM estimates e
   JOIN contacts c ON c.contact_id = e.contact_id
-  JOIN signup o ON o.signup_id = e.owner_id
-  LEFT JOIN business b ON b.signup_id = e.signup_id
+  JOIN user_names o ON o.user_id = e.owner_id
+  LEFT JOIN business b ON b.org_id = e.org_id
   LEFT JOIN assets a ON a.asset_id = e.asset_id
   LEFT JOIN price_books pb ON pb.price_book_id = e.price_book_id
   LEFT JOIN requests rq ON rq.request_id = e.request_id
@@ -132,7 +135,7 @@ $SELECT = "SELECT e.*, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contac
 $action = $_GET["action"] ?? "";
 
 if ($action === "download") {
-  $rows = q("SELECT a.* FROM estimate_attachments a JOIN estimates e ON e.estimate_id = a.estimate_id WHERE a.attachment_id = ? AND e.signup_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
+  $rows = q("SELECT a.* FROM estimate_attachments a JOIN estimates e ON e.estimate_id = a.estimate_id WHERE a.attachment_id = ? AND e.org_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
   if (!$rows || !is_file($FILES_DIR . "/" . $rows[0]["stored_name"] . ".php")) { http_response_code(404); exit("File not found"); }
   header("Content-Type: application/octet-stream");
   header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($rows[0]["file_name"]));
@@ -154,25 +157,25 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.signup_id = s.signup_id WHERE s.signup_id = ?", [$uid]);
+    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
-    respond(["success" => true, "user" => $u[0] + ["id" => $uid]]);
+    respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
   case "list":
-    respond(["success" => true, "rows" => q($SELECT . " WHERE e.signup_id = ? AND e.deleted_at IS NULL ORDER BY e.estimate_id DESC LIMIT 5000", [$uid])]);
+    respond(["success" => true, "rows" => q($SELECT . " WHERE e.org_id = ? AND e.deleted_at IS NULL ORDER BY e.estimate_id DESC LIMIT 5000", [$uid])]);
 
   case "get":
     $e = own_estimate($_GET["id"] ?? 0);
     $rows = q($SELECT . " WHERE e.estimate_id = ?", [$e["estimate_id"]]);
     respond(["success" => true, "estimate" => $rows[0],
       "lines" => q("SELECT * FROM estimate_line_items WHERE estimate_id = ? ORDER BY sort_order, line_id", [$e["estimate_id"]]),
-      "timeline" => q("SELECT t.title, t.detail, t.created_at, s.full_name AS by_name FROM estimate_timeline t LEFT JOIN signup s ON s.signup_id = t.created_by WHERE t.estimate_id = ? ORDER BY t.event_id DESC", [$e["estimate_id"]]),
+      "timeline" => q("SELECT t.title, t.detail, t.created_at, s.full_name AS by_name FROM estimate_timeline t LEFT JOIN user_names s ON s.user_id = t.created_by WHERE t.estimate_id = ? ORDER BY t.event_id DESC", [$e["estimate_id"]]),
       "notes" => q("SELECT note_id, title, body, created_at FROM estimate_notes WHERE estimate_id = ? ORDER BY note_id DESC", [$e["estimate_id"]]),
       "files" => q("SELECT attachment_id, note_id, file_name, size, created_at FROM estimate_attachments WHERE estimate_id = ? ORDER BY attachment_id DESC", [$e["estimate_id"]])]);
 
   case "request":
     // the values the Convert to Estimate form starts with
-    $r = q("SELECT request_id, request_number, summary, contact_id, asset_id, email, phone, mobile, service_address_id, billing_address_id FROM requests WHERE request_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) ($_GET["id"] ?? 0), $uid]);
+    $r = q("SELECT request_id, request_number, summary, contact_id, asset_id, email, phone, mobile, service_address_id, billing_address_id FROM requests WHERE request_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) ($_GET["id"] ?? 0), $uid]);
     if (!$r) fail("Request not found");
     respond(["success" => true, "request" => $r[0]]);
 
@@ -180,33 +183,33 @@ try {
     $s = "%" . text($_GET["search"] ?? "") . "%";
     respond(["success" => true, "rows" => q("SELECT c.contact_id, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS full_name, c.email, c.phone, c.mobile, c.company_id, c.price_book_id, p.name AS price_book_name
       FROM contacts c LEFT JOIN price_books p ON p.price_book_id = c.price_book_id
-      WHERE c.signup_id = ? AND c.deleted_at IS NULL AND (TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) LIKE ? OR c.email LIKE ?) ORDER BY c.full_name LIMIT 100", [$uid, $s, $s])]);
+      WHERE c.org_id = ? AND c.deleted_at IS NULL AND (TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) LIKE ? OR c.email LIKE ?) ORDER BY c.full_name LIMIT 100", [$uid, $s, $s])]);
 
   case "assets":
     $sql = "SELECT a.asset_id, a.name, a.asset_number, a.created_at, i.name AS service_name, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, ad.address_name
       FROM assets a JOIN contacts c ON c.contact_id = a.contact_id
       LEFT JOIN catalog_items i ON i.item_id = a.item_id LEFT JOIN addresses ad ON ad.address_id = a.address_id
-      WHERE a.signup_id = ? AND a.deleted_at IS NULL";
+      WHERE a.org_id = ? AND a.deleted_at IS NULL";
     $p = [$uid];
     if (!empty($_GET["contact_id"])) { $sql .= " AND a.contact_id = ?"; $p[] = (int) $_GET["contact_id"]; }
     respond(["success" => true, "rows" => q($sql . " ORDER BY a.name LIMIT 100", $p)]);
 
   case "price_books":
-    respond(["success" => true, "rows" => q("SELECT price_book_id, name, type FROM price_books WHERE signup_id = ? ORDER BY name LIMIT 100", [$uid])]);
+    respond(["success" => true, "rows" => q("SELECT price_book_id, name, type FROM price_books WHERE org_id = ? ORDER BY name LIMIT 100", [$uid])]);
 
   case "addresses":
     $c = own_contact($_GET["contact_id"] ?? 0);
     respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude FROM addresses
-      WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
+      WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
 
   case "items":
     // services or parts, each with the price it has in the chosen price book
     $type = ($_GET["kind"] ?? "") === "Part" ? "Goods" : "Service";
-    $items = q("SELECT item_id, name, description, unit, unit_price FROM catalog_items WHERE signup_id = ? AND type = ? ORDER BY name LIMIT 500", [$uid, $type]);
+    $items = q("SELECT item_id, name, description, unit, unit_price FROM catalog_items WHERE org_id = ? AND type = ? ORDER BY name LIMIT 500", [$uid, $type]);
     $book = null;
     $rates = [];
     if (!empty($_GET["price_book_id"])) {
-      $b = q("SELECT * FROM price_books WHERE price_book_id = ? AND signup_id = ?", [(int) $_GET["price_book_id"], $uid]);
+      $b = q("SELECT * FROM price_books WHERE price_book_id = ? AND org_id = ?", [(int) $_GET["price_book_id"], $uid]);
       if ($b) {
         $book = $b[0];
         foreach (q("SELECT item_id, custom_rate FROM price_book_items WHERE price_book_id = ?", [$book["price_book_id"]]) as $row) $rates[$row["item_id"]] = $row["custom_rate"];
@@ -245,17 +248,17 @@ try {
     }
     $asset_id = null;
     if (!empty($in["asset_id"])) {
-      $a = q("SELECT asset_id FROM assets WHERE asset_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $in["asset_id"], $uid]);
+      $a = q("SELECT asset_id FROM assets WHERE asset_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $in["asset_id"], $uid]);
       if (!$a) $err["asset_id"] = "Asset not found"; else $asset_id = (int) $a[0]["asset_id"];
     }
     $book_id = null;
     if (!empty($in["price_book_id"])) {
-      $b = q("SELECT price_book_id FROM price_books WHERE price_book_id = ? AND signup_id = ?", [(int) $in["price_book_id"], $uid]);
+      $b = q("SELECT price_book_id FROM price_books WHERE price_book_id = ? AND org_id = ?", [(int) $in["price_book_id"], $uid]);
       if ($b) $book_id = (int) $b[0]["price_book_id"];
     }
     $request_id = null;
     if (!empty($in["request_id"])) {
-      $rq = q("SELECT request_id, status FROM requests WHERE request_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $in["request_id"], $uid]);
+      $rq = q("SELECT request_id, status FROM requests WHERE request_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $in["request_id"], $uid]);
       if ($rq) $request_id = (int) $rq[0]["request_id"];
     }
     $dtype = ($in["discount_type"] ?? "Percent") === "Currency" ? "Currency" : "Percent";
@@ -286,7 +289,7 @@ try {
       if ($price < 0) { $err["lines"] = "List Price cannot be negative"; break; }
       $item = null;
       if (!empty($ln["item_id"])) {
-        $row = q("SELECT item_id FROM catalog_items WHERE item_id = ? AND signup_id = ?", [(int) $ln["item_id"], $uid]);
+        $row = q("SELECT item_id FROM catalog_items WHERE item_id = ? AND org_id = ?", [(int) $ln["item_id"], $uid]);
         if ($row) $item = (int) $row[0]["item_id"];
       }
       if ($kind === "Service" && !$opt) $services++;
@@ -306,21 +309,21 @@ try {
       $service["address_id"], $billing ? $billing["address_id"] : null, $book_id, $discount, $dtype, $adjust, $sub, $grand, blank_null($terms), $retainer, $retainer_pct];
     if ($old) {
       q("UPDATE estimates SET summary = ?, expiry_date = ?, contact_id = ?, company_id = ?, asset_id = ?, email = ?, phone = ?, mobile = ?, service_address_id = ?, billing_address_id = ?,
-         price_book_id = ?, discount = ?, discount_type = ?, adjustment = ?, sub_total = ?, grand_total = ?, terms = ?, retainer_invoice = ?, retainer_percentage = ? WHERE estimate_id = ? AND signup_id = ?", array_merge($vals, [$id, $uid]));
+         price_book_id = ?, discount = ?, discount_type = ?, adjustment = ?, sub_total = ?, grand_total = ?, terms = ?, retainer_invoice = ?, retainer_percentage = ? WHERE estimate_id = ? AND org_id = ?", array_merge($vals, [$id, $uid]));
       q("DELETE FROM estimate_line_items WHERE estimate_id = ?", [$id]);
       log_event($id, "Estimate updated");
       $msg = "Updated Successfully";
     } else {
       q("INSERT INTO estimates (summary, expiry_date, contact_id, company_id, asset_id, email, phone, mobile, service_address_id, billing_address_id, price_book_id, discount, discount_type,
-         adjustment, sub_total, grand_total, terms, retainer_invoice, retainer_percentage, signup_id, owner_id, request_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-        array_merge($vals, [$uid, $uid, $request_id]));
+         adjustment, sub_total, grand_total, terms, retainer_invoice, retainer_percentage, org_id, owner_id, request_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        array_merge($vals, [$uid, $me, $request_id]));
       $id = new_id();
       q("UPDATE estimates SET estimate_number = ? WHERE estimate_id = ?", ["ES" . $id, $id]);
       log_event($id, "Estimate created");
       if ($request_id) {
         // the request moves on to "Estimate Created"
         q("UPDATE requests SET status = 'Estimate Created' WHERE request_id = ? AND status IN ('Draft', 'New', 'Estimate Rejected')", [$request_id]);
-        q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$request_id, "Estimate created", "ES" . $id, $uid]);
+        q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$request_id, "Estimate created", "ES" . $id, $me]);
       }
       // files and notes added in the create form
       if (!empty($_FILES["files"])) { store_uploads($id, null); log_event($id, "Attachment created", implode(", ", $_FILES["files"]["name"])); }
@@ -356,7 +359,7 @@ try {
     foreach ($ids as $id) {
       $e = own_estimate($id);
       // the column name comes from the fixed list above
-      q("UPDATE estimates SET $field = ? WHERE estimate_id = ? AND signup_id = ?", [blank_null($value), $e["estimate_id"], $uid]);
+      q("UPDATE estimates SET $field = ? WHERE estimate_id = ? AND org_id = ?", [blank_null($value), $e["estimate_id"], $uid]);
       log_event($e["estimate_id"], "Estimate updated");
     }
     respond(["success" => true, "message" => "Updated Successfully"]);
@@ -377,37 +380,44 @@ try {
     list($from, $to, $line) = $flow[$do];
     if (!in_array($e["status"], $from, true)) fail("An estimate that is " . $e["status"] . " cannot be changed to " . $to);
     $conn->begin_transaction();
-    q("UPDATE estimates SET status = ?, status_changed_at = NOW() WHERE estimate_id = ? AND signup_id = ?", [$to, $e["estimate_id"], $uid]);
+    q("UPDATE estimates SET status = ?, status_changed_at = NOW() WHERE estimate_id = ? AND org_id = ?", [$to, $e["estimate_id"], $uid]);
     log_event($e["estimate_id"], $line);
     if ($to === "Rejected" && $e["request_id"]) {
       q("UPDATE requests SET status = 'Estimate Rejected' WHERE request_id = ? AND status = 'Estimate Created'", [$e["request_id"]]);
-      q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$e["request_id"], "Estimate rejected", $e["estimate_number"], $uid]);
+      q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$e["request_id"], "Estimate rejected", $e["estimate_number"], $me]);
     }
     $conn->commit();
     respond(["success" => true, "message" => "Updated Successfully"]);
 
   case "convert":
-    // Convert to Work Order: the Work Orders module is not built yet, so this creates the work order row the other modules already use
+    // Convert to Work Order: the Work Order is created by the Work Orders module (ERP/includes/work_order_api.php)
     $e = own_estimate($in["estimate_id"] ?? 0);
     if ($e["status"] !== "Approved") fail("Only an approved estimate can be converted to a work order");
-    $conn->begin_transaction();
-    q("INSERT INTO work_orders (signup_id, summary, contact_id, service_address_id) VALUES (?, ?, ?, ?)", [$uid, mb_substr($e["summary"], 0, 255), $e["contact_id"], $e["service_address_id"]]);
-    $wid = new_id();
-    q("UPDATE work_orders SET work_order_number = ? WHERE work_order_id = ?", ["WO-" . $wid, $wid]);
-    q("UPDATE estimates SET work_order_id = ?, status = 'Converted to Work Order', status_changed_at = NOW() WHERE estimate_id = ?", [$wid, $e["estimate_id"]]);
-    log_event($e["estimate_id"], "Converted to work order", "WO-" . $wid);
-    if ($e["request_id"]) {
-      q("UPDATE requests SET work_order_id = ?, status = 'Work In Progress' WHERE request_id = ?", [$wid, $e["request_id"]]);
-      q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$e["request_id"], "Converted to work order", "WO-" . $wid, $uid]);
+    $svc = $e["service_address_id"] ? own_address($e["service_address_id"], $e["contact_id"]) : null;
+    $bill = $e["billing_address_id"] ? own_address($e["billing_address_id"], $e["contact_id"]) : null;
+    // the lines the customer approved (optional lines are left out), keeping the price quoted in the estimate
+    $lines = [];
+    foreach (q("SELECT * FROM estimate_line_items WHERE estimate_id = ? AND is_optional = 0 ORDER BY sort_order, line_id", [$e["estimate_id"]]) as $l) {
+      $lines[] = ["line_type" => $l["kind"] === "Part" ? "Parts" : "Service", "item_id" => $l["item_id"], "item_name" => $l["item_name"],
+        "description" => $l["description"], "unit" => $l["unit"] ?: "Unit", "qty" => (float) $l["quantity"], "unit_price" => (float) $l["list_price"], "keep_price" => true];
     }
-    $conn->commit();
+    $wid = bridge_create_work_order($uid, $me, "estimate", (int) $e["estimate_id"], $e, $svc, $bill, $lines, [
+      "discount_type" => $e["discount_type"] === "Currency" ? "flat" : "percent", "discount_value" => (float) $e["discount"], "adjustment" => (float) $e["adjustment"]]);
+    $wo = q("SELECT work_order_no FROM work_orders WHERE work_order_id = ? AND org_id = ?", [$wid, $uid]);
+    $wo_no = $wo ? $wo[0]["work_order_no"] : "WO-" . $wid;
+    q("UPDATE estimates SET work_order_id = ?, status = 'Converted to Work Order', status_changed_at = NOW() WHERE estimate_id = ? AND org_id = ?", [$wid, $e["estimate_id"], $uid]);
+    log_event($e["estimate_id"], "Converted to work order", $wo_no);
+    if ($e["request_id"]) {
+      q("UPDATE requests SET work_order_id = ?, status = 'Work In Progress' WHERE request_id = ? AND org_id = ?", [$wid, $e["request_id"], $uid]);
+      q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)", [$e["request_id"], "Converted to work order", $wo_no, $me]);
+    }
     respond(["success" => true, "message" => "Converted to Work Order Successfully"]);
 
   case "owner_change":
     $e = own_estimate($in["estimate_id"] ?? 0);
-    // the account owner is the only user until the Users module exists
-    if ((int) ($in["owner_id"] ?? 0) !== $uid) fail("User not found");
-    q("UPDATE estimates SET owner_id = ? WHERE estimate_id = ?", [$uid, $e["estimate_id"]]);
+    $owner = q("SELECT user_id FROM users WHERE user_id = ? AND org_id = ? AND status = 'Active'", [(int) ($in["owner_id"] ?? 0), $uid]);
+    if (!$owner) fail("User not found");
+    q("UPDATE estimates SET owner_id = ? WHERE estimate_id = ? AND org_id = ?", [$owner[0]["user_id"], $e["estimate_id"], $uid]);
     log_event($e["estimate_id"], "Owner changed");
     respond(["success" => true, "message" => "Updated Successfully"]);
 
@@ -416,7 +426,7 @@ try {
     if (!is_array($ids) || !$ids) fail("Nothing selected");
     foreach ($ids as $id) {
       $e = own_estimate($id);
-      q("UPDATE estimates SET deleted_at = NOW() WHERE estimate_id = ? AND signup_id = ?", [$e["estimate_id"], $uid]);
+      q("UPDATE estimates SET deleted_at = NOW() WHERE estimate_id = ? AND org_id = ?", [$e["estimate_id"], $uid]);
     }
     respond(["success" => true, "message" => "Deleted Successfully"]);
 
@@ -439,7 +449,7 @@ try {
     respond(["success" => true]);
 
   case "note_delete":
-    $rows = q("SELECT n.* FROM estimate_notes n JOIN estimates e ON e.estimate_id = n.estimate_id WHERE n.note_id = ? AND e.signup_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
+    $rows = q("SELECT n.* FROM estimate_notes n JOIN estimates e ON e.estimate_id = n.estimate_id WHERE n.note_id = ? AND e.org_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
     if (!$rows) fail("Note not found");
     $files = q("SELECT stored_name FROM estimate_attachments WHERE note_id = ?", [$rows[0]["note_id"]]);
     q("DELETE FROM estimate_notes WHERE note_id = ?", [$rows[0]["note_id"]]);
@@ -454,7 +464,7 @@ try {
     respond(["success" => true]);
 
   case "file_delete":
-    $rows = q("SELECT a.* FROM estimate_attachments a JOIN estimates e ON e.estimate_id = a.estimate_id WHERE a.attachment_id = ? AND e.signup_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
+    $rows = q("SELECT a.* FROM estimate_attachments a JOIN estimates e ON e.estimate_id = a.estimate_id WHERE a.attachment_id = ? AND e.org_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
     if (!$rows) fail("File not found");
     q("DELETE FROM estimate_attachments WHERE attachment_id = ?", [$rows[0]["attachment_id"]]);
     remove_files($rows);

@@ -7,8 +7,8 @@ USE zoho_fsm;
 
 CREATE TABLE IF NOT EXISTS contacts (
   contact_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
-  company_id INT NULL,                    -- plain column for now: Companies does not exist yet
+  org_id INT UNSIGNED NOT NULL,
+  company_id INT UNSIGNED NULL,           -- the Company (customers/companies) this contact works for
   price_book_id INT NULL,
   service_address_id INT NULL,
   billing_address_id INT NULL,
@@ -23,9 +23,10 @@ CREATE TABLE IF NOT EXISTS contacts (
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted_at DATETIME NULL,
   CONSTRAINT pk_contacts PRIMARY KEY (contact_id),
-  CONSTRAINT fk_contacts_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
+  CONSTRAINT fk_contacts_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_contacts_company FOREIGN KEY (company_id) REFERENCES companies (company_id) ON DELETE SET NULL,
   CONSTRAINT fk_contacts_price_book FOREIGN KEY (price_book_id) REFERENCES price_books (price_book_id) ON DELETE SET NULL,
-  INDEX idx_contacts_signup (signup_id),
+  INDEX idx_contacts_signup (org_id),
   INDEX idx_contacts_email (email),
   INDEX idx_contacts_last_name (last_name),
   INDEX idx_contacts_company (company_id)
@@ -33,7 +34,7 @@ CREATE TABLE IF NOT EXISTS contacts (
 
 CREATE TABLE IF NOT EXISTS addresses (
   address_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   contact_id INT NOT NULL,
   address_name VARCHAR(100) NOT NULL,
   street_1 VARCHAR(150) NULL,
@@ -46,7 +47,7 @@ CREATE TABLE IF NOT EXISTS addresses (
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted_at DATETIME NULL,
   CONSTRAINT pk_addresses PRIMARY KEY (address_id),
-  CONSTRAINT fk_addresses_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
+  CONSTRAINT fk_addresses_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
   CONSTRAINT fk_addresses_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
   INDEX idx_addresses_contact (contact_id)
 ) ENGINE=InnoDB;
@@ -101,17 +102,17 @@ CREATE TABLE IF NOT EXISTS contact_timeline (
 
 CREATE TABLE IF NOT EXISTS contact_views (
   view_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   name VARCHAR(150) NOT NULL,
   criteria TEXT NOT NULL,
   columns_json TEXT NOT NULL,
   CONSTRAINT pk_contact_views PRIMARY KEY (view_id),
-  CONSTRAINT fk_contact_views_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT fk_contact_views_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS contact_imports (
   import_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   file_name VARCHAR(255) NOT NULL,
   module VARCHAR(50) NOT NULL DEFAULT 'Contacts',
   status ENUM('Scheduled', 'Completed', 'Failed') NOT NULL DEFAULT 'Scheduled',
@@ -119,7 +120,8 @@ CREATE TABLE IF NOT EXISTS contact_imports (
   added INT NOT NULL DEFAULT 0,
   updated INT NOT NULL DEFAULT 0,
   skipped INT NOT NULL DEFAULT 0,
+  imported_by INT UNSIGNED NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_contact_imports PRIMARY KEY (import_id),
-  CONSTRAINT fk_contact_imports_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT fk_contact_imports_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;

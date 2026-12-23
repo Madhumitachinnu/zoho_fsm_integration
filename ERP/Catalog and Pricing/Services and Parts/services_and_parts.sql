@@ -4,7 +4,7 @@ USE zoho_fsm;
 
 CREATE TABLE IF NOT EXISTS catalog_items (
   item_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   type ENUM('Service', 'Goods') NOT NULL,
   name VARCHAR(255) NOT NULL,
   description TEXT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS catalog_items (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_catalog_items PRIMARY KEY (item_id),
-  CONSTRAINT fk_catalog_items_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT fk_catalog_items_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS catalog_service_tasks (
@@ -31,11 +31,11 @@ CREATE TABLE IF NOT EXISTS catalog_service_tasks (
 
 CREATE TABLE IF NOT EXISTS catalog_job_sheets (
   job_sheet_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   name VARCHAR(150) NOT NULL,
   CONSTRAINT pk_catalog_job_sheets PRIMARY KEY (job_sheet_id),
-  CONSTRAINT uq_catalog_job_sheets UNIQUE (signup_id, name),
-  CONSTRAINT fk_catalog_job_sheets_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT uq_catalog_job_sheets UNIQUE (org_id, name),
+  CONSTRAINT fk_catalog_job_sheets_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS catalog_item_job_sheets (
@@ -81,11 +81,11 @@ CREATE TABLE IF NOT EXISTS catalog_timeline (
 
 CREATE TABLE IF NOT EXISTS catalog_views (
   view_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   name VARCHAR(150) NOT NULL,
   criteria TEXT NOT NULL,
   columns_json TEXT NOT NULL,
   CONSTRAINT pk_catalog_views PRIMARY KEY (view_id),
-  CONSTRAINT fk_catalog_views_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT fk_catalog_views_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 

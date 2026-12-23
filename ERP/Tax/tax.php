@@ -34,11 +34,11 @@ $gst_state_codes = [
   "Telangana" => "36", "Andhra Pradesh" => "37", "Ladakh" => "38"
 ];
 
-if (empty($_SESSION["user_id"])) reply(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
-$user_id = (int) $_SESSION["user_id"];
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) reply(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
+$user_id = (int) ($_SESSION["org_id"] ?? 0); // the organization (tenant) of the signed-in account
 
 try {
-  $find = $conn->prepare("SELECT country, state, timezone FROM business WHERE signup_id = ?");
+  $find = $conn->prepare("SELECT country, state, timezone FROM business WHERE org_id = ?");
   $find->bind_param("i", $user_id);
   $find->execute();
   $business = $find->get_result()->fetch_assoc();
@@ -120,18 +120,18 @@ try {
   if ($errors) reply(["success" => false, "errors" => $errors]);
 
   $conn->begin_transaction();
-  $save = $conn->prepare("INSERT INTO tax_configuration (signup_id, collects_tax, tax_reg_no, tax_date) VALUES (?, ?, ?, ?)
+  $save = $conn->prepare("INSERT INTO tax_configuration (org_id, collects_tax, tax_reg_no, tax_date) VALUES (?, ?, ?, ?)
     ON DUPLICATE KEY UPDATE collects_tax = VALUES(collects_tax), tax_reg_no = VALUES(tax_reg_no), tax_date = VALUES(tax_date)");
   $save->bind_param("isss", $user_id, $choice, $reg_no, $date);
   $save->execute();
   $save->close();
 
-  $clear = $conn->prepare("DELETE FROM tax_rate WHERE signup_id = ?");
+  $clear = $conn->prepare("DELETE FROM tax_rate WHERE org_id = ?");
   $clear->bind_param("i", $user_id);
   $clear->execute();
   $clear->close();
 
-  $add = $conn->prepare("INSERT INTO tax_rate (signup_id, tax_name, tax_percentage, tax_authority) VALUES (?, ?, ?, ?)");
+  $add = $conn->prepare("INSERT INTO tax_rate (org_id, tax_name, tax_percentage, tax_authority) VALUES (?, ?, ?, ?)");
   foreach ($taxes as [$name, $rate, $authority]) {
     $add->bind_param("isss", $user_id, $name, $rate, $authority);
     $add->execute();

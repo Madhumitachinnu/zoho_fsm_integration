@@ -4,13 +4,14 @@ Internal learning replica built with PHP 8 (PDO), MySQL (InnoDB, `utf8mb4`), Boo
 
 ## 1. XAMPP & Database Setup
 1. Start **Apache** and **MySQL** in XAMPP Control Panel.
-2. Open phpMyAdmin (`http://localhost/phpmyadmin`) and import `DB/install_all.sql` (creates `zoho_fsm`, all 47 tables including temporary teammate dependency stubs, and built-in seed data).
+2. Open phpMyAdmin (`http://localhost/phpmyadmin`) and import `DB/install_all.sql` (creates `zoho_fsm`, all tables of every module, and built-in seed data).
    - To rebuild `DB/install_all.sql` from `DB/install_order.md`:
      ```bash
      php DB/build_install.php
      ```
    - Optional demo data: import `DB/seed_demo.sql`.
-3. Open `http://localhost/ZohoFSM_Task/ERP/` in Chrome.
+3. Copy `DB/.env.example` to `DB/.env` (DB credentials, Google/LinkedIn keys, Gmail sender).
+4. Open `http://localhost/<folder>/Web/LandingPage/landing_page.html`, sign up, verify the OTP, finish getting started. Your account gets its own organization (see `Documents/integration/integration_notes.md`).
 
 ## 2. Implemented Modules
 - **Home**: Dashboard (`ERP/home/dashboard/dashboard.php`)

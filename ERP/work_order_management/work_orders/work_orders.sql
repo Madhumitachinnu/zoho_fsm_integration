@@ -20,6 +20,8 @@ CREATE TABLE IF NOT EXISTS `work_orders` (
   `asset_id` INT UNSIGNED NULL,
   `service_address` TEXT NULL,
   `billing_address` TEXT NULL,
+  `service_address_id` INT NULL,
+  `billing_address_id` INT NULL,
   `territory_id` INT UNSIGNED NULL,
   `preferred_date_1` DATE NULL,
   `preferred_date_2` DATE NULL,

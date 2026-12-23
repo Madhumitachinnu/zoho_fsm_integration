@@ -3,6 +3,7 @@
 header("Content-Type: application/json");
 session_start();
 require "../../DB/db.php";
+require "../../DB/tenant.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
   echo json_encode(["success" => false, "message" => "Invalid request"]);
@@ -116,10 +117,11 @@ try {
   $_SESSION["signin_failed"] = 0;
   $_SESSION["user_id"] = (int) $user["signup_id"];
   $_SESSION["user_name"] = $user["full_name"];
+  bind_tenant($conn, (int) $user["signup_id"]); // the account's organization and workforce user
 
   // a user who has not filled in the business details goes to getting started
-  $business = $conn->prepare("SELECT 1 FROM business b JOIN tax_configuration t ON t.signup_id = b.signup_id WHERE b.signup_id = ? AND b.timezone IS NOT NULL LIMIT 1");
-  $business->bind_param("i", $user["signup_id"]);
+  $business = $conn->prepare("SELECT 1 FROM business b JOIN tax_configuration t ON t.org_id = b.org_id WHERE b.org_id = ? AND b.timezone IS NOT NULL LIMIT 1");
+  $business->bind_param("i", $_SESSION["org_id"]);
   $business->execute();
   $business->store_result();
   $setup_done = $business->num_rows > 0;

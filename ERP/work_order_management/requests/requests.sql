@@ -7,14 +7,14 @@ USE zoho_fsm;
 
 CREATE TABLE IF NOT EXISTS requests (
   request_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   request_number VARCHAR(20) NULL,
   summary TEXT NOT NULL,
   priority ENUM('Low', 'Medium', 'High', 'Critical') NULL,
   due_date DATE NULL,
   status ENUM('Draft', 'New', 'Estimate Created', 'Estimate Rejected', 'Work In Progress', 'Completed', 'Closed', 'Cannot Complete', 'Cancelled', 'Terminated') NOT NULL DEFAULT 'New',
   contact_id INT NOT NULL,
-  company_id INT NULL,                    -- plain column for now: Companies does not exist yet
+  company_id INT UNSIGNED NULL,           -- the Company (customers/companies) of the contact
   asset_id INT NULL,
   email VARCHAR(150) NULL,
   phone VARCHAR(30) NULL,
@@ -25,20 +25,20 @@ CREATE TABLE IF NOT EXISTS requests (
   preferred_date_2 DATE NULL,
   preferred_time ENUM('Any time', 'Morning', 'Afternoon', 'Evening') NULL,
   preference_note TEXT NULL,
-  work_order_id INT NULL,                 -- the work order this request was converted to
-  owner_id INT NOT NULL,
+  work_order_id INT UNSIGNED NULL,                 -- the work order this request was converted to
+  owner_id INT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted_at DATETIME NULL,
   CONSTRAINT pk_requests PRIMARY KEY (request_id),
-  CONSTRAINT fk_requests_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
-  CONSTRAINT fk_requests_owner FOREIGN KEY (owner_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
+  CONSTRAINT fk_requests_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_requests_owner FOREIGN KEY (owner_id) REFERENCES users (user_id) ON DELETE CASCADE,
   CONSTRAINT fk_requests_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
   CONSTRAINT fk_requests_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE SET NULL,
   CONSTRAINT fk_requests_service_address FOREIGN KEY (service_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL,
   CONSTRAINT fk_requests_billing_address FOREIGN KEY (billing_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL,
   CONSTRAINT fk_requests_work_order FOREIGN KEY (work_order_id) REFERENCES work_orders (work_order_id) ON DELETE SET NULL,
-  INDEX idx_requests_signup (signup_id),
+  INDEX idx_requests_signup (org_id),
   INDEX idx_requests_contact (contact_id)
 ) ENGINE=InnoDB;
 

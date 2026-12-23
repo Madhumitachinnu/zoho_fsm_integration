@@ -2,7 +2,7 @@ USE zoho_fsm;
 
 CREATE TABLE IF NOT EXISTS business (
   business_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   business_name VARCHAR(150) NOT NULL,
   industry VARCHAR(20) NOT NULL,
   industry_type VARCHAR(100) NOT NULL DEFAULT '',
@@ -14,6 +14,6 @@ CREATE TABLE IF NOT EXISTS business (
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   CONSTRAINT pk_business PRIMARY KEY (business_id),
-  CONSTRAINT uq_business_signup UNIQUE (signup_id),
-  CONSTRAINT fk_business_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT uq_business_signup UNIQUE (org_id),
+  CONSTRAINT fk_business_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 );

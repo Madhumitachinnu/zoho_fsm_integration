@@ -14,13 +14,16 @@ function fail($message, $errors = null) {
   respond($out);
 }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   respond(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
 }
-$uid = (int) $_SESSION["user_id"];
+$uid = (int) ($_SESSION["org_id"] ?? 0);      // the organization (tenant): every row is filtered by it
+$sid = (int) $_SESSION["user_id"];              // the signed-in account (signup)
+$me = (int) ($_SESSION["fsm_user_id"] ?? 0);    // the workforce user acting inside the org (users.user_id)
 session_write_close();
 
 require "../../../DB/db.php";
+require_once __DIR__ . "/../../includes/legacy_bridge.php";
 mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
 
 $PRIORITIES = ["Low", "Medium", "High", "Critical"];
@@ -59,26 +62,26 @@ function read_day($v) {
 
 function own_request($id) {
   global $uid;
-  $rows = q("SELECT * FROM requests WHERE request_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM requests WHERE request_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
   if (!$rows) fail("Request not found");
   return $rows[0];
 }
 function own_contact($id) {
   global $uid;
-  $rows = q("SELECT * FROM contacts WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM contacts WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
   if (!$rows) fail("Contact not found");
   return $rows[0];
 }
 // an address that belongs to the contact
 function own_address($id, $contact_id) {
   global $uid;
-  $rows = q("SELECT * FROM addresses WHERE address_id = ? AND contact_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, (int) $contact_id, $uid]);
+  $rows = q("SELECT * FROM addresses WHERE address_id = ? AND contact_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, (int) $contact_id, $uid]);
   return $rows ? $rows[0] : null;
 }
 function log_event($request_id, $title, $detail = null) {
-  global $uid;
+  global $me;
   q("INSERT INTO request_timeline (request_id, title, detail, created_by) VALUES (?, ?, ?, ?)",
-    [$request_id, mb_substr($title, 0, 255), $detail === null ? null : mb_substr($detail, 0, 1000), $uid]);
+    [$request_id, mb_substr($title, 0, 255), $detail === null ? null : mb_substr($detail, 0, 1000), $me]);
 }
 function remove_files($rows) {
   global $FILES_DIR;
@@ -116,15 +119,15 @@ function related_estimates($request_id) {
 
 // the columns every list row and the detail page need
 $SELECT = "SELECT r.*, c.full_name AS contact_name, o.full_name AS owner_name, o.email AS owner_email, b.business_name AS territory,
-    a.name AS asset_name, w.work_order_number,
+    a.name AS asset_name, w.work_order_no AS work_order_number,
     sa.address_name AS service_name, sa.street_1 AS service_street_1, sa.street_2 AS service_street_2, sa.city AS service_city,
     sa.state AS service_state, sa.zip_code AS service_zip, sa.country AS service_country,
     ba.address_name AS billing_name, ba.street_1 AS billing_street_1, ba.street_2 AS billing_street_2, ba.city AS billing_city,
     ba.state AS billing_state, ba.zip_code AS billing_zip, ba.country AS billing_country
   FROM requests r
   JOIN contacts c ON c.contact_id = r.contact_id
-  JOIN signup o ON o.signup_id = r.owner_id
-  LEFT JOIN business b ON b.signup_id = r.signup_id
+  JOIN user_names o ON o.user_id = r.owner_id
+  LEFT JOIN business b ON b.org_id = r.org_id
   LEFT JOIN assets a ON a.asset_id = r.asset_id
   LEFT JOIN work_orders w ON w.work_order_id = r.work_order_id
   LEFT JOIN addresses sa ON sa.address_id = r.service_address_id
@@ -134,7 +137,7 @@ $action = $_GET["action"] ?? "";
 
 // file download is the only GET that returns something other than json
 if ($action === "download") {
-  $rows = q("SELECT a.* FROM request_attachments a JOIN requests r ON r.request_id = a.request_id WHERE a.attachment_id = ? AND r.signup_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
+  $rows = q("SELECT a.* FROM request_attachments a JOIN requests r ON r.request_id = a.request_id WHERE a.attachment_id = ? AND r.org_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
   if (!$rows || !is_file($FILES_DIR . "/" . $rows[0]["stored_name"] . ".php")) { http_response_code(404); exit("File not found"); }
   header("Content-Type: application/octet-stream");
   header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($rows[0]["file_name"]));
@@ -156,19 +159,19 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.signup_id = s.signup_id WHERE s.signup_id = ?", [$uid]);
+    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
-    respond(["success" => true, "user" => $u[0] + ["id" => $uid]]);
+    respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
   case "list":
     // every request comes at once, the page filters, sorts and pages them itself
-    respond(["success" => true, "rows" => q($SELECT . " WHERE r.signup_id = ? AND r.deleted_at IS NULL ORDER BY r.request_id DESC LIMIT 5000", [$uid])]);
+    respond(["success" => true, "rows" => q($SELECT . " WHERE r.org_id = ? AND r.deleted_at IS NULL ORDER BY r.request_id DESC LIMIT 5000", [$uid])]);
 
   case "get":
     $r = own_request($_GET["id"] ?? 0);
     $rows = q($SELECT . " WHERE r.request_id = ?", [$r["request_id"]]);
     respond(["success" => true, "request" => $rows[0],
-      "timeline" => q("SELECT t.title, t.detail, t.created_at, s.full_name AS by_name FROM request_timeline t LEFT JOIN signup s ON s.signup_id = t.created_by WHERE t.request_id = ? ORDER BY t.event_id DESC", [$r["request_id"]]),
+      "timeline" => q("SELECT t.title, t.detail, t.created_at, s.full_name AS by_name FROM request_timeline t LEFT JOIN user_names s ON s.user_id = t.created_by WHERE t.request_id = ? ORDER BY t.event_id DESC", [$r["request_id"]]),
       "notes" => q("SELECT note_id, title, body, created_at FROM request_notes WHERE request_id = ? ORDER BY note_id DESC", [$r["request_id"]]),
       "files" => q("SELECT attachment_id, note_id, file_name, size, created_at FROM request_attachments WHERE request_id = ? ORDER BY attachment_id DESC", [$r["request_id"]]),
       "estimates" => related_estimates($r["request_id"])]);
@@ -176,14 +179,14 @@ try {
   case "contacts":
     $s = "%" . text($_GET["search"] ?? "") . "%";
     respond(["success" => true, "rows" => q("SELECT contact_id, full_name, email, phone, mobile, company_id, service_address_id, billing_address_id FROM contacts
-      WHERE signup_id = ? AND deleted_at IS NULL AND (full_name LIKE ? OR email LIKE ?) ORDER BY full_name LIMIT 100", [$uid, $s, $s])]);
+      WHERE org_id = ? AND deleted_at IS NULL AND (full_name LIKE ? OR email LIKE ?) ORDER BY full_name LIMIT 100", [$uid, $s, $s])]);
 
   case "assets":
     $s = "%" . text($_GET["search"] ?? "") . "%";
     $sql = "SELECT a.asset_id, a.name, a.asset_number, a.created_at, i.name AS service_name, c.full_name AS contact_name, ad.address_name
       FROM assets a JOIN contacts c ON c.contact_id = a.contact_id
       LEFT JOIN catalog_items i ON i.item_id = a.item_id LEFT JOIN addresses ad ON ad.address_id = a.address_id
-      WHERE a.signup_id = ? AND a.deleted_at IS NULL AND (a.name LIKE ? OR a.asset_number LIKE ?)";
+      WHERE a.org_id = ? AND a.deleted_at IS NULL AND (a.name LIKE ? OR a.asset_number LIKE ?)";
     $p = [$uid, $s, $s];
     if (!empty($_GET["contact_id"])) { $sql .= " AND a.contact_id = ?"; $p[] = (int) $_GET["contact_id"]; }
     respond(["success" => true, "rows" => q($sql . " ORDER BY a.name LIMIT 100", $p)]);
@@ -191,7 +194,7 @@ try {
   case "addresses":
     $c = own_contact($_GET["contact_id"] ?? 0);
     respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude FROM addresses
-      WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
+      WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
 
   case "save":
     $id = (int) ($in["request_id"] ?? 0);
@@ -229,7 +232,7 @@ try {
     }
     $asset_id = null;
     if (!empty($in["asset_id"])) {
-      $a = q("SELECT asset_id FROM assets WHERE asset_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $in["asset_id"], $uid]);
+      $a = q("SELECT asset_id FROM assets WHERE asset_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $in["asset_id"], $uid]);
       if (!$a) $e["asset_id"] = "Asset not found"; else $asset_id = (int) $a[0]["asset_id"];
     }
     if ($e) fail("Please fix the highlighted fields", $e);
@@ -239,13 +242,13 @@ try {
     if ($old) {
       q("UPDATE requests SET summary = ?, priority = ?, due_date = ?, contact_id = ?, company_id = ?, asset_id = ?, email = ?, phone = ?, mobile = ?,
          service_address_id = ?, billing_address_id = ?, preferred_date_1 = ?, preferred_date_2 = ?, preferred_time = ?, preference_note = ?
-         WHERE request_id = ? AND signup_id = ?", array_merge($vals, [$id, $uid]));
+         WHERE request_id = ? AND org_id = ?", array_merge($vals, [$id, $uid]));
       log_event($id, "Request updated");
       respond(["success" => true, "id" => $id, "message" => "Updated Successfully"]);
     }
     q("INSERT INTO requests (summary, priority, due_date, contact_id, company_id, asset_id, email, phone, mobile, service_address_id, billing_address_id,
-       preferred_date_1, preferred_date_2, preferred_time, preference_note, signup_id, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      array_merge($vals, [$uid, $uid]));
+       preferred_date_1, preferred_date_2, preferred_time, preference_note, org_id, owner_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      array_merge($vals, [$uid, $me]));
     $id = new_id();
     q("UPDATE requests SET request_number = ? WHERE request_id = ?", ["REQ" . $id, $id]);
     log_event($id, "Request created");
@@ -280,7 +283,7 @@ try {
     foreach ($ids as $id) {
       $r = own_request($id);
       // the column name comes from the fixed list above
-      q("UPDATE requests SET $field = ? WHERE request_id = ? AND signup_id = ?", [blank_null($value), $r["request_id"], $uid]);
+      q("UPDATE requests SET $field = ? WHERE request_id = ? AND org_id = ?", [blank_null($value), $r["request_id"], $uid]);
       log_event($r["request_id"], "Request updated");
     }
     respond(["success" => true, "message" => "Updated Successfully"]);
@@ -291,29 +294,27 @@ try {
     $rules = ["Cancelled" => $CAN_CANCEL, "Terminated" => $CAN_TERMINATE];
     if (!isset($rules[$to])) fail("Invalid status");
     if (!in_array($r["status"], $rules[$to], true)) fail("A request that is " . $r["status"] . " cannot be changed to " . $to);
-    q("UPDATE requests SET status = ? WHERE request_id = ? AND signup_id = ?", [$to, $r["request_id"], $uid]);
+    q("UPDATE requests SET status = ? WHERE request_id = ? AND org_id = ?", [$to, $r["request_id"], $uid]);
     log_event($r["request_id"], "Status changed", $r["status"] . " to " . $to);
     respond(["success" => true, "message" => "Updated Successfully"]);
 
   case "convert":
-    // Convert to Work Order: the Work Orders module is not built yet, so this creates the work order row the other modules already use
+    // Convert to Work Order: the Work Order is created by the Work Orders module (ERP/includes/work_order_api.php)
     $r = own_request($in["request_id"] ?? 0);
     if (!in_array($r["status"], $CAN_CONVERT, true)) fail("A request that is " . $r["status"] . " cannot be converted to a work order");
-    $conn->begin_transaction();
-    q("INSERT INTO work_orders (signup_id, summary, contact_id, service_address_id, priority) VALUES (?, ?, ?, ?, ?)",
-      [$uid, mb_substr($r["summary"], 0, 255), $r["contact_id"], $r["service_address_id"], in_array($r["priority"], ["Low", "Medium", "High"], true) ? $r["priority"] : ($r["priority"] === "Critical" ? "High" : null)]);
-    $wid = new_id();
-    q("UPDATE work_orders SET work_order_number = ? WHERE work_order_id = ?", ["WO-" . $wid, $wid]);
-    q("UPDATE requests SET work_order_id = ?, status = 'Work In Progress' WHERE request_id = ?", [$wid, $r["request_id"]]);
-    log_event($r["request_id"], "Converted to work order", "WO-" . $wid);
-    $conn->commit();
+    $svc = $r["service_address_id"] ? own_address($r["service_address_id"], $r["contact_id"]) : null;
+    $bill = $r["billing_address_id"] ? own_address($r["billing_address_id"], $r["contact_id"]) : null;
+    $wid = bridge_create_work_order($uid, $me, "request", (int) $r["request_id"], $r, $svc, $bill);
+    q("UPDATE requests SET work_order_id = ?, status = 'Work In Progress' WHERE request_id = ? AND org_id = ?", [$wid, $r["request_id"], $uid]);
+    $wo = q("SELECT work_order_no FROM work_orders WHERE work_order_id = ? AND org_id = ?", [$wid, $uid]);
+    log_event($r["request_id"], "Converted to work order", $wo ? $wo[0]["work_order_no"] : "WO-" . $wid);
     respond(["success" => true, "message" => "Converted to Work Order Successfully"]);
 
   case "owner_change":
     $r = own_request($in["request_id"] ?? 0);
-    // the account owner is the only user until the Users module exists
-    if ((int) ($in["owner_id"] ?? 0) !== $uid) fail("User not found");
-    q("UPDATE requests SET owner_id = ? WHERE request_id = ?", [$uid, $r["request_id"]]);
+    $owner = q("SELECT user_id FROM users WHERE user_id = ? AND org_id = ? AND status = 'Active'", [(int) ($in["owner_id"] ?? 0), $uid]);
+    if (!$owner) fail("User not found");
+    q("UPDATE requests SET owner_id = ? WHERE request_id = ? AND org_id = ?", [$owner[0]["user_id"], $r["request_id"], $uid]);
     log_event($r["request_id"], "Owner changed");
     respond(["success" => true, "message" => "Updated Successfully"]);
 
@@ -322,7 +323,7 @@ try {
     if (!is_array($ids) || !$ids) fail("Nothing selected");
     foreach ($ids as $id) {
       $r = own_request($id);
-      q("UPDATE requests SET deleted_at = NOW() WHERE request_id = ? AND signup_id = ?", [$r["request_id"], $uid]);
+      q("UPDATE requests SET deleted_at = NOW() WHERE request_id = ? AND org_id = ?", [$r["request_id"], $uid]);
     }
     respond(["success" => true, "message" => "Deleted Successfully"]);
 
@@ -345,7 +346,7 @@ try {
     respond(["success" => true]);
 
   case "note_delete":
-    $rows = q("SELECT n.* FROM request_notes n JOIN requests r ON r.request_id = n.request_id WHERE n.note_id = ? AND r.signup_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
+    $rows = q("SELECT n.* FROM request_notes n JOIN requests r ON r.request_id = n.request_id WHERE n.note_id = ? AND r.org_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
     if (!$rows) fail("Note not found");
     $files = q("SELECT stored_name FROM request_attachments WHERE note_id = ?", [$rows[0]["note_id"]]);
     q("DELETE FROM request_notes WHERE note_id = ?", [$rows[0]["note_id"]]);
@@ -360,7 +361,7 @@ try {
     respond(["success" => true]);
 
   case "file_delete":
-    $rows = q("SELECT a.* FROM request_attachments a JOIN requests r ON r.request_id = a.request_id WHERE a.attachment_id = ? AND r.signup_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
+    $rows = q("SELECT a.* FROM request_attachments a JOIN requests r ON r.request_id = a.request_id WHERE a.attachment_id = ? AND r.org_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
     if (!$rows) fail("File not found");
     q("DELETE FROM request_attachments WHERE attachment_id = ?", [$rows[0]["attachment_id"]]);
     remove_files($rows);

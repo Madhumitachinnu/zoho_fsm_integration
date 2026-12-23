@@ -47,8 +47,10 @@ function wo_compute_pricing(
             }
             $lineType = $catalog[$itemId]['type'] === 'Parts' ? 'Parts' : 'Service';
             $unit = $catalog[$itemId]['unit'] ?: $unit;
-            $pbPrice = $priceBookId ? lookup_price_book_item_price($orgId, $priceBookId, $itemId) : null;
-            $unitPrice = $pbPrice !== null ? $pbPrice : (float) $catalog[$itemId]['unit_price'];
+            if (empty($ln['keep_price'])) { // a converted estimate keeps the price that was quoted
+                $pbPrice = $priceBookId ? lookup_price_book_item_price($orgId, $priceBookId, $itemId) : null;
+                $unitPrice = $pbPrice !== null ? $pbPrice : (float) $catalog[$itemId]['unit_price'];
+            }
         }
         if ($name === '') {
             continue;
@@ -127,11 +129,11 @@ function create_work_order_from(int $orgId, string $sourceType, int $sourceId, a
         $ins = $pdo->prepare(
             'INSERT INTO work_orders
              (org_id, wo_seq, work_order_no, summary, type, priority, status, due_date, company_id, contact_id,
-              email, phone, mobile, asset_id, service_address, billing_address, territory_id,
+              email, phone, mobile, asset_id, service_address, billing_address, service_address_id, billing_address_id, territory_id,
               preferred_date_1, preferred_date_2, preferred_time, preference_note, description,
               price_book_id, tax_rate_id, discount_type, discount_value, adjustment,
               sub_total, tax_total, grand_total, source_request_id, source_estimate_id, owner_id, created_by, created_time)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())'
         );
         $ins->execute([
             $orgId,
@@ -150,6 +152,8 @@ function create_work_order_from(int $orgId, string $sourceType, int $sourceId, a
             !empty($data['asset_id']) ? (int) $data['asset_id'] : null,
             $data['service_address'] ?? null,
             $data['billing_address'] ?? null,
+            !empty($data['service_address_id']) ? (int) $data['service_address_id'] : null,
+            !empty($data['billing_address_id']) ? (int) $data['billing_address_id'] : null,
             !empty($data['territory_id']) ? (int) $data['territory_id'] : null,
             !empty($data['preferred_date_1']) ? $data['preferred_date_1'] : null,
             !empty($data['preferred_date_2']) ? $data['preferred_date_2'] : null,

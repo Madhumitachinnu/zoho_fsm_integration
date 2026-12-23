@@ -15,10 +15,12 @@ function fail($message, $errors = null) {
   respond($out);
 }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   respond(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
 }
-$uid = (int) $_SESSION["user_id"];
+$uid = (int) ($_SESSION["org_id"] ?? 0);      // the organization (tenant): every row is filtered by it
+$sid = (int) $_SESSION["user_id"];              // the signed-in account (signup)
+$me = (int) ($_SESSION["fsm_user_id"] ?? 0);    // the workforce user acting inside the org (users.user_id)
 session_write_close();
 
 require "../../../DB/db.php";
@@ -42,7 +44,7 @@ function read_date($v) {
 }
 function own_appointment($id) {
   global $uid;
-  $rows = q("SELECT * FROM service_appointments WHERE appointment_id = ? AND signup_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM service_appointments WHERE appointment_id = ? AND org_id = ? AND deleted_at IS NULL", [(int) $id, $uid]);
   if (!$rows) fail("Service appointment not found");
   return $rows[0];
 }
@@ -71,42 +73,42 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.signup_id = s.signup_id WHERE s.signup_id = ?", [$uid]);
+    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
-    respond(["success" => true, "user" => $u[0] + ["id" => $uid]]);
+    respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
   case "resources":
-    // the account owner is the only service resource until the Users module exists
-    respond(["success" => true, "rows" => q("SELECT signup_id AS id, full_name, email FROM signup WHERE signup_id = ?", [$uid])]);
+    // the service resources are the active workforce users of the organization
+    respond(["success" => true, "rows" => q("SELECT user_id AS id, full_name, email FROM user_names WHERE org_id = ? AND status = 'Active' ORDER BY full_name", [$uid])]);
 
   case "appointments":
     // every appointment of the account with its services and tasks, the page filters them
     $rows = q("SELECT a.appointment_id, a.appointment_number, a.status, a.assigned_to, a.scheduled_start, a.scheduled_end, a.schedule_type,
         a.duration_min, a.type, a.due_date, a.asset_id, a.actual_start, a.actual_end, a.created_at, a.work_order_id,
-        COALESCE(a.summary, w.summary) AS summary, w.work_order_number, w.preferred_date_1, w.preferred_date_2,
+        COALESCE(a.summary, w.summary) AS summary, w.work_order_no AS work_order_number, w.preferred_date_1, w.preferred_date_2,
         c.full_name AS contact_name, ad.latitude, ad.longitude
       FROM service_appointments a
       JOIN work_orders w ON w.work_order_id = a.work_order_id
       JOIN contacts c ON c.contact_id = a.contact_id
       LEFT JOIN addresses ad ON ad.address_id = a.service_address_id
-      WHERE a.signup_id = ? AND a.deleted_at IS NULL ORDER BY a.scheduled_start LIMIT 2000", [$uid]);
+      WHERE a.org_id = ? AND a.deleted_at IS NULL ORDER BY a.scheduled_start LIMIT 2000", [$uid]);
     foreach ($rows as &$r) {
       $r["services"] = services_of("SELECT l.line_id, i.name, l.item_id FROM service_appointment_services s
-        JOIN work_order_services l ON l.line_id = s.line_id JOIN catalog_items i ON i.item_id = l.item_id
+        JOIN work_order_lines l ON l.line_id = s.line_id JOIN catalog_items i ON i.item_id = l.item_id
         WHERE s.appointment_id = ? ORDER BY l.line_id", $r["appointment_id"]);
     }
     respond(["success" => true, "rows" => $rows]);
 
   case "work_orders":
-    $rows = q("SELECT w.work_order_id, w.work_order_number, w.summary, w.status, w.type, w.priority, w.due_date, w.created_at,
+    $rows = q("SELECT w.work_order_id, w.work_order_no AS work_order_number, w.summary, w.status, w.type, w.priority, w.due_date, w.created_time AS created_at,
         w.preferred_date_1, w.preferred_date_2, w.preference_note, c.full_name AS contact_name, ad.latitude, ad.longitude
       FROM work_orders w
       JOIN contacts c ON c.contact_id = w.contact_id
       LEFT JOIN addresses ad ON ad.address_id = w.service_address_id
-      WHERE w.signup_id = ? AND w.deleted_at IS NULL ORDER BY w.work_order_id DESC LIMIT 2000", [$uid]);
+      WHERE w.org_id = ? ORDER BY w.work_order_id DESC LIMIT 2000", [$uid]);
     foreach ($rows as &$r) {
-      $r["services"] = services_of("SELECT l.line_id, i.name, l.item_id FROM work_order_services l
-        JOIN catalog_items i ON i.item_id = l.item_id WHERE l.work_order_id = ? ORDER BY l.line_id", $r["work_order_id"]);
+      $r["services"] = services_of("SELECT l.line_id, i.name, l.item_id FROM work_order_lines l
+        JOIN catalog_items i ON i.item_id = l.item_id WHERE l.work_order_id = ? AND l.line_type = 'Service' ORDER BY l.line_id", $r["work_order_id"]);
     }
     respond(["success" => true, "rows" => $rows]);
 
@@ -114,7 +116,7 @@ try {
     $a = own_appointment($in["appointment_id"] ?? 0);
     if ($a["status"] !== "Scheduled") fail("Only a scheduled appointment can be dispatched");
     if (!$a["assigned_to"]) fail("Assign a service resource before dispatching");
-    q("UPDATE service_appointments SET status = 'Dispatched' WHERE appointment_id = ? AND signup_id = ?", [$a["appointment_id"], $uid]);
+    q("UPDATE service_appointments SET status = 'Dispatched' WHERE appointment_id = ? AND org_id = ?", [$a["appointment_id"], $uid]);
     log_event($a["appointment_id"], "Status changed", "Scheduled to Dispatched");
     respond(["success" => true, "message" => "Status changed to Dispatched"]);
 

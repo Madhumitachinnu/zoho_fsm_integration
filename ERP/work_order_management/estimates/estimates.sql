@@ -7,14 +7,14 @@ USE zoho_fsm;
 
 CREATE TABLE IF NOT EXISTS estimates (
   estimate_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   estimate_number VARCHAR(20) NULL,
   summary TEXT NOT NULL,
   expiry_date DATE NULL,
   status ENUM('New', 'Waiting For Approval', 'Approved', 'Converted to Work Order', 'Rejected', 'Expired', 'Cancelled') NOT NULL DEFAULT 'New',
   status_changed_at DATETIME NULL,
   contact_id INT NOT NULL,
-  company_id INT NULL,                    -- plain column for now: Companies does not exist yet
+  company_id INT UNSIGNED NULL,           -- the Company (customers/companies) of the contact
   asset_id INT NULL,
   email VARCHAR(150) NOT NULL,
   phone VARCHAR(30) NULL,
@@ -23,7 +23,7 @@ CREATE TABLE IF NOT EXISTS estimates (
   billing_address_id INT NULL,
   price_book_id INT NULL,
   request_id INT NULL,                    -- the request this estimate was made from
-  work_order_id INT NULL,                 -- the work order it was converted to
+  work_order_id INT UNSIGNED NULL,                 -- the work order it was converted to
   discount DECIMAL(15,2) NOT NULL DEFAULT 0,
   discount_type ENUM('Percent', 'Currency') NOT NULL DEFAULT 'Percent',
   adjustment DECIMAL(15,2) NOT NULL DEFAULT 0,
@@ -31,13 +31,13 @@ CREATE TABLE IF NOT EXISTS estimates (
   grand_total DECIMAL(15,2) NOT NULL DEFAULT 0,
   terms TEXT NULL,
   retainer_invoice TINYINT(1) NOT NULL DEFAULT 0,
-  owner_id INT NOT NULL,
+  owner_id INT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted_at DATETIME NULL,
   CONSTRAINT pk_estimates PRIMARY KEY (estimate_id),
-  CONSTRAINT fk_estimates_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
-  CONSTRAINT fk_estimates_owner FOREIGN KEY (owner_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
+  CONSTRAINT fk_estimates_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_estimates_owner FOREIGN KEY (owner_id) REFERENCES users (user_id) ON DELETE CASCADE,
   CONSTRAINT fk_estimates_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
   CONSTRAINT fk_estimates_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE SET NULL,
   CONSTRAINT fk_estimates_service_address FOREIGN KEY (service_address_id) REFERENCES addresses (address_id),
@@ -45,7 +45,7 @@ CREATE TABLE IF NOT EXISTS estimates (
   CONSTRAINT fk_estimates_price_book FOREIGN KEY (price_book_id) REFERENCES price_books (price_book_id) ON DELETE SET NULL,
   CONSTRAINT fk_estimates_request FOREIGN KEY (request_id) REFERENCES requests (request_id) ON DELETE SET NULL,
   CONSTRAINT fk_estimates_work_order FOREIGN KEY (work_order_id) REFERENCES work_orders (work_order_id) ON DELETE SET NULL,
-  INDEX idx_estimates_signup (signup_id),
+  INDEX idx_estimates_signup (org_id),
   INDEX idx_estimates_contact (contact_id)
 ) ENGINE=InnoDB;
 

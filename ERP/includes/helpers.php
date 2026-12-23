@@ -9,6 +9,20 @@ if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
     session_start();
 }
 
+// Every ERP page needs a signed-in account (Web/SignIn) with an organization (DB/tenant.php).
+// A page that must stay public (invite acceptance) defines ERP_PUBLIC_PAGE before including this file.
+if (!defined('ERP_PUBLIC_PAGE') && (empty($_SESSION['user_id']) || empty($_SESSION['org_id']))) {
+    $isAjaxRequest = !empty($_REQUEST['action']) || strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
+    if ($isAjaxRequest) {
+        http_response_code(401);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['success' => false, 'signed_in' => false, 'message' => 'Session expired, please sign in again', 'data' => []]);
+    } else {
+        header('Location: ' . preg_replace('#/ERP$#', '', ERP_BASE_URL) . '/Web/SignIn/signin.html');
+    }
+    exit;
+}
+
 set_exception_handler(function (Throwable $ex): void {
     $isAjax = !empty($_REQUEST['action'])
         || (strpos(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''), '/ajax/') !== false)
@@ -550,9 +564,9 @@ function get_sidebar_menu(): array
             'label' => 'Customers',
             'icon' => 'bi-person-vcard',
             'children' => [
-                ['key' => 'contacts', 'label' => 'Contacts', 'icon' => 'bi-person-lines-fill', 'url' => $ph('Contacts')],
+                ['key' => 'contacts', 'label' => 'Contacts', 'icon' => 'bi-person-lines-fill', 'url' => url_for('customers/contacts/contacts.html')],
                 ['key' => 'companies', 'label' => 'Companies', 'icon' => 'bi-buildings', 'url' => url_for('customers/companies/companies.php'), 'perm' => ['companies', 'view']],
-                ['key' => 'assets', 'label' => 'Assets', 'icon' => 'bi-box-seam', 'url' => $ph('Assets')],
+                ['key' => 'assets', 'label' => 'Assets', 'icon' => 'bi-box-seam', 'url' => url_for('customers/assets/assets.html')],
             ],
         ],
         [
@@ -560,10 +574,10 @@ function get_sidebar_menu(): array
             'label' => 'Work Order Management',
             'icon' => 'bi-clipboard2-check',
             'children' => [
-                ['key' => 'requests', 'label' => 'Requests', 'icon' => 'bi-chat-square-text', 'url' => $ph('Requests')],
-                ['key' => 'estimates', 'label' => 'Estimates', 'icon' => 'bi-calculator', 'url' => $ph('Estimates')],
+                ['key' => 'requests', 'label' => 'Requests', 'icon' => 'bi-chat-square-text', 'url' => url_for('work_order_management/requests/requests.html')],
+                ['key' => 'estimates', 'label' => 'Estimates', 'icon' => 'bi-calculator', 'url' => url_for('work_order_management/estimates/estimates.html')],
                 ['key' => 'work_orders', 'label' => 'Work Orders', 'icon' => 'bi-file-earmark-text', 'url' => url_for('work_order_management/work_orders/work_orders.php'), 'perm' => ['work_orders', 'view']],
-                ['key' => 'service_appointments', 'label' => 'Service Appointments', 'icon' => 'bi-calendar2-check', 'url' => $ph('Service Appointments')],
+                ['key' => 'service_appointments', 'label' => 'Service Appointments', 'icon' => 'bi-calendar2-check', 'url' => url_for('work_order_management/service_appointments/service_appointments.html')],
                 ['key' => 'service_reports', 'label' => 'Service Reports', 'icon' => 'bi-file-earmark-medical', 'url' => url_for('work_order_management/service_reports/service_reports.php'), 'perm' => ['service_reports', 'view', 'own']],
                 ['key' => 'scheduled_maintenances', 'label' => 'Scheduled Maintenances', 'icon' => 'bi-calendar-range', 'url' => url_for('work_order_management/scheduled_maintenances/scheduled_maintenances.php'), 'perm' => ['scheduled_maintenances', 'view']],
             ],
@@ -573,7 +587,7 @@ function get_sidebar_menu(): array
             'label' => 'Work Plan',
             'icon' => 'bi-card-checklist',
             'children' => [
-                ['key' => 'dispatch_console', 'label' => 'Dispatch Console', 'icon' => 'bi-grid-1x2', 'url' => $ph('Dispatch Console'), 'perm' => ['dispatch_console', 'view']],
+                ['key' => 'dispatch_console', 'label' => 'Dispatch Console', 'icon' => 'bi-grid-1x2', 'url' => url_for('Work%20Plan/Dispatch%20Console/dispatch_console.html'), 'perm' => ['dispatch_console', 'view']],
             ],
         ],
         [
@@ -591,8 +605,8 @@ function get_sidebar_menu(): array
             'label' => 'Catalog & Pricing',
             'icon' => 'bi-book',
             'children' => [
-                ['key' => 'services_and_parts', 'label' => 'Services And Parts', 'icon' => 'bi-tools', 'url' => $ph('Services And Parts')],
-                ['key' => 'price_books', 'label' => 'Price Books', 'icon' => 'bi-journal-bookmark', 'url' => $ph('Price Books'), 'perm' => ['price_books', 'view']],
+                ['key' => 'services_and_parts', 'label' => 'Services And Parts', 'icon' => 'bi-tools', 'url' => url_for('Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html')],
+                ['key' => 'price_books', 'label' => 'Price Books', 'icon' => 'bi-journal-bookmark', 'url' => url_for('Catalog%20and%20Pricing/Price%20Books/price_books.html'), 'perm' => ['price_books', 'view']],
             ],
         ],
         [
@@ -639,9 +653,9 @@ function get_setup_sections(): array
             'key' => 'general',
             'title' => 'General',
             'items' => [
-                ['key' => 'organization_details', 'label' => 'Organization Details', 'url' => $ph('Organization Details')],
-                ['key' => 'currency', 'label' => 'Currency', 'url' => $ph('Currency')],
-                ['key' => 'service_locations', 'label' => 'Service Locations', 'url' => $ph('Service Locations')],
+                ['key' => 'organization_details', 'label' => 'Organization Details', 'url' => url_for('Settings/Organization/organization.html')],
+                ['key' => 'currency', 'label' => 'Currency', 'url' => url_for('Settings/Currency/currency.html')],
+                ['key' => 'service_locations', 'label' => 'Service Locations', 'url' => url_for('Settings/ServiceLocations/service_locations.html')],
             ],
         ],
         [
@@ -681,7 +695,7 @@ function get_setup_sections(): array
             'title' => 'Billing',
             'items' => [
                 ['key' => 'billing_setup_item', 'label' => 'Billing Setup', 'url' => $ph('Billing Setup')],
-                ['key' => 'tax_setting', 'label' => 'Tax Setting', 'url' => $ph('Tax Setting')],
+                ['key' => 'tax_setting', 'label' => 'Tax Setting', 'url' => url_for('Tax/tax.html')],
             ],
         ],
     ];

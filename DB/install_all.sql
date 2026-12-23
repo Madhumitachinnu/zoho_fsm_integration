@@ -1,5 +1,4 @@
 -- Generated one-shot phpMyAdmin import for Zoho FSM Replica
--- Built at: 2026-12-22 11:29:22
 -- Source order documented in DB/install_order.md
 
 -- =========================================================================
@@ -23,7 +22,59 @@ CREATE TABLE IF NOT EXISTS `organizations` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================================
--- SECTION 2: ERP/setup/profiles/profiles.sql
+-- SECTION 2: Web/SignUp/signup.sql
+-- =========================================================================
+CREATE DATABASE IF NOT EXISTS zoho_fsm;
+
+CREATE TABLE IF NOT EXISTS signup (
+  signup_id INT AUTO_INCREMENT,
+  full_name VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  phone_number VARCHAR(10) NOT NULL,
+  org_id INT UNSIGNED NULL,            -- the organization of this account, created at the first sign-in (DB/tenant.php)
+  fsm_user_id INT UNSIGNED NULL,       -- the account's administrator row in `users`
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_signup PRIMARY KEY (signup_id),
+  CONSTRAINT uq_signup_email UNIQUE (email)
+);
+
+-- =========================================================================
+-- SECTION 3: Web/SignUp/verify/verify.sql
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS otp_verification (
+  otp_id INT AUTO_INCREMENT,
+  signup_id INT NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  otp_hash VARCHAR(255) NOT NULL,
+  attempts TINYINT NOT NULL DEFAULT 0,
+  expires_at DATETIME NOT NULL,
+  verified_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_otp_verification PRIMARY KEY (otp_id),
+  CONSTRAINT fk_otp_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
+  INDEX idx_otp_signup (signup_id, created_at)
+);
+
+-- =========================================================================
+-- SECTION 4: Web/SignIn/ResetPassword/reset_password.sql
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS password_reset (
+  reset_id INT AUTO_INCREMENT,
+  signup_id INT NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  used_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_password_reset PRIMARY KEY (reset_id),
+  CONSTRAINT uq_password_reset_token UNIQUE (token_hash),
+  CONSTRAINT fk_password_reset_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE,
+  INDEX idx_password_reset_signup (signup_id, created_at)
+);
+
+-- =========================================================================
+-- SECTION 5: ERP/setup/profiles/profiles.sql
 -- =========================================================================
 -- Module SQL: Setup > Security Control > Profiles, Field Level Permissions & PII Fields
 
@@ -803,7 +854,7 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
 
 -- =========================================================================
--- SECTION 3: ERP/setup/territories/territories.sql
+-- SECTION 6: ERP/setup/territories/territories.sql
 -- =========================================================================
 -- Module SQL: Setup > Workforce > Territories
 
@@ -855,7 +906,7 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
 
 -- =========================================================================
--- SECTION 4: ERP/setup/skills/skills.sql
+-- SECTION 7: ERP/setup/skills/skills.sql
 -- =========================================================================
 -- Module SQL: Setup > Workforce > Skills
 
@@ -897,7 +948,7 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
 
 -- =========================================================================
--- SECTION 5: ERP/workforce/users/users.sql
+-- SECTION 8: ERP/workforce/users/users.sql
 -- =========================================================================
 -- Module SQL: Workforce > Users
 
@@ -1057,8 +1108,14 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
 
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
 
+-- Display names of workforce users, used by the Requests / Estimates / Service Appointments / Dispatch Console pages
+-- (owners, resources, timeline authors).
+CREATE OR REPLACE VIEW `user_names` AS
+  SELECT `user_id`, `org_id`, TRIM(CONCAT(COALESCE(`first_name`, ''), ' ', COALESCE(`last_name`, ''))) AS `full_name`, `email`, `status`
+  FROM `users`;
+
 -- =========================================================================
--- SECTION 6: ERP/workforce/crew/crew.sql
+-- SECTION 9: ERP/workforce/crew/crew.sql
 -- =========================================================================
 -- Module SQL: Workforce > Crew
 
@@ -1157,7 +1214,7 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
 
 -- =========================================================================
--- SECTION 7: ERP/workforce/equipment/equipment.sql
+-- SECTION 10: ERP/workforce/equipment/equipment.sql
 -- =========================================================================
 -- Module SQL: Workforce > Equipment
 
@@ -1208,7 +1265,7 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
 
 -- =========================================================================
--- SECTION 8: ERP/workforce/attendance/attendance.sql
+-- SECTION 11: ERP/workforce/attendance/attendance.sql
 -- =========================================================================
 -- Module SQL: Workforce > Attendance
 
@@ -1288,7 +1345,7 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
 
 -- =========================================================================
--- SECTION 9: ERP/workforce/time_off/time_off.sql
+-- SECTION 12: ERP/workforce/time_off/time_off.sql
 -- =========================================================================
 -- Module SQL: Workforce > Time Off
 
@@ -1352,7 +1409,259 @@ INSERT IGNORE INTO `permission_definitions` (`permission_id`, `org_id`, `module_
 SET FOREIGN_KEY_CHECKS = @OLD_FK_CHECKS;
 
 -- =========================================================================
--- SECTION 10: ERP/customers/companies/companies.sql
+-- SECTION 13: ERP/GettingStarted/Business/business.sql
+-- =========================================================================
+CREATE TABLE IF NOT EXISTS business (
+  business_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  business_name VARCHAR(150) NOT NULL,
+  industry VARCHAR(20) NOT NULL,
+  industry_type VARCHAR(100) NOT NULL DEFAULT '',
+  country VARCHAR(60) NOT NULL,
+  state VARCHAR(100) NOT NULL,
+  currency VARCHAR(60) NOT NULL,
+  timezone VARCHAR(64) NULL,
+  language VARCHAR(120) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_business PRIMARY KEY (business_id),
+  CONSTRAINT uq_business_signup UNIQUE (org_id),
+  CONSTRAINT fk_business_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+);
+
+-- =========================================================================
+-- SECTION 14: ERP/Settings/settings.sql
+-- =========================================================================
+-- Setup > General > Organization Details (company name, industry, country, state, currency and time zone stay in `business`)
+CREATE TABLE IF NOT EXISTS org_settings (
+  org_id INT UNSIGNED NOT NULL,
+  website VARCHAR(255) NOT NULL DEFAULT '',
+  phone VARCHAR(30) NOT NULL DEFAULT '',
+  mobile VARCHAR(30) NOT NULL DEFAULT '',
+  fax VARCHAR(30) NOT NULL DEFAULT '',
+  street VARCHAR(255) NOT NULL DEFAULT '',
+  city VARCHAR(100) NOT NULL DEFAULT '',
+  zip VARCHAR(20) NOT NULL DEFAULT '',
+  date_format VARCHAR(30) NOT NULL DEFAULT 'MMM dd, yyyy',
+  time_format VARCHAR(10) NOT NULL DEFAULT '12 Hours',
+  distance_unit VARCHAR(12) NOT NULL DEFAULT 'Kilometres',
+  logo_name VARCHAR(255) NULL,
+  logo_stored VARCHAR(64) NULL,
+  logo_type VARCHAR(40) NULL,
+  hours_type VARCHAR(10) NOT NULL DEFAULT '24x7',
+  week_start VARCHAR(10) NOT NULL DEFAULT '',
+  timing_mode VARCHAR(10) NOT NULL DEFAULT 'same',
+  hours_json TEXT NULL,
+  tz_profiles TEXT NULL,
+  fiscal_type VARCHAR(10) NOT NULL DEFAULT 'standard',
+  fiscal_month VARCHAR(10) NOT NULL DEFAULT 'January',
+  fiscal_format VARCHAR(10) NOT NULL DEFAULT '4-4-5',
+  fiscal_start_day TINYINT NOT NULL DEFAULT 1,
+  fiscal_start_month VARCHAR(10) NOT NULL DEFAULT 'January',
+  fiscal_display VARCHAR(10) NOT NULL DEFAULT 'start',
+  fiscal_period_display VARCHAR(20) NOT NULL DEFAULT 'Number by Year',
+  fiscal_surplus TINYINT NOT NULL DEFAULT 0,
+  fiscal_set_by VARCHAR(100) NULL,
+  fiscal_set_at DATETIME NULL,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_org_settings PRIMARY KEY (org_id),
+  CONSTRAINT fk_org_settings_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+);
+
+-- Setup > General > Currency
+CREATE TABLE IF NOT EXISTS org_currencies (
+  currency_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  code VARCHAR(3) NOT NULL,
+  name VARCHAR(60) NOT NULL,
+  exchange_rate DECIMAL(22,9) NOT NULL DEFAULT 1,
+  thousand_sep VARCHAR(10) NOT NULL DEFAULT 'Comma',
+  decimal_places TINYINT NOT NULL DEFAULT 2,
+  decimal_sep VARCHAR(10) NOT NULL DEFAULT 'Period',
+  is_base TINYINT NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_org_currencies PRIMARY KEY (currency_id),
+  CONSTRAINT uq_org_currency UNIQUE (org_id, code),
+  CONSTRAINT fk_org_currencies_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+);
+
+-- Setup > General > Service Locations
+CREATE TABLE IF NOT EXISTS service_locations (
+  location_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  street1 VARCHAR(255) NOT NULL DEFAULT '',
+  street2 VARCHAR(255) NOT NULL DEFAULT '',
+  city VARCHAR(100) NOT NULL DEFAULT '',
+  state VARCHAR(100) NOT NULL DEFAULT '',
+  zip VARCHAR(20) NOT NULL DEFAULT '',
+  country VARCHAR(100) NOT NULL DEFAULT '',
+  latitude DECIMAL(10,7) NULL,
+  longitude DECIMAL(10,7) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_service_locations PRIMARY KEY (location_id),
+  CONSTRAINT fk_service_locations_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+);
+
+-- =========================================================================
+-- SECTION 15: ERP/Tax/tax.sql
+-- =========================================================================
+-- the "Does your organization collect Tax?" step of getting started
+
+CREATE TABLE IF NOT EXISTS tax_configuration (
+  org_id INT UNSIGNED NOT NULL,
+  collects_tax ENUM('yes', 'no', 'later') NOT NULL,
+  tax_reg_no VARCHAR(50) NULL,
+  tax_date DATE NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_tax_configuration PRIMARY KEY (org_id),
+  CONSTRAINT fk_tax_configuration_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+);
+
+-- taxes typed in during getting started (United States and Australia)
+CREATE TABLE IF NOT EXISTS tax_rate (
+  tax_rate_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  tax_name VARCHAR(150) NOT NULL,
+  tax_percentage DECIMAL(6, 3) NOT NULL,
+  tax_authority VARCHAR(200) NULL,
+  CONSTRAINT pk_tax_rate PRIMARY KEY (tax_rate_id),
+  CONSTRAINT fk_tax_rate_config FOREIGN KEY (org_id) REFERENCES tax_configuration (org_id) ON DELETE CASCADE
+);
+
+-- =========================================================================
+-- SECTION 16: ERP/Catalog and Pricing/Services and Parts/services_and_parts.sql
+-- =========================================================================
+-- Services and Parts. Every row belongs to one signed up user.
+
+CREATE TABLE IF NOT EXISTS catalog_items (
+  item_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  type ENUM('Service', 'Goods') NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  description TEXT NULL,
+  unit VARCHAR(50) NOT NULL DEFAULT '',
+  qty_mode VARCHAR(50) NOT NULL DEFAULT '',
+  unit_price DECIMAL(15,2) NOT NULL DEFAULT 0,
+  sku VARCHAR(100) NOT NULL DEFAULT '',
+  duration_min INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_catalog_items PRIMARY KEY (item_id),
+  CONSTRAINT fk_catalog_items_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS catalog_service_tasks (
+  task_id INT AUTO_INCREMENT,
+  item_id INT NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  description TEXT NULL,
+  duration_min INT NOT NULL DEFAULT 0,
+  CONSTRAINT pk_catalog_service_tasks PRIMARY KEY (task_id),
+  CONSTRAINT fk_catalog_service_tasks_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS catalog_job_sheets (
+  job_sheet_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  CONSTRAINT pk_catalog_job_sheets PRIMARY KEY (job_sheet_id),
+  CONSTRAINT uq_catalog_job_sheets UNIQUE (org_id, name),
+  CONSTRAINT fk_catalog_job_sheets_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS catalog_item_job_sheets (
+  item_id INT NOT NULL,
+  job_sheet_id INT NOT NULL,
+  CONSTRAINT pk_catalog_item_job_sheets PRIMARY KEY (item_id, job_sheet_id),
+  CONSTRAINT fk_catalog_ijs_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE CASCADE,
+  CONSTRAINT fk_catalog_ijs_sheet FOREIGN KEY (job_sheet_id) REFERENCES catalog_job_sheets (job_sheet_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS catalog_notes (
+  note_id INT AUTO_INCREMENT,
+  item_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  pinned TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_catalog_notes PRIMARY KEY (note_id),
+  CONSTRAINT fk_catalog_notes_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS catalog_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  item_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name CHAR(32) NOT NULL,
+  size INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_catalog_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_catalog_attachments_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE CASCADE,
+  CONSTRAINT fk_catalog_attachments_note FOREIGN KEY (note_id) REFERENCES catalog_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS catalog_timeline (
+  event_id INT AUTO_INCREMENT,
+  item_id INT NOT NULL,
+  message VARCHAR(1000) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_catalog_timeline PRIMARY KEY (event_id),
+  CONSTRAINT fk_catalog_timeline_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS catalog_views (
+  view_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  criteria TEXT NOT NULL,
+  columns_json TEXT NOT NULL,
+  CONSTRAINT pk_catalog_views PRIMARY KEY (view_id),
+  CONSTRAINT fk_catalog_views_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =========================================================================
+-- SECTION 17: ERP/Catalog and Pricing/Price Books/price_books.sql
+-- =========================================================================
+-- Price Books. Run services_and_parts.sql first: price_book_items references catalog_items.
+
+CREATE TABLE IF NOT EXISTS price_books (
+  price_book_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  description TEXT NULL,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  type ENUM('All Items', 'Individual Items') NOT NULL,
+  percent_type ENUM('Markup', 'Markdown') NOT NULL DEFAULT 'Markup',
+  percentage DECIMAL(7,2) NOT NULL DEFAULT 0,
+  round_off VARCHAR(30) NOT NULL DEFAULT 'No Rounding',
+  decimal_places TINYINT NOT NULL DEFAULT 1,
+  pricing_scheme ENUM('Unit Pricing', 'Volume Pricing') NOT NULL DEFAULT 'Unit Pricing',
+  include_discount TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_price_books PRIMARY KEY (price_book_id),
+  CONSTRAINT fk_price_books_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS price_book_items (
+  row_id INT AUTO_INCREMENT,
+  price_book_id INT NOT NULL,
+  item_id INT NOT NULL,
+  start_qty DECIMAL(15,2) NULL,
+  end_qty DECIMAL(15,2) NULL,
+  custom_rate DECIMAL(15,2) NOT NULL DEFAULT 0,
+  discount DECIMAL(5,2) NOT NULL DEFAULT 0,
+  CONSTRAINT pk_price_book_items PRIMARY KEY (row_id),
+  CONSTRAINT fk_price_book_items_book FOREIGN KEY (price_book_id) REFERENCES price_books (price_book_id) ON DELETE CASCADE,
+  CONSTRAINT fk_price_book_items_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =========================================================================
+-- SECTION 18: ERP/customers/companies/companies.sql
 -- =========================================================================
 -- Module SQL: Customers > Companies
 
@@ -1433,7 +1742,235 @@ CREATE TABLE IF NOT EXISTS `company_timeline` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================================
--- SECTION 11: ERP/work_order_management/work_orders/work_orders.sql
+-- SECTION 19: ERP/customers/contacts/contacts.sql
+-- =========================================================================
+-- Customers > Contacts.
+-- Run order: signup.sql, business.sql, services_and_parts.sql, price_books.sql, then this file.
+-- Run the whole file once. The two ALTER TABLE statements at the end add constraints and cannot be repeated.
+-- No seed data: enter contacts and addresses through the Contacts page.
+
+CREATE TABLE IF NOT EXISTS contacts (
+  contact_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  company_id INT UNSIGNED NULL,           -- the Company (customers/companies) this contact works for
+  price_book_id INT NULL,
+  service_address_id INT NULL,
+  billing_address_id INT NULL,
+  salutation ENUM('Mr.', 'Mrs.', 'Ms.', 'Dr.', 'Prof.') NULL,
+  first_name VARCHAR(40) NULL,
+  last_name VARCHAR(80) NOT NULL,
+  full_name VARCHAR(140) AS (TRIM(CONCAT_WS(' ', salutation, first_name, last_name))) STORED,
+  email VARCHAR(150) NOT NULL,
+  phone VARCHAR(30) NULL,
+  mobile VARCHAR(30) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  CONSTRAINT pk_contacts PRIMARY KEY (contact_id),
+  CONSTRAINT fk_contacts_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_contacts_company FOREIGN KEY (company_id) REFERENCES companies (company_id) ON DELETE SET NULL,
+  CONSTRAINT fk_contacts_price_book FOREIGN KEY (price_book_id) REFERENCES price_books (price_book_id) ON DELETE SET NULL,
+  INDEX idx_contacts_signup (org_id),
+  INDEX idx_contacts_email (email),
+  INDEX idx_contacts_last_name (last_name),
+  INDEX idx_contacts_company (company_id)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS addresses (
+  address_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  contact_id INT NOT NULL,
+  address_name VARCHAR(100) NOT NULL,
+  street_1 VARCHAR(150) NULL,
+  street_2 VARCHAR(150) NULL,
+  city VARCHAR(100) NULL,
+  state VARCHAR(100) NULL,
+  zip_code VARCHAR(20) NULL,
+  country VARCHAR(100) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  CONSTRAINT pk_addresses PRIMARY KEY (address_id),
+  CONSTRAINT fk_addresses_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_addresses_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
+  INDEX idx_addresses_contact (contact_id)
+) ENGINE=InnoDB;
+
+-- contacts and addresses point at each other, so these two are added once addresses exists
+ALTER TABLE contacts ADD CONSTRAINT fk_contacts_service_address FOREIGN KEY (service_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL;
+ALTER TABLE contacts ADD CONSTRAINT fk_contacts_billing_address FOREIGN KEY (billing_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL;
+
+-- ---------------------------------------------------------------------------
+-- Upgrade for the full Contacts module (email optional, address geo code, notes, attachments,
+-- timeline, custom views and import history). Safe to run more than once.
+-- ---------------------------------------------------------------------------
+
+ALTER TABLE contacts MODIFY email VARCHAR(150) NULL;
+ALTER TABLE addresses MODIFY address_name VARCHAR(100) NULL;
+ALTER TABLE addresses ADD COLUMN IF NOT EXISTS territory VARCHAR(100) NULL AFTER country;
+ALTER TABLE addresses ADD COLUMN IF NOT EXISTS latitude DECIMAL(10,7) NULL AFTER territory;
+ALTER TABLE addresses ADD COLUMN IF NOT EXISTS longitude DECIMAL(10,7) NULL AFTER latitude;
+
+CREATE TABLE IF NOT EXISTS contact_notes (
+  note_id INT AUTO_INCREMENT,
+  contact_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_contact_notes PRIMARY KEY (note_id),
+  CONSTRAINT fk_contact_notes_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  contact_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name CHAR(32) NOT NULL,
+  size INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_contact_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_contact_attachments_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
+  CONSTRAINT fk_contact_attachments_note FOREIGN KEY (note_id) REFERENCES contact_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_timeline (
+  event_id INT AUTO_INCREMENT,
+  contact_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  detail VARCHAR(1000) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_contact_timeline PRIMARY KEY (event_id),
+  CONSTRAINT fk_contact_timeline_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_views (
+  view_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  criteria TEXT NOT NULL,
+  columns_json TEXT NOT NULL,
+  CONSTRAINT pk_contact_views PRIMARY KEY (view_id),
+  CONSTRAINT fk_contact_views_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS contact_imports (
+  import_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  module VARCHAR(50) NOT NULL DEFAULT 'Contacts',
+  status ENUM('Scheduled', 'Completed', 'Failed') NOT NULL DEFAULT 'Scheduled',
+  total INT NOT NULL DEFAULT 0,
+  added INT NOT NULL DEFAULT 0,
+  updated INT NOT NULL DEFAULT 0,
+  skipped INT NOT NULL DEFAULT 0,
+  imported_by INT UNSIGNED NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_contact_imports PRIMARY KEY (import_id),
+  CONSTRAINT fk_contact_imports_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =========================================================================
+-- SECTION 20: ERP/customers/assets/assets.sql
+-- =========================================================================
+-- Customers > Assets: things a customer owns that the business services (an AC unit, a generator ...).
+-- Run order: signup.sql, business.sql, services_and_parts.sql, price_books.sql, contacts.sql, then this file.
+-- Safe to run again: it only creates the tables when they are missing.
+-- No seed data: enter assets through the Assets page.
+
+CREATE TABLE IF NOT EXISTS assets (
+  asset_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  description TEXT NULL,
+  asset_number VARCHAR(255) NULL,
+  item_id INT NULL,                       -- Service And Part, mandatory on the form; NULL only if that item is deleted later
+  parent_asset_id INT NULL,
+  giai VARCHAR(255) NULL,                 -- Global Individual Asset Identifier
+  ordered_date DATE NULL,
+  installation_date DATE NULL,
+  purchased_date DATE NULL,
+  warranty_expiration DATE NULL,
+  company_id INT UNSIGNED NULL,           -- the Company (customers/companies) that owns the asset
+  contact_id INT NOT NULL,
+  address_id INT NULL,                    -- one of the contact's addresses
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  CONSTRAINT pk_assets PRIMARY KEY (asset_id),
+  CONSTRAINT fk_assets_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_assets_company FOREIGN KEY (company_id) REFERENCES companies (company_id) ON DELETE SET NULL,
+  CONSTRAINT fk_assets_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE SET NULL,
+  CONSTRAINT fk_assets_parent FOREIGN KEY (parent_asset_id) REFERENCES assets (asset_id) ON DELETE SET NULL,
+  CONSTRAINT fk_assets_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
+  CONSTRAINT fk_assets_address FOREIGN KEY (address_id) REFERENCES addresses (address_id) ON DELETE SET NULL,
+  INDEX idx_assets_signup (org_id),
+  INDEX idx_assets_contact (contact_id),
+  INDEX idx_assets_parent (parent_asset_id),
+  INDEX idx_assets_name (name)
+) ENGINE=InnoDB;
+
+-- the Notes tab and the Timeline tab of an asset
+CREATE TABLE IF NOT EXISTS asset_notes (
+  note_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  asset_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_asset_notes PRIMARY KEY (note_id),
+  CONSTRAINT fk_asset_notes_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_asset_notes_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE CASCADE,
+  INDEX idx_asset_notes_asset (asset_id)
+) ENGINE=InnoDB;
+
+-- one row per thing that happened; detail holds extra text shown under the event (e.g. a note's text)
+CREATE TABLE IF NOT EXISTS asset_timeline (
+  event_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  asset_id INT NOT NULL,
+  message VARCHAR(1000) NOT NULL,
+  detail TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_asset_timeline PRIMARY KEY (event_id),
+  CONSTRAINT fk_asset_timeline_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_asset_timeline_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE CASCADE,
+  INDEX idx_asset_timeline_asset (asset_id)
+) ENGINE=InnoDB;
+
+-- the Attachments tab (note_id is set when the file came with a note)
+CREATE TABLE IF NOT EXISTS asset_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  asset_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name CHAR(32) NOT NULL,
+  size INT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_asset_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_asset_attachments_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_asset_attachments_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE CASCADE,
+  CONSTRAINT fk_asset_attachments_note FOREIGN KEY (note_id) REFERENCES asset_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- custom views of the asset list
+CREATE TABLE IF NOT EXISTS asset_views (
+  view_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  criteria TEXT NOT NULL,
+  columns_json TEXT NOT NULL,
+  CONSTRAINT pk_asset_views PRIMARY KEY (view_id),
+  CONSTRAINT fk_asset_views_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- databases made before 22 Dec 2026: Zoho allows 255 characters in Asset Number and GIAI (safe to run again)
+ALTER TABLE assets MODIFY asset_number VARCHAR(255) NULL, MODIFY giai VARCHAR(255) NULL;
+
+-- =========================================================================
+-- SECTION 21: ERP/work_order_management/work_orders/work_orders.sql
 -- =========================================================================
 -- Module SQL: Work Order Management > Work Orders
 
@@ -1457,6 +1994,8 @@ CREATE TABLE IF NOT EXISTS `work_orders` (
   `asset_id` INT UNSIGNED NULL,
   `service_address` TEXT NULL,
   `billing_address` TEXT NULL,
+  `service_address_id` INT NULL,
+  `billing_address_id` INT NULL,
   `territory_id` INT UNSIGNED NULL,
   `preferred_date_1` DATE NULL,
   `preferred_date_2` DATE NULL,
@@ -1560,7 +2099,290 @@ CREATE TABLE IF NOT EXISTS `work_order_timeline` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================================
--- SECTION 12: ERP/workforce/trips/trips.sql
+-- SECTION 22: ERP/work_order_management/requests/requests.sql
+-- =========================================================================
+-- Work Order Management > Requests.
+-- Run order: signup.sql, business.sql, services_and_parts.sql, price_books.sql, contacts.sql, assets.sql, service_appointments.sql, then this file.
+-- Safe to run more than once: it only creates the tables when they are missing.
+-- No seed data: enter requests through the Requests page.
+
+CREATE TABLE IF NOT EXISTS requests (
+  request_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  request_number VARCHAR(20) NULL,
+  summary TEXT NOT NULL,
+  priority ENUM('Low', 'Medium', 'High', 'Critical') NULL,
+  due_date DATE NULL,
+  status ENUM('Draft', 'New', 'Estimate Created', 'Estimate Rejected', 'Work In Progress', 'Completed', 'Closed', 'Cannot Complete', 'Cancelled', 'Terminated') NOT NULL DEFAULT 'New',
+  contact_id INT NOT NULL,
+  company_id INT UNSIGNED NULL,           -- the Company (customers/companies) of the contact
+  asset_id INT NULL,
+  email VARCHAR(150) NULL,
+  phone VARCHAR(30) NULL,
+  mobile VARCHAR(30) NULL,
+  service_address_id INT NULL,
+  billing_address_id INT NULL,
+  preferred_date_1 DATE NULL,
+  preferred_date_2 DATE NULL,
+  preferred_time ENUM('Any time', 'Morning', 'Afternoon', 'Evening') NULL,
+  preference_note TEXT NULL,
+  work_order_id INT UNSIGNED NULL,                 -- the work order this request was converted to
+  owner_id INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  CONSTRAINT pk_requests PRIMARY KEY (request_id),
+  CONSTRAINT fk_requests_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_requests_owner FOREIGN KEY (owner_id) REFERENCES users (user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_requests_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
+  CONSTRAINT fk_requests_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE SET NULL,
+  CONSTRAINT fk_requests_service_address FOREIGN KEY (service_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL,
+  CONSTRAINT fk_requests_billing_address FOREIGN KEY (billing_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL,
+  CONSTRAINT fk_requests_work_order FOREIGN KEY (work_order_id) REFERENCES work_orders (work_order_id) ON DELETE SET NULL,
+  INDEX idx_requests_signup (org_id),
+  INDEX idx_requests_contact (contact_id)
+) ENGINE=InnoDB;
+
+-- the Notes tab
+CREATE TABLE IF NOT EXISTS request_notes (
+  note_id INT AUTO_INCREMENT,
+  request_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_request_notes PRIMARY KEY (note_id),
+  CONSTRAINT fk_request_notes_request FOREIGN KEY (request_id) REFERENCES requests (request_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- the Attachments tab (a file may belong to a note); the files themselves are saved in ERP/Settings/Attachments
+CREATE TABLE IF NOT EXISTS request_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  request_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name VARCHAR(64) NOT NULL,
+  size INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_request_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_request_attachments_request FOREIGN KEY (request_id) REFERENCES requests (request_id) ON DELETE CASCADE,
+  CONSTRAINT fk_request_attachments_note FOREIGN KEY (note_id) REFERENCES request_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- the Timeline tab: one row per thing that happened
+CREATE TABLE IF NOT EXISTS request_timeline (
+  event_id INT AUTO_INCREMENT,
+  request_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  detail TEXT NULL,
+  created_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_request_timeline PRIMARY KEY (event_id),
+  CONSTRAINT fk_request_timeline_request FOREIGN KEY (request_id) REFERENCES requests (request_id) ON DELETE CASCADE,
+  INDEX idx_request_timeline_request (request_id)
+) ENGINE=InnoDB;
+
+-- =========================================================================
+-- SECTION 23: ERP/work_order_management/estimates/estimates.sql
+-- =========================================================================
+-- Work Order Management > Estimates.
+-- Run order: signup.sql, business.sql, services_and_parts.sql, price_books.sql, contacts.sql, assets.sql, service_appointments.sql, requests.sql, then this file.
+-- Safe to run more than once: it only creates the tables when they are missing.
+-- No seed data: enter estimates through the Estimates page.
+
+CREATE TABLE IF NOT EXISTS estimates (
+  estimate_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  estimate_number VARCHAR(20) NULL,
+  summary TEXT NOT NULL,
+  expiry_date DATE NULL,
+  status ENUM('New', 'Waiting For Approval', 'Approved', 'Converted to Work Order', 'Rejected', 'Expired', 'Cancelled') NOT NULL DEFAULT 'New',
+  status_changed_at DATETIME NULL,
+  contact_id INT NOT NULL,
+  company_id INT UNSIGNED NULL,           -- the Company (customers/companies) of the contact
+  asset_id INT NULL,
+  email VARCHAR(150) NOT NULL,
+  phone VARCHAR(30) NULL,
+  mobile VARCHAR(30) NULL,
+  service_address_id INT NOT NULL,
+  billing_address_id INT NULL,
+  price_book_id INT NULL,
+  request_id INT NULL,                    -- the request this estimate was made from
+  work_order_id INT UNSIGNED NULL,                 -- the work order it was converted to
+  discount DECIMAL(15,2) NOT NULL DEFAULT 0,
+  discount_type ENUM('Percent', 'Currency') NOT NULL DEFAULT 'Percent',
+  adjustment DECIMAL(15,2) NOT NULL DEFAULT 0,
+  sub_total DECIMAL(15,2) NOT NULL DEFAULT 0,
+  grand_total DECIMAL(15,2) NOT NULL DEFAULT 0,
+  terms TEXT NULL,
+  retainer_invoice TINYINT(1) NOT NULL DEFAULT 0,
+  owner_id INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  CONSTRAINT pk_estimates PRIMARY KEY (estimate_id),
+  CONSTRAINT fk_estimates_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_estimates_owner FOREIGN KEY (owner_id) REFERENCES users (user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_estimates_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
+  CONSTRAINT fk_estimates_asset FOREIGN KEY (asset_id) REFERENCES assets (asset_id) ON DELETE SET NULL,
+  CONSTRAINT fk_estimates_service_address FOREIGN KEY (service_address_id) REFERENCES addresses (address_id),
+  CONSTRAINT fk_estimates_billing_address FOREIGN KEY (billing_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL,
+  CONSTRAINT fk_estimates_price_book FOREIGN KEY (price_book_id) REFERENCES price_books (price_book_id) ON DELETE SET NULL,
+  CONSTRAINT fk_estimates_request FOREIGN KEY (request_id) REFERENCES requests (request_id) ON DELETE SET NULL,
+  CONSTRAINT fk_estimates_work_order FOREIGN KEY (work_order_id) REFERENCES work_orders (work_order_id) ON DELETE SET NULL,
+  INDEX idx_estimates_signup (org_id),
+  INDEX idx_estimates_contact (contact_id)
+) ENGINE=InnoDB;
+
+-- the Services and Parts lines (optional lines are the "Add Optional Line Item" ones)
+CREATE TABLE IF NOT EXISTS estimate_line_items (
+  line_id INT AUTO_INCREMENT,
+  estimate_id INT NOT NULL,
+  kind ENUM('Service', 'Part') NOT NULL,
+  is_optional TINYINT(1) NOT NULL DEFAULT 0,
+  item_id INT NULL,
+  item_name VARCHAR(255) NOT NULL,
+  description TEXT NULL,
+  quantity DECIMAL(15,2) NOT NULL DEFAULT 1,
+  unit VARCHAR(30) NULL,
+  quantity_type ENUM('Manual', 'Auto') NOT NULL DEFAULT 'Manual',
+  list_price DECIMAL(15,2) NOT NULL DEFAULT 0,
+  amount DECIMAL(15,2) NOT NULL DEFAULT 0,
+  sort_order INT NOT NULL DEFAULT 0,
+  CONSTRAINT pk_estimate_line_items PRIMARY KEY (line_id),
+  CONSTRAINT fk_estimate_line_items_estimate FOREIGN KEY (estimate_id) REFERENCES estimates (estimate_id) ON DELETE CASCADE,
+  CONSTRAINT fk_estimate_line_items_item FOREIGN KEY (item_id) REFERENCES catalog_items (item_id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- the Notes tab
+CREATE TABLE IF NOT EXISTS estimate_notes (
+  note_id INT AUTO_INCREMENT,
+  estimate_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_estimate_notes PRIMARY KEY (note_id),
+  CONSTRAINT fk_estimate_notes_estimate FOREIGN KEY (estimate_id) REFERENCES estimates (estimate_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- the Attachments tab (a file may belong to a note); the files themselves are saved in ERP/Settings/Attachments
+CREATE TABLE IF NOT EXISTS estimate_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  estimate_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name VARCHAR(64) NOT NULL,
+  size INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_estimate_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_estimate_attachments_estimate FOREIGN KEY (estimate_id) REFERENCES estimates (estimate_id) ON DELETE CASCADE,
+  CONSTRAINT fk_estimate_attachments_note FOREIGN KEY (note_id) REFERENCES estimate_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- the Timeline tab: one row per thing that happened
+CREATE TABLE IF NOT EXISTS estimate_timeline (
+  event_id INT AUTO_INCREMENT,
+  estimate_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  detail TEXT NULL,
+  created_by INT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_estimate_timeline PRIMARY KEY (event_id),
+  CONSTRAINT fk_estimate_timeline_estimate FOREIGN KEY (estimate_id) REFERENCES estimates (estimate_id) ON DELETE CASCADE,
+  INDEX idx_estimate_timeline_estimate (estimate_id)
+) ENGINE=InnoDB;
+
+-- the "Percentage to be collected" box that shows when the retainer invoice box is ticked
+ALTER TABLE estimates ADD COLUMN IF NOT EXISTS retainer_percentage DECIMAL(5,2) NULL AFTER retainer_invoice;
+
+-- =========================================================================
+-- SECTION 24: ERP/work_order_management/service_appointments/service_appointments.sql
+-- =========================================================================
+-- Work Order Management > Service Appointments (also used by Work Plan > Dispatch Console).
+-- Run after work_orders.sql (work_orders / work_order_lines are owned by the Work Orders module) and contacts.sql.
+-- Tenant column is org_id; assigned_to is a workforce user (users.user_id).
+-- No seed data: enter appointments through the Service Appointments page.
+
+CREATE TABLE IF NOT EXISTS service_appointments (
+  appointment_id INT AUTO_INCREMENT,
+  org_id INT UNSIGNED NOT NULL,
+  appointment_number VARCHAR(20) NULL,
+  work_order_id INT UNSIGNED NOT NULL,
+  contact_id INT NOT NULL,
+  company_id INT UNSIGNED NULL,
+  service_address_id INT NULL,
+  assigned_to INT UNSIGNED NULL,           -- the service resource (a workforce user)
+  status ENUM('Scheduled', 'Dispatched', 'In Progress', 'Completed', 'Cannot Complete', 'Cancelled', 'Terminated') NOT NULL DEFAULT 'Scheduled',
+  summary VARCHAR(255) NULL,
+  type VARCHAR(40) NULL,
+  asset_id INT NULL,
+  schedule_type ENUM('Time-bound', 'All Day') NOT NULL DEFAULT 'Time-bound',
+  duration_min INT NOT NULL DEFAULT 0,
+  scheduled_start DATETIME NULL,
+  scheduled_end DATETIME NULL,
+  earliest_start DATETIME NULL,
+  due_date DATETIME NULL,
+  actual_start DATETIME NULL,
+  actual_end DATETIME NULL,
+  description TEXT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  CONSTRAINT pk_service_appointments PRIMARY KEY (appointment_id),
+  CONSTRAINT fk_service_appointments_org FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
+  CONSTRAINT fk_service_appointments_work_order FOREIGN KEY (work_order_id) REFERENCES work_orders (work_order_id) ON DELETE CASCADE,
+  CONSTRAINT fk_service_appointments_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
+  CONSTRAINT fk_service_appointments_address FOREIGN KEY (service_address_id) REFERENCES addresses (address_id) ON DELETE SET NULL,
+  CONSTRAINT fk_service_appointments_resource FOREIGN KEY (assigned_to) REFERENCES users (user_id) ON DELETE SET NULL,
+  INDEX idx_service_appointments_org (org_id),
+  INDEX idx_service_appointments_start (scheduled_start)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS service_appointment_timeline (
+  event_id INT AUTO_INCREMENT,
+  appointment_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL,
+  detail VARCHAR(1000) NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_service_appointment_timeline PRIMARY KEY (event_id),
+  CONSTRAINT fk_service_appointment_timeline_appointment FOREIGN KEY (appointment_id) REFERENCES service_appointments (appointment_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- the service lines of the work order an appointment covers (work_order_lines, line_type = 'Service')
+CREATE TABLE IF NOT EXISTS service_appointment_services (
+  appointment_id INT NOT NULL,
+  line_id INT UNSIGNED NOT NULL,
+  CONSTRAINT pk_sa_services PRIMARY KEY (appointment_id, line_id),
+  CONSTRAINT fk_sas_appointment FOREIGN KEY (appointment_id) REFERENCES service_appointments (appointment_id) ON DELETE CASCADE,
+  CONSTRAINT fk_sas_line FOREIGN KEY (line_id) REFERENCES work_order_lines (line_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS service_appointment_notes (
+  note_id INT AUTO_INCREMENT,
+  appointment_id INT NOT NULL,
+  title VARCHAR(255) NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_sa_notes PRIMARY KEY (note_id),
+  CONSTRAINT fk_san_appointment FOREIGN KEY (appointment_id) REFERENCES service_appointments (appointment_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS service_appointment_attachments (
+  attachment_id INT AUTO_INCREMENT,
+  appointment_id INT NOT NULL,
+  note_id INT NULL,
+  file_name VARCHAR(255) NOT NULL,
+  stored_name VARCHAR(64) NOT NULL,
+  size INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT pk_sa_attachments PRIMARY KEY (attachment_id),
+  CONSTRAINT fk_saa_appointment FOREIGN KEY (appointment_id) REFERENCES service_appointments (appointment_id) ON DELETE CASCADE,
+  CONSTRAINT fk_saa_note FOREIGN KEY (note_id) REFERENCES service_appointment_notes (note_id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- =========================================================================
+-- SECTION 25: ERP/workforce/trips/trips.sql
 -- =========================================================================
 -- Module SQL: Workforce > Trips
 
@@ -1593,7 +2415,7 @@ CREATE TABLE IF NOT EXISTS `trips` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================================
--- SECTION 13: ERP/work_order_management/service_reports/service_reports.sql
+-- SECTION 26: ERP/work_order_management/service_reports/service_reports.sql
 -- =========================================================================
 -- Module SQL: Work Order Management > Service Reports
 
@@ -1643,7 +2465,7 @@ CREATE TABLE IF NOT EXISTS `service_report_timeline` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================================
--- SECTION 14: ERP/work_order_management/scheduled_maintenances/scheduled_maintenances.sql
+-- SECTION 27: ERP/work_order_management/scheduled_maintenances/scheduled_maintenances.sql
 -- =========================================================================
 -- Module SQL: Work Order Management > Scheduled Maintenances
 
@@ -1701,119 +2523,11 @@ CREATE TABLE IF NOT EXISTS `scheduled_maintenance_jobs` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================================
--- SECTION 15: DB/stubs/stub_dependencies.sql
+-- SECTION 28: DB/stubs/stub_dependencies.sql
 -- =========================================================================
--- TEMPORARY STUB TABLES: drop when the real teammate modules arrive.
--- Provides minimal read-only dependency data for Companies, Work Orders, Trips, Service Reports, and Scheduled Maintenances.
-
-CREATE TABLE IF NOT EXISTS `stub_price_books` (
-  `price_book_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `name` VARCHAR(150) NOT NULL,
-  `is_active` TINYINT(1) NOT NULL DEFAULT 1,
-  `percent_type` ENUM('Markup','Markdown') NOT NULL DEFAULT 'Markup',
-  `percentage` DECIMAL(7,2) NOT NULL DEFAULT 0.00,
-  PRIMARY KEY (`price_book_id`),
-  KEY `idx_spb_org` (`org_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `stub_catalog_items` (
-  `item_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `type` ENUM('Service','Parts') NOT NULL DEFAULT 'Service',
-  `name` VARCHAR(200) NOT NULL,
-  `description` TEXT NULL,
-  `unit` VARCHAR(40) NOT NULL DEFAULT 'Unit',
-  `unit_price` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-  `sku` VARCHAR(80) NULL,
-  PRIMARY KEY (`item_id`),
-  KEY `idx_sci_org` (`org_id`, `type`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `stub_price_book_items` (
-  `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `price_book_id` INT UNSIGNED NOT NULL,
-  `item_id` INT UNSIGNED NOT NULL,
-  `custom_rate` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-  PRIMARY KEY (`id`),
-  KEY `idx_spbi_pb` (`org_id`, `price_book_id`, `item_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `stub_tax_rates` (
-  `tax_rate_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `tax_name` VARCHAR(120) NOT NULL,
-  `tax_percentage` DECIMAL(6,3) NOT NULL DEFAULT 0.000,
-  PRIMARY KEY (`tax_rate_id`),
-  KEY `idx_str_org` (`org_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `stub_contacts` (
-  `contact_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `company_id` INT UNSIGNED NULL,
-  `full_name` VARCHAR(150) NOT NULL,
-  `email` VARCHAR(190) NULL,
-  `phone` VARCHAR(40) NULL,
-  `mobile` VARCHAR(40) NULL,
-  PRIMARY KEY (`contact_id`),
-  KEY `idx_sc_org` (`org_id`, `company_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `stub_assets` (
-  `asset_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `company_id` INT UNSIGNED NULL,
-  `contact_id` INT UNSIGNED NULL,
-  `name` VARCHAR(180) NOT NULL,
-  `asset_number` VARCHAR(80) NULL,
-  PRIMARY KEY (`asset_id`),
-  KEY `idx_sa_org` (`org_id`, `company_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `stub_requests` (
-  `request_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `company_id` INT UNSIGNED NULL,
-  `contact_id` INT UNSIGNED NULL,
-  `request_no` VARCHAR(40) NOT NULL,
-  `summary` VARCHAR(255) NOT NULL,
-  `status` VARCHAR(40) NOT NULL DEFAULT 'New',
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`request_id`),
-  KEY `idx_sr_org` (`org_id`, `company_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `stub_estimates` (
-  `estimate_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `company_id` INT UNSIGNED NULL,
-  `contact_id` INT UNSIGNED NULL,
-  `estimate_no` VARCHAR(40) NOT NULL,
-  `summary` VARCHAR(255) NOT NULL,
-  `status` VARCHAR(40) NOT NULL DEFAULT 'Draft',
-  `grand_total` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
-  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  PRIMARY KEY (`estimate_id`),
-  KEY `idx_se_org` (`org_id`, `company_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `stub_service_appointments` (
-  `appointment_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `org_id` INT UNSIGNED NOT NULL,
-  `work_order_id` INT UNSIGNED NULL,
-  `company_id` INT UNSIGNED NULL,
-  `contact_id` INT UNSIGNED NULL,
-  `assigned_to` INT UNSIGNED NULL,
-  `appointment_no` VARCHAR(40) NOT NULL,
-  `summary` VARCHAR(255) NULL,
-  `status` VARCHAR(40) NOT NULL DEFAULT 'Scheduled',
-  `scheduled_start` DATETIME NULL,
-  `scheduled_end` DATETIME NULL,
-  PRIMARY KEY (`appointment_id`),
-  KEY `idx_ssa_org` (`org_id`, `work_order_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+-- TEMPORARY STUB TABLE: drop when the Invoices module arrives.
+-- Price Books, Services and Parts, Tax, Contacts, Assets, Requests, Estimates and Service Appointments are real modules now;
+-- only Invoices does not exist yet, so Companies / Work Orders read this minimal table through ERP/includes/lookup_adapters.php.
 
 CREATE TABLE IF NOT EXISTS `stub_invoices` (
   `invoice_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
@@ -1829,7 +2543,7 @@ CREATE TABLE IF NOT EXISTS `stub_invoices` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================================
--- SECTION 16: DB/seed.sql
+-- SECTION 29: DB/seed.sql
 -- =========================================================================
 -- Multi-org Seed Data for Zoho FSM Replica (Org 1: Field Service, Org 2: Test Company)
 

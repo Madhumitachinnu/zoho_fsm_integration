@@ -90,7 +90,7 @@ $isSetup = !empty($opts['is_setup']);
           <li><a class="dropdown-item" href="<?= e(url_for('setup/profiles/profiles.php?new=1')) ?>"><i class="bi bi-shield-plus me-2 text-success"></i>Clone Profile</a></li>
         <?php endif; ?>
         <li><hr class="dropdown-divider"></li>
-        <li><a class="dropdown-item" href="<?= e(url_for('placeholder/placeholder.php?module=Work+Order')) ?>"><i class="bi bi-file-earmark-plus me-2 text-muted"></i>New Work Order</a></li>
+        <li><a class="dropdown-item" href="<?= e(url_for('work_order_management/work_orders/work_orders.php')) ?>"><i class="bi bi-file-earmark-plus me-2 text-muted"></i>New Work Order</a></li>
       </ul>
     </div>
 

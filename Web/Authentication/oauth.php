@@ -4,6 +4,7 @@
 // and google or linkedin send the user back here with a code.
 session_start();
 require __DIR__ . "/../../DB/db.php";
+require __DIR__ . "/../../DB/tenant.php";
 
 // the app address this request came to (e.g. http://localhost:8080/zoho_fsm); APP_URL in DB/.env can override it
 $script_name = $_SERVER["SCRIPT_NAME"] ?? "";
@@ -196,7 +197,7 @@ try {
     $mark->close();
   }
 
-  $business = $conn->prepare("SELECT 1 FROM business b JOIN tax_configuration t ON t.signup_id = b.signup_id WHERE b.signup_id = ? AND b.timezone IS NOT NULL LIMIT 1");
+  $business = $conn->prepare("SELECT 1 FROM business b JOIN tax_configuration t ON t.org_id = b.org_id WHERE b.org_id = (SELECT org_id FROM signup WHERE signup_id = ?) AND b.timezone IS NOT NULL LIMIT 1");
   $business->bind_param("i", $id);
   $business->execute();
   $setup_done = (bool) $business->get_result()->fetch_row();
@@ -213,5 +214,11 @@ session_regenerate_id(true);
 unset($_SESSION["oauth"], $_SESSION["signup_id"], $_SESSION["signup_email"]);
 $_SESSION["user_id"] = $id;
 $_SESSION["user_name"] = $name;
+try {
+  bind_tenant($conn, $id); // the account's organization and workforce user (after the commit above)
+} catch (mysqli_sql_exception $e) {
+  error_log("Social login tenant: " . $e->getMessage());
+  fail("failed");
+}
 
 go($app_url . ($setup_done ? "/ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" : "/ERP/GettingStarted/Welcome/welcome.html"));
