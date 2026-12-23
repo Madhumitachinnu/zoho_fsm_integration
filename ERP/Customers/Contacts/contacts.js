@@ -2126,6 +2126,8 @@ $(function () {
       loadDetail(parseInt(match[1], 10));
     }
     else if (merge) { currentId = parseInt(merge[1], 10); showOnly("merge"); showMerge(currentId); }
+    // #/new: Create was pressed in another module's contact lookup
+    else if (location.hash === "#/new") { history.replaceState(null, "", "#/"); showListPage(); openForm(null); }
     else if (location.hash === "#/import") { currentId = 0; showOnly("import"); showImport(); }
     else if (location.hash === "#/import-history") { currentId = 0; showOnly("history"); loadHistory(); }
     else showListPage();

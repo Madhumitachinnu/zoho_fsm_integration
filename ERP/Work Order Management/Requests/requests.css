@@ -3683,3 +3683,126 @@ select.dd {
 .st_pill_td .rq_st {
   font-size: 12px;
 }
+
+/* ---------- Add / Edit Address (same as Contacts) ---------- */
+.geo {
+  display: flex;
+  gap: 8px;
+}
+
+.geo .inp {
+  width: 171px;
+}
+
+.addr_drawer {
+  z-index: 60;
+}
+
+.addr_drawer .drawer {
+  width: 50vw;
+}
+
+.geo input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.geo_map {
+  position: relative;
+  margin-top: 8px;
+  width: 100%;
+  max-width: 100%;
+}
+
+#af_map {
+  height: 260px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  z-index: 1;
+}
+
+.map_tabs {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 500;
+  display: flex;
+  background: #fff;
+  border-radius: 2px;
+  box-shadow: rgba(0, 0, 0, .3) 0 1px 4px;
+}
+
+.map_tabs button {
+  padding: 5px 14px;
+  font-size: 13px;
+  color: #565656;
+}
+
+.map_tabs button.on {
+  color: #000;
+  font-weight: 600;
+}
+
+/* select window: Create on top, Cancel at the bottom */
+.addr_modal .am_head .btn { flex: none; }
+.addr_modal .am_table { max-height: 260px; }
+
+/* picked address: the card with change / edit / add beside it */
+.rq_card { position: relative; display: flex; padding: 0; }
+.rq_card .rq_card_info { flex: 1; min-width: 0; padding: 8px 40px 8px 10px; }
+.rq_card .rq_card_info b { display: block; }
+.rq_card .rq_card_info span { display: block; }
+.rq_card .rq_x { position: absolute; top: 50%; right: 44px; transform: translateY(-50%); }
+.rq_card_side { display: flex; flex-direction: column; justify-content: flex-start; width: 36px; flex: none; background: var(--head); border-left: 1px solid var(--line); }
+.rq_card_side button { height: 30px; color: var(--muted); }
+.rq_card_side button:hover { background: var(--soft); }
+.rq_linked { display: flex; gap: 6px; margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+/* calendar */
+.as_cal_grid button.weekend { color: #e2483d; }
+.as_cal_grid button.out, .as_cal_grid button:disabled { color: #b0b8c4; }
+.as_cal_grid button.weekend.out, .as_cal_grid button.weekend:disabled { color: #f1aaa5; }
+.as_cal_grid button.on { color: #fff; }
+.as_cal_grid button:disabled { cursor: default; background: none; }
+
+/* notes and files inside the create form */
+.rq_note_card, .rq_files { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin-bottom: 8px; position: relative; }
+.rq_note_card b { display: block; margin-bottom: 4px; }
+.rq_note_card div { white-space: pre-wrap; word-break: break-word; padding-right: 24px; }
+.rq_note_card button { position: absolute; top: 8px; right: 8px; color: var(--muted); }
+.rq_files_n { color: var(--muted); margin-bottom: 8px; }
+.rq_chip { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; margin: 0 8px 8px 0; font-size: 13px; }
+.rq_chip button { color: var(--muted); }
+.rq_record { margin-top: 8px; }
+.rq_record.recording { color: #e2483d; }
+.note_form .add_title.remove { color: #e2483d; }
+
+/* priority and due date in the header of one request */
+.rq_prio, .rq_due { display: inline-flex; align-items: center; gap: 6px; }
+.rq_prio i { color: #eb6f8b; }
+.rq_prio.Low i { color: #4aa96c; }
+.rq_prio.Medium i { color: #e5a33a; }
+.rq_due i { color: #667085; }
+.dt_val.owner_link { color: var(--green); }
+
+/* attachment cards */
+.file_tools .inp { width: 220px; height: 30px; margin-bottom: 14px; }
+.file_cards { display: flex; flex-wrap: wrap; gap: 12px; }
+.file_card { width: 176px; border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+.file_card .file_top { display: flex; align-items: center; gap: 6px; }
+.file_card .file_top a { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: inherit; }
+.file_card .file_top i { color: #e5a33a; }
+.file_card .file_top button i { color: var(--muted); }
+.file_card .file_view { height: 96px; margin: 8px 0; border: 1px solid var(--line); border-radius: 6px; }
+.file_card small { color: var(--muted); font-size: 12px; }
+
+/* left cards of one request: icon beside each label */
+.dt_lbl i { margin-right: 10px; color: #667085; }
+.dt_blk.beside { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 16px; }
+.dt_blk.beside .dt_val { margin-top: 0; }
+.dt_blk:not(.beside) .dt_val, .dt_blk small { padding-left: 24px; }
+
+/* Address relation box of the address form */
+.rq_relation { border: 1px solid var(--line); border-left: 3px solid #e2483d; border-radius: 4px; padding: 6px 10px; background: var(--head); }
+.rq_relation span { display: block; }
+.rq_relation small { color: var(--muted); font-size: 12px; }

@@ -144,7 +144,7 @@ if ($action === "download") {
   exit;
 }
 
-$writes = ["save", "delete", "status", "convert", "owner_change", "note_save", "note_delete", "file_upload", "file_delete"];
+$writes = ["save", "mass_update", "delete", "status", "convert", "owner_change", "note_save", "note_delete", "file_upload", "file_delete"];
 if (in_array($action, $writes, true)) {
   // a custom header cannot be sent cross-site without a preflight, which blocks forged requests
   if ($_SERVER["REQUEST_METHOD"] !== "POST" || ($_SERVER["HTTP_X_REQUESTED_WITH"] ?? "") !== "XMLHttpRequest") fail("Invalid request");
@@ -180,14 +180,17 @@ try {
 
   case "assets":
     $s = "%" . text($_GET["search"] ?? "") . "%";
-    $sql = "SELECT asset_id, name, asset_number FROM assets WHERE signup_id = ? AND deleted_at IS NULL AND (name LIKE ? OR asset_number LIKE ?)";
+    $sql = "SELECT a.asset_id, a.name, a.asset_number, a.created_at, i.name AS service_name, c.full_name AS contact_name, ad.address_name
+      FROM assets a JOIN contacts c ON c.contact_id = a.contact_id
+      LEFT JOIN catalog_items i ON i.item_id = a.item_id LEFT JOIN addresses ad ON ad.address_id = a.address_id
+      WHERE a.signup_id = ? AND a.deleted_at IS NULL AND (a.name LIKE ? OR a.asset_number LIKE ?)";
     $p = [$uid, $s, $s];
-    if (!empty($_GET["contact_id"])) { $sql .= " AND contact_id = ?"; $p[] = (int) $_GET["contact_id"]; }
-    respond(["success" => true, "rows" => q($sql . " ORDER BY name LIMIT 100", $p)]);
+    if (!empty($_GET["contact_id"])) { $sql .= " AND a.contact_id = ?"; $p[] = (int) $_GET["contact_id"]; }
+    respond(["success" => true, "rows" => q($sql . " ORDER BY a.name LIMIT 100", $p)]);
 
   case "addresses":
     $c = own_contact($_GET["contact_id"] ?? 0);
-    respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country FROM addresses
+    respond(["success" => true, "rows" => q("SELECT address_id, address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude FROM addresses
       WHERE contact_id = ? AND signup_id = ? AND deleted_at IS NULL ORDER BY address_id", [$c["contact_id"], $uid])]);
 
   case "save":
@@ -211,8 +214,8 @@ try {
     if ($email !== "" && (mb_strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL))) $e["email"] = "Please enter a valid Email.";
     $phone = text($in["phone"] ?? "");
     $mobile = text($in["mobile"] ?? "");
-    if (mb_strlen($phone) > 30) $e["phone"] = "Use at most 30 characters";
-    if (mb_strlen($mobile) > 30) $e["mobile"] = "Use at most 30 characters";
+    if (mb_strlen($phone) > 30) $e["phone"] = "Maximum 30 are allowed";
+    if (mb_strlen($mobile) > 30) $e["mobile"] = "Maximum 30 are allowed";
 
     $c = null;
     if (empty($in["contact_id"])) $e["contact_id"] = "Contact is mandatory";
@@ -246,14 +249,41 @@ try {
     $id = new_id();
     q("UPDATE requests SET request_number = ? WHERE request_id = ?", ["REQ" . $id, $id]);
     log_event($id, "Request created");
-    // notes and files added in the create form
-    $body = text($in["note"] ?? "");
-    if ($body !== "") {
-      q("INSERT INTO request_notes (request_id, title, body) VALUES (?, ?, ?)", [$id, "", $body]);
-      log_event($id, "Note created", $body);
+    // files and notes added in the create form
+    if (!empty($_FILES["files"])) { store_uploads($id, null); log_event($id, "Attachment created", implode(", ", $_FILES["files"]["name"])); }
+    foreach (is_array($in["notes"] ?? null) ? $in["notes"] : [] as $n) {
+      $body = text($n["body"] ?? "");
+      if ($body === "") continue;
+      $title = mb_substr(text($n["title"] ?? ""), 0, 255);
+      q("INSERT INTO request_notes (request_id, title, body) VALUES (?, ?, ?)", [$id, $title, $body]);
+      log_event($id, "Note created", trim($title . "\n" . $body));
     }
-    if (!empty($_FILES["files"])) { store_uploads($id, null); log_event($id, "Attachment added"); }
     respond(["success" => true, "id" => $id, "message" => "Saved Successfully"]);
+
+  case "mass_update":
+    $ids = $in["ids"] ?? [];
+    if (!is_array($ids) || !$ids) fail("Nothing selected");
+    $field = text($in["field"] ?? "");
+    $value = text($in["value"] ?? "");
+    // field => longest text allowed (0 = not free text)
+    $fields = ["summary" => 2000, "email" => 150, "priority" => 0, "due_date" => 0, "phone" => 30, "mobile" => 30,
+      "preferred_date_1" => 0, "preferred_date_2" => 0, "preferred_time" => 0, "preference_note" => 2000];
+    if (!isset($fields[$field])) fail("Choose a field");
+    $error = null;
+    if ($field === "summary" && $value === "") $error = "Summary is mandatory";
+    elseif ($fields[$field] && mb_strlen($value) > $fields[$field]) $error = "Maximum " . $fields[$field] . " are allowed";
+    elseif ($field === "email" && $value !== "" && !filter_var($value, FILTER_VALIDATE_EMAIL)) $error = "Please enter a valid Email.";
+    elseif ($field === "priority" && $value !== "" && !in_array($value, $PRIORITIES, true)) $error = "Choose a valid priority";
+    elseif ($field === "preferred_time" && $value !== "" && !in_array($value, $TIMES, true)) $error = "Choose a valid time";
+    elseif (strpos($field, "date") !== false && read_day($value) === false) $error = "Enter a valid date";
+    if ($error) fail($error, [$field => $error]);
+    foreach ($ids as $id) {
+      $r = own_request($id);
+      // the column name comes from the fixed list above
+      q("UPDATE requests SET $field = ? WHERE request_id = ? AND signup_id = ?", [blank_null($value), $r["request_id"], $uid]);
+      log_event($r["request_id"], "Request updated");
+    }
+    respond(["success" => true, "message" => "Updated Successfully"]);
 
   case "status":
     $r = own_request($in["request_id"] ?? 0);
@@ -309,7 +339,7 @@ try {
     } else {
       q("INSERT INTO request_notes (request_id, title, body) VALUES (?, ?, ?)", [$r["request_id"], $title, $body]);
       $nid = new_id();
-      log_event($r["request_id"], "Note created", $body);
+      log_event($r["request_id"], "Note created", trim($title . "\n" . $body));
     }
     store_uploads($r["request_id"], $nid);
     respond(["success" => true]);
@@ -326,7 +356,7 @@ try {
   case "file_upload":
     $r = own_request($in["id"] ?? 0);
     if (!store_uploads($r["request_id"], null)) fail("Choose a file to upload");
-    log_event($r["request_id"], "Attachment added");
+    log_event($r["request_id"], "Attachment created", implode(", ", $_FILES["files"]["name"]));
     respond(["success" => true]);
 
   case "file_delete":
