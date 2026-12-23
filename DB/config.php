@@ -7,10 +7,15 @@ declare(strict_types=1);
 $__env = file_exists(__DIR__ . '/.env') ? (parse_ini_file(__DIR__ . '/.env', false, INI_SCANNER_RAW) ?: []) : [];
 define('DB_HOST', getenv('DB_HOST') ?: ($__env['DB_HOST'] ?? 'localhost'));
 define('DB_PORT', $__env['DB_PORT'] ?? '3306');
-define('DB_NAME', $__env['DB_NAME'] ?? 'zoho_fsm');
+define('DB_NAME', getenv('DB_NAME') ?: ($__env['DB_NAME'] ?? 'zoho_fsm'));
 define('DB_USER', $__env['DB_USER'] ?? 'root');
 define('DB_PASS', $__env['DB_PASS'] ?? '');
 define('DB_CHARSET', 'utf8mb4');
+
+// FSM_STANDALONE=1 in DB/.env keeps the Workforce / Work Orders pages usable without signing in, exactly as before the
+// integration: the ORG_ID / USER_ID constants below act as the identity, seed.sql + seed_demo.sql data is reachable, and the
+// dev switchers (organization, "view as" profile) may cross organizations. Leave it unset for the integrated app.
+define('FSM_STANDALONE', filter_var(getenv('FSM_STANDALONE') ?: ($__env['FSM_STANDALONE'] ?? '0'), FILTER_VALIDATE_BOOLEAN));
 
 // Static fallback organization & identity constants (auth module owned by another teammate)
 define('ORG_ID', 1);
@@ -74,6 +79,8 @@ function current_org(): array
     // lock passes its identity in $GLOBALS['FSM_ACTOR'] instead. ORG_ID / dev switcher remain as the stand-alone fallback.
     if (!empty($GLOBALS['FSM_ACTOR']['org_id'])) {
         $targetOrgId = (int) $GLOBALS['FSM_ACTOR']['org_id'];
+    } elseif (FSM_STANDALONE && !empty($_SESSION['dev_view_org_id'])) {
+        $targetOrgId = (int) $_SESSION['dev_view_org_id'];
     } elseif (!empty($_SESSION['org_id'])) {
         $targetOrgId = (int) $_SESSION['org_id'];
     } else {

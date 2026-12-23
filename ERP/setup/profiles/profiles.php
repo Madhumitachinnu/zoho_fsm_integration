@@ -325,7 +325,7 @@ function profiles_handle_switch_dev_org(): never
         json_response(false, 'Invalid organization selected.', [], 422);
     }
 
-    if (!empty($_SESSION['org_id']) && $orgId !== (int) $_SESSION['org_id']) {
+    if (!FSM_STANDALONE && !empty($_SESSION['org_id']) && $orgId !== (int) $_SESSION['org_id']) {
         json_response(false, 'You can only work in your own organization.', [], 403);
     }
 
