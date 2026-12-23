@@ -193,7 +193,7 @@ $(function () {
 
   // ---- text helpers ----
   function orDash(value) { return value ? value : "--"; }
-  function companyText(c) { return c.company_id ? "Company " + c.company_id : ""; }
+  function companyText(c) { return c && c.company_id ? (c.company_name || "Company " + c.company_id) : ""; }
 
   // "12 Anna Salai, Chennai, Tamil Nadu 600002, India"
   function addressLines(a) {

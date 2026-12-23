@@ -325,6 +325,10 @@ function profiles_handle_switch_dev_org(): never
         json_response(false, 'Invalid organization selected.', [], 422);
     }
 
+    if (!empty($_SESSION['org_id']) && $orgId !== (int) $_SESSION['org_id']) {
+        json_response(false, 'You can only work in your own organization.', [], 403);
+    }
+
     $stmt = db()->prepare('SELECT org_id, name FROM organizations WHERE org_id = ? LIMIT 1');
     $stmt->execute([$orgId]);
     $org = $stmt->fetch();

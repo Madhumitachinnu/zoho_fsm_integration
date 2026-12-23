@@ -534,6 +534,12 @@ function field_is_readonly(array $fpMap, string $field): bool
 function get_all_organizations(): array
 {
     try {
+        // a signed-in account only ever sees its own organization (the dev switcher must not expose other tenants)
+        if (!empty($_SESSION['org_id'])) {
+            $stmt = db()->prepare('SELECT org_id, name FROM organizations WHERE org_id = ?');
+            $stmt->execute([(int) $_SESSION['org_id']]);
+            return $stmt->fetchAll();
+        }
         $stmt = db()->query('SELECT org_id, name FROM organizations ORDER BY org_id ASC');
         return $stmt->fetchAll();
     } catch (Throwable $e) {

@@ -118,7 +118,7 @@ function related_estimates($request_id) {
 }
 
 // the columns every list row and the detail page need
-$SELECT = "SELECT r.*, c.full_name AS contact_name, o.full_name AS owner_name, o.email AS owner_email, b.business_name AS territory,
+$SELECT = "SELECT r.*, (SELECT name FROM companies WHERE company_id = r.company_id) AS company_name, c.full_name AS contact_name, o.full_name AS owner_name, o.email AS owner_email, b.business_name AS territory,
     a.name AS asset_name, w.work_order_no AS work_order_number,
     sa.address_name AS service_name, sa.street_1 AS service_street_1, sa.street_2 AS service_street_2, sa.city AS service_city,
     sa.state AS service_state, sa.zip_code AS service_zip, sa.country AS service_country,

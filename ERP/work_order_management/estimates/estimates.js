@@ -24,8 +24,8 @@ $(function () {
   var SETTINGS_PAGE = "../../../ERP/Setups/setups.html";
   var CONTACTS_PAGE = "../../customers/contacts/contacts.html";
   var ASSETS_PAGE = "../../customers/assets/assets.html";
-  var REQUESTS_PAGE = "../Requests/requests.html";
-  var APPOINTMENTS_PAGE = "../Service Appointments/service_appointments.html";
+  var REQUESTS_PAGE = "../requests/requests.html";
+  var APPOINTMENTS_PAGE = "../service_appointments/service_appointments.html";
   // addresses are saved by the Contacts page, they belong to the contact
   var CONTACTS_API = "../../customers/contacts/contacts.php";
   var PRICE_BOOKS_PAGE = "../../Catalog and Pricing/Price Books/price_books.html";
@@ -170,7 +170,7 @@ $(function () {
   function num(v) { var n = parseFloat(v); return isNaN(n) ? 0 : n; }
 
   function orDash(value) { return value ? value : "--"; }
-  function companyText(row) { return row && row.company_id ? "Company " + row.company_id : ""; }
+  function companyText(row) { return row && row.company_id ? (row.company_name || "Company " + row.company_id) : ""; }
   function fileSize(bytes) {
     bytes = parseInt(bytes, 10) || 0;
     return bytes < 1024 ? bytes + " B" : bytes < 1048576 ? (bytes / 1024).toFixed(1) + " KB" : (bytes / 1048576).toFixed(1) + " MB";

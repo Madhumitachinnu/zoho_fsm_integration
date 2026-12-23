@@ -177,7 +177,7 @@ try {
 
   case "list":
     // every contact comes at once, the page filters, sorts and pages them itself
-    $rows = q("SELECT c.contact_id, c.salutation, c.first_name, c.last_name, c.full_name, c.company_id, c.email, c.mobile, c.phone, c.created_at, c.modified_at,
+    $rows = q("SELECT c.contact_id, c.salutation, c.first_name, c.last_name, c.full_name, c.company_id, (SELECT name FROM companies WHERE company_id = c.company_id) AS company_name, c.email, c.mobile, c.phone, c.created_at, c.modified_at,
         p.name AS price_book_name, sa.address_name AS service_address, ba.address_name AS billing_address
       FROM contacts c
       LEFT JOIN price_books p ON p.price_book_id = c.price_book_id
@@ -304,7 +304,7 @@ try {
 
   case "merge_search":
     $term = "%" . addcslashes(text($_GET["q"] ?? ""), "\\%_") . "%";
-    respond(["success" => true, "rows" => q("SELECT contact_id, full_name, email, mobile, phone, company_id, created_at FROM contacts
+    respond(["success" => true, "rows" => q("SELECT contact_id, full_name, email, mobile, phone, company_id, (SELECT name FROM companies WHERE company_id = contacts.company_id) AS company_name, created_at FROM contacts
       WHERE org_id = ? AND deleted_at IS NULL AND contact_id <> ? AND (full_name LIKE ? OR email LIKE ?) ORDER BY contact_id DESC LIMIT 20",
       [$uid, (int) ($_GET["id"] ?? 0), $term, $term])]);
 

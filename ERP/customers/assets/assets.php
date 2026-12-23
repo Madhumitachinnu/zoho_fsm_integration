@@ -54,7 +54,7 @@ function valid_date($s) {
 }
 
 // the columns every list / lookup row needs, names of the linked records included
-$ROW_SQL = "SELECT a.asset_id, a.name, a.asset_number, a.item_id, a.parent_asset_id, a.contact_id, a.address_id, a.company_id,
+$ROW_SQL = "SELECT a.asset_id, a.name, a.asset_number, a.item_id, a.parent_asset_id, a.contact_id, a.address_id, a.company_id, (SELECT name FROM companies WHERE company_id = a.company_id) AS company_name,
     a.giai, a.description, a.ordered_date, a.installation_date, a.purchased_date, a.warranty_expiration, a.created_at, a.modified_at,
     i.name AS item_name, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, c.full_name AS contact_full_name, p.name AS parent_name,
     ad.address_name, ad.street_1, ad.street_2, ad.city, ad.state, ad.zip_code, ad.country

@@ -23,7 +23,7 @@ $(function () {
   var SIGNIN_PAGE = "../../../Web/SignIn/signin.html";
   var SIGNOUT_URL = "../../../Web/SignOut/signout.php";
   var SETTINGS_PAGE = "../../../ERP/Setups/setups.html";
-  var CONTACTS_PAGE = "../Contacts/contacts.html";
+  var CONTACTS_PAGE = "../contacts/contacts.html";
 
   var DATE_FIELDS = ["ordered_date", "installation_date", "purchased_date", "warranty_expiration"];
   var TEXT_LIMITS = { name: 120, asset_number: 255, giai: 255, description: 2000 };
@@ -158,7 +158,7 @@ $(function () {
 
   // ---- text helpers ----
   function orDash(value) { return value ? value : "--"; }
-  function companyText(row) { return row && row.company_id ? "Company " + row.company_id : ""; }
+  function companyText(row) { return row && row.company_id ? (row.company_name || "Company " + row.company_id) : ""; }
 
   // "12 Anna Salai, Chennai, Tamil Nadu 600002, India"
   function addressLines(a) {

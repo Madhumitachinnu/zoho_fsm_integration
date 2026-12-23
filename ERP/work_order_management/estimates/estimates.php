@@ -115,7 +115,7 @@ function book_price($item, $book, $rates) {
 }
 
 // the columns every list row and the detail page need
-$SELECT = "SELECT e.*, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, o.full_name AS owner_name, o.email AS owner_email, sa.territory AS territory,
+$SELECT = "SELECT e.*, (SELECT name FROM companies WHERE company_id = e.company_id) AS company_name, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, o.full_name AS owner_name, o.email AS owner_email, sa.territory AS territory,
     a.name AS asset_name, pb.name AS price_book_name, rq.request_number, w.work_order_no AS work_order_number,
     sa.address_name AS service_name, sa.street_1 AS service_street_1, sa.street_2 AS service_street_2, sa.city AS service_city,
     sa.state AS service_state, sa.zip_code AS service_zip, sa.country AS service_country,
