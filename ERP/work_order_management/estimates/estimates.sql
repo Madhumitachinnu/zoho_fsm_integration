@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS estimates (
   grand_total DECIMAL(15,2) NOT NULL DEFAULT 0,
   terms TEXT NULL,
   retainer_invoice TINYINT(1) NOT NULL DEFAULT 0,
+  retainer_percentage DECIMAL(5,2) NULL,   -- the "Percentage to be collected" box shown when the retainer invoice box is ticked
   owner_id INT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -108,5 +109,3 @@ CREATE TABLE IF NOT EXISTS estimate_timeline (
   INDEX idx_estimate_timeline_estimate (estimate_id)
 ) ENGINE=InnoDB;
 
--- the "Percentage to be collected" box that shows when the retainer invoice box is ticked
-ALTER TABLE estimates ADD COLUMN IF NOT EXISTS retainer_percentage DECIMAL(5,2) NULL AFTER retainer_invoice;

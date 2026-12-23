@@ -360,12 +360,13 @@ try {
        $summary, $type, $asset, $kind, $start, $end, $duration, $due]);
     $id = new_id();
     save_lines($id, $lines);
-    bridge_wo_status($uid, (int) $wo["work_order_id"], "Scheduled Appointment");
     log_event($id, "Service Appointment created");
     foreach (array_slice((array) ($in["notes"] ?? []), 0, 10) as $i => $note) add_note($id, $note["title"] ?? "", $note["body"] ?? "", "note_files_" . (int) $i);
     foreach (store_uploads("files", $id) as $name) log_event($id, "Attachment added", $name);
     if ($dispatch) log_event($id, "Status updated to Dispatched");
     $conn->commit();
+    // after the commit: the Work Orders module uses its own connection, which would wait on the rows this transaction holds
+    bridge_wo_status($uid, (int) $wo["work_order_id"], "Scheduled Appointment");
     respond(["success" => true, "id" => $id, "message" => $dispatch ? "Service Appointment scheduled and dispatched" : "Service Appointment scheduled"]);
 
   case "edit":

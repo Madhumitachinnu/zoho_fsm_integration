@@ -1787,6 +1787,9 @@ CREATE TABLE IF NOT EXISTS addresses (
   state VARCHAR(100) NULL,
   zip_code VARCHAR(20) NULL,
   country VARCHAR(100) NULL,
+  territory VARCHAR(100) NULL,
+  latitude DECIMAL(10,7) NULL,
+  longitude DECIMAL(10,7) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   deleted_at DATETIME NULL,
@@ -1807,9 +1810,6 @@ ALTER TABLE contacts ADD CONSTRAINT fk_contacts_billing_address FOREIGN KEY (bil
 
 ALTER TABLE contacts MODIFY email VARCHAR(150) NULL;
 ALTER TABLE addresses MODIFY address_name VARCHAR(100) NULL;
-ALTER TABLE addresses ADD COLUMN IF NOT EXISTS territory VARCHAR(100) NULL AFTER country;
-ALTER TABLE addresses ADD COLUMN IF NOT EXISTS latitude DECIMAL(10,7) NULL AFTER territory;
-ALTER TABLE addresses ADD COLUMN IF NOT EXISTS longitude DECIMAL(10,7) NULL AFTER latitude;
 
 CREATE TABLE IF NOT EXISTS contact_notes (
   note_id INT AUTO_INCREMENT,
@@ -2216,6 +2216,7 @@ CREATE TABLE IF NOT EXISTS estimates (
   grand_total DECIMAL(15,2) NOT NULL DEFAULT 0,
   terms TEXT NULL,
   retainer_invoice TINYINT(1) NOT NULL DEFAULT 0,
+  retainer_percentage DECIMAL(5,2) NULL,   -- the "Percentage to be collected" box shown when the retainer invoice box is ticked
   owner_id INT UNSIGNED NOT NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -2292,9 +2293,6 @@ CREATE TABLE IF NOT EXISTS estimate_timeline (
   CONSTRAINT fk_estimate_timeline_estimate FOREIGN KEY (estimate_id) REFERENCES estimates (estimate_id) ON DELETE CASCADE,
   INDEX idx_estimate_timeline_estimate (estimate_id)
 ) ENGINE=InnoDB;
-
--- the "Percentage to be collected" box that shows when the retainer invoice box is ticked
-ALTER TABLE estimates ADD COLUMN IF NOT EXISTS retainer_percentage DECIMAL(5,2) NULL AFTER retainer_invoice;
 
 -- =========================================================================
 -- SECTION 24: ERP/work_order_management/service_appointments/service_appointments.sql

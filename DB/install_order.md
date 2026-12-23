@@ -1,8 +1,7 @@
 # Database Import Order & Dependencies
 
 One database (`zoho_fsm`), one tenant key (`org_id`). Import the files below in this order, or run `php DB/build_install.php`
-and import the generated `DB/install_all.sql` in one go (phpMyAdmin / MySQL CLI). Needs MariaDB/MySQL with `ADD COLUMN IF NOT EXISTS`
-support (XAMPP's MariaDB is fine).
+and import the generated `DB/install_all.sql` in one go (phpMyAdmin / MySQL CLI). Runs on MariaDB (XAMPP) and MySQL 8
 
 | # | File | Creates | Depends on |
 |---|------|---------|-----------|
