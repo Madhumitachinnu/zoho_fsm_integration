@@ -194,6 +194,8 @@ function write_values($v) {
 }
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "assets", $action);
 
 // file download is the only GET that returns something other than json
 if ($action === "download") {

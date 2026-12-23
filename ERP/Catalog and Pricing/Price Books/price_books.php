@@ -53,6 +53,8 @@ function price_value($v) {
 }
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "price_books", $action);
 
 $writes = ["book_save", "book_delete", "book_active"];
 if (in_array($action, $writes, true)) {

@@ -201,6 +201,8 @@ $SELECT = "SELECT a.*, COALESCE(a.summary, w.summary) AS summary, w.work_order_n
   LEFT JOIN addresses ad ON ad.address_id = a.service_address_id";
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "service_appointments", $action);
 
 // file download is the only GET that returns something other than json
 if ($action === "download") {

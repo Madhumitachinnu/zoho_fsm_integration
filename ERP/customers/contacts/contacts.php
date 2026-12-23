@@ -145,6 +145,8 @@ function check_contact($in, $only = null) {
 }
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "contacts", $action);
 
 // file download is the only GET that returns something other than json
 if ($action === "download") {

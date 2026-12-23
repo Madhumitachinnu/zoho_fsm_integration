@@ -61,6 +61,8 @@ function services_of($sql, $id) {
 }
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "dispatch_console", $action);
 
 if (in_array($action, ["schedule", "dispatch", "unassign"], true)) {
   // a custom header cannot be sent cross-site without a preflight, which blocks forged requests

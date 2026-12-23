@@ -134,6 +134,8 @@ $SELECT = "SELECT r.*, (SELECT name FROM companies WHERE company_id = r.company_
   LEFT JOIN addresses ba ON ba.address_id = r.billing_address_id";
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "requests", $action);
 
 // file download is the only GET that returns something other than json
 if ($action === "download") {

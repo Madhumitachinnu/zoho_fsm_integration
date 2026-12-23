@@ -79,6 +79,8 @@ function price_value($v) {
 }
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "services_and_parts", $action);
 
 // file download is the only GET that returns something other than json
 if ($action === "download") {

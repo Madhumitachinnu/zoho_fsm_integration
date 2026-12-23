@@ -28,3 +28,12 @@ Madhumita's modules were ported onto it. Work Orders is owned by Aishwarya's mod
 
 ## Not verified
 Nothing here has been run against a live PHP / MySQL yet. Done: all FK order/types checked statically across the 83 tables of `DB/install_all.sql`.
+
+## Profile permissions on the JSON-API pages
+
+`ERP/includes/permission_gate.php` applies Aishwarya's profile permissions (`permission_definitions` / `profile_permissions`)
+to Madhumita's pages (Contacts, Assets, Requests, Estimates, Service Appointments, Dispatch Console, Price Books,
+Services and Parts). Each page calls `perm_gate($uid, $me, "<module>", $action)` before its action switch:
+reads need `view`, saves need `create` or `edit`, deletes `delete`, `owner_change` `change_owner`, `convert`
+`convert_to_work_order`, Dispatch Console needs `access`. A deny answers HTTP 403 JSON. Known limit: `own` scope is
+treated like `all` (no row-level ownership filter yet), and the static `.html` shells themselves are not gated (they hold no data).
