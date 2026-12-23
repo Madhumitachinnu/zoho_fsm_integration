@@ -7,7 +7,7 @@ $env = file_exists(__DIR__ . "/.env") ? parse_ini_file(__DIR__ . "/.env", false,
 $host = getenv("DB_HOST") ?: ($env["DB_HOST"] ?? "localhost"); // docker sets DB_HOST
 $user = $env["DB_USER"] ?? "root";
 $pass = $env["DB_PASS"] ?? "";
-$dbname = $env["DB_NAME"] ?? "zoho_fsm";
+$dbname = getenv("DB_NAME") ?: ($env["DB_NAME"] ?? "zoho_fsm"); // docker / tests can override
 
 // connect to mysql
 $conn = new mysqli($host, $user, $pass, $dbname);

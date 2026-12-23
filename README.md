@@ -28,8 +28,8 @@ Internal learning replica built with PHP 8 (PDO), MySQL (InnoDB, `utf8mb4`), Boo
 - **Work Orders Contract**: `Documents/contracts/work_orders_contract.md` and `ERP/includes/work_order_api.php`.
 - **Scheduled Maintenance CLI**: `php DB/cron/run_maintenance.php` (Windows Task Scheduler ready).
 
-### Running the Workforce / Work Orders pages stand-alone (Aishwarya's demo data)
-Set `FSM_STANDALONE=1` in `DB/.env` (see `DB/.env.example`). The pages then open without signing in, as organization 1
-"Field Service" (`DB/seed.sql`, plus `DB/seed_demo.sql` if imported), and the dev organization / "view as profile" switchers
-can cross organizations. Leave it `0` for the integrated app, where every page needs a signed-in account and sees only its own
-organization. Note: `DB/install_all.sql` contains `USE zoho_fsm;` - when importing into another database name, substitute it first.
+### Testing with Aishwarya's demo data
+Every page needs a signed-in account, and an account sees only its own organization. To work in the demo organization
+(org 1 "Field Service", `DB/seed.sql`), import `DB/seed_demo.sql` and `DB/seed_demo_login.sql`, then sign in as
+`demo@fieldservice.example` (password in the header of `DB/seed_demo_login.sql`; local/dev databases only).
+Note: `DB/install_all.sql` contains `USE zoho_fsm;` - when importing into another database name, substitute it first.

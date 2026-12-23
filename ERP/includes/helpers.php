@@ -11,7 +11,7 @@ if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
 
 // Every ERP page needs a signed-in account (Web/SignIn) with an organization (DB/tenant.php).
 // A page that must stay public (invite acceptance) defines ERP_PUBLIC_PAGE before including this file.
-if (!FSM_STANDALONE && !defined('ERP_PUBLIC_PAGE') && (empty($_SESSION['user_id']) || empty($_SESSION['org_id']))) {
+if (!defined('ERP_PUBLIC_PAGE') && (empty($_SESSION['user_id']) || empty($_SESSION['org_id']))) {
     $isAjaxRequest = !empty($_REQUEST['action']) || strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest';
     if ($isAjaxRequest) {
         http_response_code(401);
@@ -535,7 +535,7 @@ function get_all_organizations(): array
 {
     try {
         // a signed-in account only ever sees its own organization (the dev switcher must not expose other tenants)
-        if (!FSM_STANDALONE && !empty($_SESSION['org_id'])) {
+        if (!empty($_SESSION['org_id'])) {
             $stmt = db()->prepare('SELECT org_id, name FROM organizations WHERE org_id = ?');
             $stmt->execute([(int) $_SESSION['org_id']]);
             return $stmt->fetchAll();
