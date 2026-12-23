@@ -22,9 +22,9 @@ $(function () {
   var SIGNIN_PAGE = "../../../Web/SignIn/signin.html";
   var SIGNOUT_URL = "../../../Web/SignOut/signout.php";
   var SETTINGS_PAGE = "../../../ERP/Settings/Organization/organization.html";
-  var DETAIL_PAGE = "../../Work%20Order%20Management/Service%20Appointments/service_appointments.html#/view/";
+  var DETAIL_PAGE = "../../work_order_management/service_appointments/service_appointments.html#/view/";
 
-  var SA_API = "../../Work%20Order%20Management/Service%20Appointments/service_appointments.php";
+  var SA_API = "../../work_order_management/service_appointments/service_appointments.php";
   var SNAP = 15;              // dropped appointments snap to 15 minutes
   var PER_PAGE = 20;
 

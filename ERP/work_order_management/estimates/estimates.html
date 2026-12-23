@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Requests - Zoho FSM</title>
+  <title>Estimates - Zoho FSM</title>
 
   <!-- Google font, Bootstrap icons and this page's own stylesheet -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="requests.css?v=3">
+  <link rel="stylesheet" href="estimates.css?v=7">
 </head>
 
 <body>
@@ -68,10 +68,10 @@
         <i class="ico18" style="background-position:-99px -30px"></i><span class="side_label">Customers</span><i class="side_arrow"></i>
       </div>
       <div class="side_sub">
-        <a class="side_item" href="../../Customers/Contacts/contacts.html">
+        <a class="side_item" href="../../customers/contacts/contacts.html">
           <i class="ico16" style="background-position:-17px -183px"></i><span>Contacts</span>
         </a>
-        <a class="side_item" href="../../Customers/Assets/assets.html">
+        <a class="side_item" href="../../customers/assets/assets.html">
           <i class="ico16" style="background-position:-69px -183px"></i><span>Assets</span>
         </a>
       </div>
@@ -81,10 +81,10 @@
         <i class="ico18" style="background-position:-174px -30px"></i><span class="side_label">Work Order Management</span><i class="side_arrow"></i>
       </div>
       <div class="side_sub">
-        <a class="side_item active" href="../Requests/requests.html">
+        <a class="side_item" href="../Requests/requests.html">
           <i class="ico16" style="background-position:-121px -183px"></i><span>Requests</span>
         </a>
-        <a class="side_item" href="../Estimates/estimates.html">
+        <a class="side_item active" href="../Estimates/estimates.html">
           <i class="ico16" style="background-position:-147px -213px"></i><span>Estimates</span>
         </a>
         <a class="side_item" href="../Service%20Appointments/service_appointments.html">
@@ -143,11 +143,11 @@
   <header class="topbar">
     <!-- breadcrumb on the list page -->
     <div class="crumb" id="crumb_list">
-      <span class="c_root">Work Order Management</span><i class="c_sep"></i><span>Requests</span>
+      <span class="c_root">Work Order Management</span><i class="c_sep"></i><span>Estimates</span>
     </div>
     <!-- breadcrumb on the detail page: the module name becomes a link back to the list -->
     <div class="crumb" id="crumb_detail" hidden>
-      <span class="c_root">Work Order Management</span><i class="c_sep"></i><a href="#/">Requests</a>
+      <span class="c_root">Work Order Management</span><i class="c_sep"></i><a href="#/">Estimates</a>
     </div>
 
     <div class="top_right">
@@ -166,37 +166,33 @@
        ===================================================== -->
   <main class="main">
 
-    <!-- 4a. Empty state, shown when there are no requests -->
+    <!-- 4a. Empty state, shown when there are no estimates -->
     <section class="empty" id="empty_page" hidden>
       <button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button>
       <div class="empty_box">
-        <img src="../../../Assets/WorkOrderManagement/requests_empty.svg" alt="" width="278" height="174" style="object-fit:none">
+        <img src="../../../Assets/WorkOrderManagement/estimates_empty.svg" alt="" width="278" height="174" style="object-fit:none">
         <div class="empty_text">
-          <h1>Requests</h1>
-          <p>Simplify the creation and management of customer service requests to ensure timely responses and high-quality
-            service. Easily capture key details such as contact information, service requirements, and preferences via a
-            user-friendly web form or manually from emails or phone calls. It helps you to easily track the status of
-            requests from submission to completion.</p>
+          <h1>Estimates</h1>
+          <p>Build detailed estimates with highly customisable templates and streamline estimate approvals through an online
+            process. It helps you define a clear upfront price, and reduce time-consuming back-and-forth communication.</p>
           <div class="empty_actions">
-            <button type="button" class="btn green create_request">Create Request</button>
+            <button type="button" class="btn green create_estimate">Create Estimate</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 4b. List of requests -->
+    <!-- 4b. List of estimates -->
     <section class="list" id="list_page" hidden>
 
-      <!-- toolbar (normal) -->
       <div class="list_top" id="top_normal">
-        <button type="button" class="view_btn" id="btn_view"><span id="view_label">All Requests</span><i class="bi bi-chevron-down"></i></button>
+        <button type="button" class="view_btn" id="btn_view"><span id="view_label">All Estimates</span><i class="bi bi-chevron-down"></i></button>
         <div class="right">
-          <button type="button" class="btn green create_request">Create</button>
+          <button type="button" class="btn green create_estimate">Create</button>
           <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
         </div>
       </div>
 
-      <!-- toolbar (when rows are ticked) -->
       <div class="list_top" id="top_selected" hidden>
         <div class="sel_info">
           <span id="sel_count">0 Records Selected</span>
@@ -212,29 +208,25 @@
 
       <div class="list_body">
 
-        <!-- filter panel -->
         <div class="filter" id="filter">
           <div class="filter_head">
             <button type="button" class="f_toggle" id="btn_filter_toggle" aria-label="Toggle filter"><i class="bi bi-chevron-left"></i></button>
-            <span>Filter Requests</span>
+            <span>Filter Estimates</span>
           </div>
           <div class="filter_scroll">
-            <div class="f_field"><label for="f_name">Request Name</label>
+            <div class="f_field"><label for="f_name">Estimate Name</label>
               <div><input class="inp" id="f_name" data-filter="name" placeholder="Type here"></div>
             </div>
             <div class="f_field"><label for="f_status">Status</label>
               <div><select class="inp sel_native" id="f_status" data-filter="status">
                   <option value=""></option>
-                  <option>Draft</option>
                   <option>New</option>
-                  <option>Estimate Created</option>
-                  <option>Estimate Rejected</option>
-                  <option>Work In Progress</option>
-                  <option>Completed</option>
-                  <option>Closed</option>
-                  <option>Cannot Complete</option>
+                  <option>Waiting For Approval</option>
+                  <option>Approved</option>
+                  <option>Converted to Work Order</option>
+                  <option>Rejected</option>
+                  <option>Expired</option>
                   <option>Cancelled</option>
-                  <option>Terminated</option>
                 </select></div>
             </div>
             <div class="f_field"><label for="f_email">Email</label>
@@ -252,20 +244,18 @@
           </div>
         </div>
 
-        <!-- table -->
         <div class="grid">
           <div class="grid_scroll">
-            <table id="request_table">
+            <table id="estimate_table">
               <colgroup id="col_group">
                 <col style="width:31px">
                 <col style="width:150px" data-w="150">
                 <col style="width:260px" data-w="260">
-                <col style="width:160px" data-w="160">
-                <col style="width:110px" data-w="110">
-                <col style="width:170px" data-w="170">
+                <col style="width:190px" data-w="190">
                 <col style="width:170px" data-w="170">
                 <col style="width:150px" data-w="150">
                 <col style="width:160px" data-w="160">
+                <col style="width:130px" data-w="130">
                 <col style="width:190px" data-w="190">
                 <col style="width:190px" data-w="190">
                 <col style="width:40px">
@@ -274,19 +264,13 @@
                 <tr>
                   <th class="chk"><input type="checkbox" id="chk_all" aria-label="Select all"></th>
                   <th class="pinned sortable" style="left:31px" data-sort="name">
-                    <div class="th_in"><span class="th_label">Request Name</span><i class="bi bi-pin-angle-fill"></i><i class="sort_icon bi"></i></div>
+                    <div class="th_in"><span class="th_label">Estimate Name</span><i class="bi bi-pin-angle-fill"></i><i class="sort_icon bi"></i></div>
                   </th>
                   <th class="sortable" data-sort="summary">
                     <div class="th_in"><span class="th_label">Summary</span><i class="sort_icon bi"></i></div>
                   </th>
                   <th class="sortable" data-sort="status">
                     <div class="th_in"><span class="th_label">Status</span><i class="sort_icon bi"></i></div>
-                  </th>
-                  <th class="sortable" data-sort="priority">
-                    <div class="th_in"><span class="th_label">Priority</span><i class="sort_icon bi"></i></div>
-                  </th>
-                  <th class="sortable" data-sort="territory">
-                    <div class="th_in"><span class="th_label">Territory</span><i class="sort_icon bi"></i></div>
                   </th>
                   <th class="sortable" data-sort="contact_name">
                     <div class="th_in"><span class="th_label">Contact</span><i class="sort_icon bi"></i></div>
@@ -297,8 +281,11 @@
                   <th class="sortable" data-sort="asset_name">
                     <div class="th_in"><span class="th_label">Asset</span><i class="sort_icon bi"></i></div>
                   </th>
+                  <th class="sortable" data-sort="grand_total">
+                    <div class="th_in"><span class="th_label">Grand Total</span><i class="sort_icon bi"></i></div>
+                  </th>
                   <th class="sortable" data-sort="owner_name">
-                    <div class="th_in"><span class="th_label">Request Owner</span><i class="sort_icon bi"></i></div>
+                    <div class="th_in"><span class="th_label">Estimate Owner</span><i class="sort_icon bi"></i></div>
                   </th>
                   <th class="sortable" data-sort="created_at">
                     <div class="th_in"><span class="th_label">Created Time</span><i class="sort_icon bi"></i></div>
@@ -306,7 +293,7 @@
                   <th class="col_menu"><button type="button" id="btn_columns" aria-label="Column settings"><i class="bi bi-sliders"></i></button></th>
                 </tr>
               </thead>
-              <tbody id="request_rows"></tbody>
+              <tbody id="estimate_rows"></tbody>
             </table>
             <div class="grid_none" id="no_rows" hidden>No Records Found</div>
           </div>
@@ -331,7 +318,7 @@
       </div>
     </section>
 
-    <!-- 4c. One request -->
+    <!-- 4c. One estimate -->
     <section class="dt" id="detail_page" hidden>
       <div class="dt_head rq_head">
         <div class="dt_title">
@@ -339,14 +326,14 @@
           <p class="rq_sum" id="d_summary"></p>
           <div class="dt_meta rq_meta">
             <span class="rq_st" id="d_status"></span>
-            <span class="rq_prio" id="d_priority"></span>
+            <span class="rq_due es_ret" id="d_retainer"></span>
             <span class="rq_due" id="d_due"></span>
             <span class="rq_owner"><svg class="rq_crown" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 12.5h12l1-7-3.5 2.8L8 3 4.5 8.3 1 5.5z" fill="currentColor"/></svg><span class="owner_name"></span></span>
           </div>
         </div>
         <div class="dt_acts">
           <div class="rq_split green" id="split_main">
-            <button type="button" class="rq_main" id="dt_primary">Convert to Work Order</button>
+            <button type="button" class="rq_main" id="dt_primary">Send Estimate</button>
             <button type="button" class="rq_caret" id="dt_more" aria-label="More actions"><i class="bi bi-chevron-down"></i></button>
           </div>
           <div class="rq_split">
@@ -357,27 +344,35 @@
       </div>
 
       <div class="dt_main">
-        <!-- left column: small cards, drawn by requests.js -->
         <div class="dt_left" id="dt_left"></div>
 
-        <!-- right column: tabs -->
         <div class="dt_right">
           <div class="dt_tabs" role="tablist">
-            <button type="button" role="tab" class="on" aria-selected="true" data-tab="timeline">Timeline</button>
+            <button type="button" role="tab" class="on" aria-selected="true" data-tab="preview">Preview</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="timeline">Timeline</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="lines">Services and parts</button>
             <button type="button" role="tab" aria-selected="false" data-tab="notes">Notes</button>
             <button type="button" role="tab" aria-selected="false" data-tab="attachments">Attachments</button>
-            <button type="button" role="tab" aria-selected="false" data-tab="related">Related list</button>
+            <button type="button" id="tab_more" aria-label="More tabs"><i class="bi bi-three-dots"></i></button>
+          </div>
+
+          <!-- Preview -->
+          <div class="dt_panel" role="tabpanel" data-panel="preview">
+            <div class="tab_top es_tpl">
+              <select class="dd" id="tpl_select" aria-label="Template"><option>Standard</option></select>
+              <div class="right"><button type="button" class="icon_btn" id="btn_tpl_menu" aria-label="Template actions"><i class="bi bi-three-dots-vertical"></i></button></div>
+            </div>
+            <div class="es_paper" id="es_paper"></div>
           </div>
 
           <!-- Timeline -->
-          <div class="dt_panel" role="tabpanel" data-panel="timeline">
+          <div class="dt_panel" role="tabpanel" data-panel="timeline" hidden>
             <div class="tab_top">
-              <p class="desc">All the actions and events related to this Request are recorded in a chronological order.</p>
+              <p class="desc">All the actions and events related to this Estimate are recorded in a chronological order.</p>
               <div class="right">
                 <select class="dd" id="tl_filter" aria-label="Updates">
                   <option value="all">Show all updates</option>
-                  <option value="module">Show updates only in Requests module</option>
-                  <option value="related">Show updates related to Requests module</option>
+                  <option value="module">Show updates only in Estimates module</option>
                 </select>
                 <select class="dd" id="tl_range" aria-label="Time range">
                   <option>All Time</option>
@@ -391,12 +386,18 @@
             <div class="tl_list" id="tl_list"></div>
           </div>
 
+          <!-- Services and parts -->
+          <div class="dt_panel" role="tabpanel" data-panel="lines" hidden>
+            <div class="es_option"><span class="es_chip">Default Option</span><button type="button" class="link" id="btn_add_option"><i class="bi bi-plus-lg"></i> Add Options</button></div>
+            <div id="lines_view"></div>
+          </div>
+
           <!-- Notes -->
           <div class="dt_panel" role="tabpanel" data-panel="notes" hidden>
             <div class="blank" id="notes_blank">
               <div class="art"></div>
               <h3>Notes</h3>
-              <p>Add additional information you want to include regarding the task at hand. Include attachments that provide context for understanding the specifics of the service request. Document decisions, changes, and communications ensuring everyone is on the same page.</p>
+              <p>Add additional information you want to include regarding the task at hand. Include attachments that provide context for understanding the specifics of the estimate. Document decisions, changes, and communications ensuring everyone is on the same page.</p>
               <button type="button" class="btn green add_note">Add Notes</button>
             </div>
             <div id="notes_box" hidden>
@@ -420,7 +421,7 @@
             <div class="blank" id="files_blank">
               <div class="art"></div>
               <h3>Attachments</h3>
-              <p>Keep every photo, document and file related to this request in one place so the whole team can open them.</p>
+              <p>Keep every photo, document and file related to this estimate in one place so the whole team can open them.</p>
               <button type="button" class="btn green add_file">Add Attachments</button>
             </div>
             <div id="files_box" hidden>
@@ -436,15 +437,33 @@
             <input type="file" id="file_picker" multiple hidden>
           </div>
 
+          <!-- Emails -->
+          <div class="dt_panel" role="tabpanel" data-panel="emails" hidden>
+            <div class="blank">
+              <div class="art"></div>
+              <h3>Emails</h3>
+              <p>Emails sent to the contact about this estimate will be listed here.</p>
+            </div>
+          </div>
+
+          <!-- Retainer Invoice -->
+          <div class="dt_panel" role="tabpanel" data-panel="retainer" hidden>
+            <div class="blank">
+              <div class="art"></div>
+              <h3>Retainer Invoice</h3>
+              <p id="retainer_text"></p>
+            </div>
+          </div>
+
           <!-- Related list -->
           <div class="dt_panel" role="tabpanel" data-panel="related" hidden>
             <div class="rel_sec">
-              <div class="dt_sec"><h2>Estimates</h2><button type="button" class="link" id="rel_estimate"><i class="bi bi-plus-lg"></i> Create</button></div>
-              <table class="as_child" id="rel_estimates" hidden>
-                <thead><tr><th>Estimate Name</th><th>Summary</th><th>Status</th></tr></thead>
+              <div class="dt_sec"><h2>Request</h2></div>
+              <table class="as_child" id="rel_requests" hidden>
+                <thead><tr><th>Request Name</th><th>Summary</th></tr></thead>
                 <tbody></tbody>
               </table>
-              <div class="ct_addr_none" id="rel_estimates_none">No Records Found</div>
+              <div class="ct_addr_none" id="rel_requests_none">No Records Found</div>
             </div>
             <div class="rel_sec">
               <div class="dt_sec"><h2>Work Orders</h2></div>
@@ -454,14 +473,6 @@
               </table>
               <div class="ct_addr_none" id="rel_orders_none">No Records Found</div>
             </div>
-            <div class="rel_sec">
-              <div class="dt_sec"><h2>Tasks</h2><button type="button" class="link rel_soon"><i class="bi bi-plus-lg"></i> Create</button></div>
-              <div class="ct_addr_none">No Records Found</div>
-            </div>
-            <div class="rel_sec">
-              <div class="dt_sec"><h2>Reminders</h2><button type="button" class="link rel_soon"><i class="bi bi-plus-lg"></i> Create</button></div>
-              <div class="ct_addr_none">No Records Found</div>
-            </div>
           </div>
         </div>
       </div>
@@ -470,7 +481,7 @@
 
 
   <!-- =====================================================
-       5. SMALL POP-UP MENUS (shown next to the button that opens them)
+       5. SMALL POP-UP MENUS
        ===================================================== -->
   <div class="pop" id="pop_quick" hidden>
     <div class="pop_title">CUSTOMERS</div>
@@ -488,18 +499,18 @@
     <div id="view_items"></div>
   </div>
 
-  <div class="pop" id="pop_primary" hidden>
-    <div class="pop_item" id="more_estimate">Convert to Estimate</div>
-    <div class="pop_item" id="more_cancel">Cancel</div>
-    <div class="pop_item" id="more_terminate">Terminate</div>
-    <div class="pop_item" id="more_download">Download</div>
-    <div class="pop_item" id="more_print">Print</div>
-  </div>
+  <div class="pop" id="pop_primary" hidden></div>
 
   <div class="pop" id="pop_edit" hidden>
     <div class="pop_item" id="more_owner">Change Owner</div>
     <div class="pop_item" id="more_clone">Clone</div>
     <div class="pop_item" id="more_delete">Delete</div>
+  </div>
+
+  <div class="pop" id="pop_tabs" hidden>
+    <div class="pop_item" data-go="emails">Emails</div>
+    <div class="pop_item" data-go="retainer">Retainer Invoice</div>
+    <div class="pop_item" data-go="related">Related List</div>
   </div>
 
   <div class="pop" id="pop_columns" hidden>
@@ -508,20 +519,25 @@
     <div class="pop_item" id="col_wrap">Wrap Text</div>
   </div>
 
+  <div class="pop" id="pop_gear" hidden>
+    <div class="pop_item" data-act="desc">Add a Description</div>
+    <div class="pop_item" data-act="remove">Remove Line</div>
+  </div>
+
 
   <!-- =====================================================
-       6. CREATE / EDIT REQUEST (slides in from the right)
+       6. CREATE / EDIT ESTIMATE (slides in from the right, wide)
        ===================================================== -->
-  <div class="drawer_wrap ct_drawer rq_drawer" id="request_drawer" hidden>
-    <div class="drawer" role="dialog" aria-modal="true" aria-label="Request">
+  <div class="drawer_wrap ct_drawer rq_drawer es_drawer" id="estimate_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Estimate">
       <div class="drawer_head">
-        <h2 id="drawer_title">Create Request</h2>
+        <h2 id="drawer_title">Create Estimate</h2>
         <div class="head_extra"></div>
         <button type="button" class="x" id="drawer_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
       </div>
 
       <div class="drawer_body">
-        <div class="sec_title">Request Details</div>
+        <div class="sec_title">Estimate Details</div>
 
         <div class="row">
           <label for="summary">Summary</label>
@@ -532,25 +548,10 @@
         </div>
 
         <div class="row">
-          <label for="priority">Priority</label>
+          <label for="expiry_date">Expiry Date</label>
           <div class="field">
-            <select class="inp sel_native" id="priority">
-              <option value="" hidden>Select</option>
-              <option value="">-None-</option>
-              <option>Low</option>
-              <option>Medium</option>
-              <option>High</option>
-              <option>Critical</option>
-            </select>
-            <div class="err" id="e_priority" role="alert" hidden></div>
-          </div>
-        </div>
-
-        <div class="row">
-          <label for="due_date">Due Date</label>
-          <div class="field">
-            <input class="inp as_date" id="due_date" placeholder="MMM DD, YYYY" autocomplete="off">
-            <div class="err" id="e_due_date" role="alert" hidden></div>
+            <input class="inp as_date" id="expiry_date" placeholder="MMM DD, YYYY" autocomplete="off">
+            <div class="err" id="e_expiry_date" role="alert" hidden></div>
           </div>
         </div>
 
@@ -578,10 +579,9 @@
             <div class="err" id="e_contact_id" role="alert" hidden></div>
           </div>
         </div>
-
         <div class="row">
           <label for="email">Email</label>
-          <div class="field"><input class="inp" id="email" maxlength="150" autocomplete="off"><div class="err" id="e_email" role="alert" hidden></div></div>
+          <div class="field"><input class="inp req" id="email" maxlength="150" autocomplete="off" aria-required="true"><div class="err" id="e_email" role="alert" hidden></div></div>
         </div>
         <div class="row">
           <label for="phone">Phone</label>
@@ -615,62 +615,101 @@
             <div class="lk as_lk" id="box_service">
               <input class="inp req as_pick" id="service_address_id" data-kind="service" readonly aria-required="true">
               <button type="button" class="lk_btn as_open" data-kind="service" aria-label="Select service address"><i class="bi bi-geo-alt"></i></button>
+              <div class="ac_list ac_addr" data-kind="service" hidden></div>
             </div>
             <div class="rq_card" id="card_service" hidden></div>
-            <button type="button" class="link rq_copy" id="copy_service" data-from="billing" hidden>Copy Billing Address</button>
+            <button type="button" class="link rq_copy" id="copy_service" hidden>Copy Billing Address</button>
             <div class="err" id="e_service_address_id" role="alert" hidden></div>
           </div>
         </div>
-
         <div class="row">
           <label for="billing_address_id">Billing Address</label>
           <div class="field">
             <div class="lk as_lk" id="box_billing">
-              <input class="inp req as_pick" id="billing_address_id" data-kind="billing" readonly aria-required="true">
+              <input class="inp as_pick" id="billing_address_id" data-kind="billing" readonly>
               <button type="button" class="lk_btn as_open" data-kind="billing" aria-label="Select billing address"><i class="bi bi-geo-alt"></i></button>
+              <div class="ac_list ac_addr" data-kind="billing" hidden></div>
             </div>
             <div class="rq_card" id="card_billing" hidden></div>
-            <button type="button" class="link rq_copy" id="copy_billing" data-from="service" hidden>Copy Service Address</button>
+            <button type="button" class="link rq_copy" id="copy_billing" hidden>Copy Service Address</button>
             <div class="err" id="e_billing_address_id" role="alert" hidden></div>
           </div>
         </div>
 
-        <div class="sec_title sec_gap">Preference</div>
-
-        <div class="row">
-          <label for="preferred_date_1">Preferred Date 1</label>
-          <div class="field"><input class="inp as_date" id="preferred_date_1" placeholder="MMM DD, YYYY" autocomplete="off"><div class="err" id="e_preferred_date_1" role="alert" hidden></div></div>
-        </div>
-        <div class="row">
-          <label for="preferred_date_2">Preferred Date 2</label>
-          <div class="field"><input class="inp as_date" id="preferred_date_2" placeholder="MMM DD, YYYY" autocomplete="off"><div class="err" id="e_preferred_date_2" role="alert" hidden></div></div>
-        </div>
-        <div class="row">
-          <label for="preferred_time">Preferred Time</label>
-          <div class="field">
-            <select class="inp sel_native" id="preferred_time">
-              <option value="" hidden>Select</option>
-              <option value="">-None-</option>
-              <option>Any time</option>
-              <option>Morning</option>
-              <option>Afternoon</option>
-              <option>Evening</option>
-            </select>
-            <div class="err" id="e_preferred_time" role="alert" hidden></div>
+        <div class="es_wide">
+          <div class="es_head sec_gap">
+            <div class="sec_title">Services</div>
+            <button type="button" class="link" id="pb_name">Select Price Book</button>
           </div>
-        </div>
-        <div class="row">
-          <label for="preference_note">Preference Note</label>
-          <div class="field"><textarea class="inp as_area" id="preference_note" maxlength="2000" rows="2"></textarea><div class="err" id="e_preference_note" role="alert" hidden></div></div>
-        </div>
+          <div class="es_lines" id="grid_service">
+            <table class="es_grid">
+              <thead><tr><th class="es_h_name">Service</th><th>Quantity</th><th>List Price</th><th>Line Item Amount</th><th></th></tr></thead>
+              <tbody id="rows_service"></tbody>
+            </table>
+            <div class="es_opt_title" id="opt_title_service" hidden>Optional Services</div>
+            <table class="es_grid" id="opt_grid_service" hidden>
+              <tbody id="opt_rows_service"></tbody>
+            </table>
+            <div class="es_adds">
+              <button type="button" class="link add_line" data-kind="Service" data-optional="0"><i class="bi bi-plus-lg"></i> New Line</button>
+              <button type="button" class="link add_line" data-kind="Service" data-optional="1"><i class="bi bi-plus-lg"></i> Add Optional Line Item</button>
+            </div>
+            <div class="err" id="e_lines_service" role="alert" hidden></div>
+          </div>
+          <div class="sec_title sec_gap">Parts</div>
+          <div class="es_lines" id="grid_part">
+            <table class="es_grid">
+              <thead><tr><th class="es_h_name">Part</th><th>Quantity</th><th>List Price</th><th>Line Item Amount</th><th></th></tr></thead>
+              <tbody id="rows_part"></tbody>
+            </table>
+            <div class="es_opt_title" id="opt_title_part" hidden>Optional Parts</div>
+            <table class="es_grid" id="opt_grid_part" hidden>
+              <tbody id="opt_rows_part"></tbody>
+            </table>
+            <div class="es_adds">
+              <button type="button" class="link add_line" data-kind="Part" data-optional="0"><i class="bi bi-plus-lg"></i> New Line</button>
+              <button type="button" class="link add_line" data-kind="Part" data-optional="1"><i class="bi bi-plus-lg"></i> Add Optional Part Line Item</button>
+            </div>
+            <div class="err" id="e_lines_part" role="alert" hidden></div>
+          </div>
 
-        <div id="form_notes_box" hidden>
-          <div class="sec_title sec_gap">Notes</div>
-          <div id="form_notes"></div>
-        </div>
-        <div id="form_files_box" hidden>
-          <div class="sec_title sec_gap">Attachments</div>
-          <div class="rq_files"><div class="rq_files_n" id="form_files_count"></div><div id="form_files"></div></div>
+          <div class="es_totals">
+            <div class="es_t_row"><label>Sub Total</label><div class="es_t_box es_t_ro"><span class="es_t_cur">₹</span><input class="inp" id="sub_total" readonly tabindex="-1" value="0.00"></div></div>
+            <div class="es_t_row"><label for="discount">Discount</label>
+              <div class="es_t_box es_t_split">
+                <input class="inp" id="discount" type="number" min="0" step="0.01" value="0">
+                <select class="inp sel_native" id="discount_type" aria-label="Discount type"><option value="Percent">%</option><option value="Currency">₹</option></select>
+              </div>
+            </div>
+            <div class="err" id="e_discount" role="alert" hidden></div>
+            <div class="es_t_row"><label for="adjustment">Adjustment</label><div class="es_t_box"><span class="es_t_cur">₹</span><input class="inp" id="adjustment" type="number" step="0.01" value="0"></div></div>
+            <div class="es_t_row es_grand"><label>Grand Total</label><div class="es_t_box es_t_ro"><span class="es_t_cur">₹</span><input class="inp" id="grand_total" readonly tabindex="-1" value="0.00"></div></div>
+          </div>
+
+          <div class="sec_title sec_gap">Terms and Conditions</div>
+          <div class="row">
+            <label for="terms">Terms and Conditions</label>
+            <div class="field">
+              <textarea class="inp as_area" id="terms" maxlength="5000" rows="2"></textarea>
+              <div class="err" id="e_terms" role="alert" hidden></div>
+            </div>
+          </div>
+
+          <label class="es_retainer"><input type="checkbox" id="retainer_invoice"> <span>Create a retainer invoice for this estimate automatically</span> <i class="bi bi-info-circle" title="A retainer invoice asks the contact for an advance payment"></i></label>
+          <div class="es_ret_box" id="retainer_box" hidden>
+            <div class="es_ret_label"><label for="retainer_percentage">Percentage to be collected</label> <i class="bi bi-info-circle" title="The share of the estimate total that the retainer invoice asks for"></i></div>
+            <div class="es_ret_inp"><input class="inp" id="retainer_percentage" type="number" min="0" max="100" step="0.01"><span class="es_ret_pct">%</span></div>
+            <div class="err" id="e_retainer_percentage" role="alert" hidden></div>
+          </div>
+
+          <div id="form_notes_box" hidden>
+            <div class="sec_title sec_gap">Notes</div>
+            <div id="form_notes"></div>
+          </div>
+          <div id="form_files_box" hidden>
+            <div class="sec_title sec_gap">Attachments</div>
+            <div class="rq_files"><div class="rq_files_n" id="form_files_count"></div><div id="form_files"></div></div>
+          </div>
         </div>
       </div>
 
@@ -827,28 +866,13 @@
               <option value="">Select</option>
               <option value="summary">Summary</option>
               <option value="email">Email</option>
-              <option value="priority">Priority</option>
-              <option value="due_date">Due Date</option>
               <option value="phone">Phone</option>
               <option value="mobile">Mobile</option>
-              <option value="preferred_date_1">Preferred Date 1</option>
-              <option value="preferred_date_2">Preferred Date 2</option>
-              <option value="preferred_time">Preferred Time</option>
-              <option value="preference_note">Preference Note</option>
             </select></div>
         </div>
         <div class="row" id="mass_value_row" hidden>
-          <label>Value</label>
-          <div class="field">
-            <input class="inp mass_value" id="mass_text" hidden>
-            <input class="inp mass_value" id="mass_date" type="date" hidden>
-            <select class="inp sel_native mass_value" id="mass_priority" hidden>
-              <option value="">-None-</option><option>Low</option><option>Medium</option><option>High</option><option>Critical</option>
-            </select>
-            <select class="inp sel_native mass_value" id="mass_time" hidden>
-              <option value="">-None-</option><option>Any time</option><option>Morning</option><option>Afternoon</option><option>Evening</option>
-            </select>
-          </div>
+          <label for="mass_text">Value</label>
+          <div class="field"><input class="inp" id="mass_text"></div>
         </div>
         <div class="err" id="e_mass" role="alert" hidden></div>
       </div>
@@ -958,13 +982,12 @@
 
 
   <!-- =====================================================
-       10. TEMPLATES (copied by requests.js for every row)
+       10. TEMPLATES (copied by estimates.js)
        ===================================================== -->
   <template id="row_template">
     <tr>
       <td class="chk"><input type="checkbox" class="row_chk" aria-label="Select row"></td>
       <td class="first pinned" style="left:31px"></td>
-      <td></td>
       <td></td>
       <td></td>
       <td></td>
@@ -990,7 +1013,7 @@
         <div class="meta">
           <span><i class="bi bi-person"></i><span class="owner_name"></span></span>
           <span><i class="bi bi-calendar3"></i><span class="n_date"></span></span>
-          <span><i class="bi bi-card-list"></i>Requests</span>
+          <span><i class="bi bi-card-list"></i>Estimates</span>
         </div>
       </div>
       <div class="acts">
@@ -1000,9 +1023,33 @@
     </div>
   </template>
 
+  <!-- one line of the Services / Parts grid in the create form -->
+  <template id="line_template">
+    <tr class="es_line">
+      <td class="es_c_name">
+        <div class="es_name_box as_lk">
+          <input class="inp ln_name" placeholder="Search" autocomplete="off">
+          <button type="button" class="ln_gear" aria-label="Line options"><i class="bi bi-gear"></i></button>
+          <div class="ac_list ln_list" hidden></div>
+        </div>
+        <textarea class="inp ln_desc" placeholder="Add a Description" rows="1"></textarea>
+      </td>
+      <td class="es_c_qty">
+        <div class="es_qty">
+          <input class="inp ln_qty" type="number" min="0" step="any" value="1">
+          <select class="inp sel_native ln_unit" aria-label="Unit"></select>
+        </div>
+        <select class="inp sel_native ln_qtype" aria-label="Quantity type"><option value="Manual">Manual</option><option value="Auto">Auto (Timesheet based)</option></select>
+      </td>
+      <td class="es_c_price"><span class="es_t_cur">₹</span><input class="inp ln_price" type="number" min="0" step="0.01" value="0"><small class="ln_book"></small></td>
+      <td class="es_c_amt"><span class="es_t_cur">₹</span><span class="ln_amount">0.00</span></td>
+      <td class="es_c_rm"><button type="button" class="ln_remove" aria-label="Remove line"><i class="bi bi-dash-circle"></i></button></td>
+    </tr>
+  </template>
+
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="requests.js?v=3"></script>
+  <script src="estimates.js?v=7"></script>
 </body>
 
 </html>

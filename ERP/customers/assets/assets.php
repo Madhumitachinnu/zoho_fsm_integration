@@ -217,7 +217,7 @@ if (!is_array($in)) $in = [];
 
 // a database made before this module existed: say what to run instead of a vague error
 if ($action !== "me" && !(has_table("assets") && has_table("asset_notes") && has_table("asset_timeline") && has_table("asset_attachments") && has_table("asset_views"))) {
-  fail("Assets are not set up yet, run ERP/Customers/Assets/assets.sql once");
+  fail("Assets are not set up yet, run ERP/customers/assets/assets.sql once");
 }
 
 try {

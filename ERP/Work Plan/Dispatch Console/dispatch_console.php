@@ -1,6 +1,6 @@
 <?php
 // backend of Work Order Management > Dispatch Console
-// It works on the tables made by ../../Work Order Management/Service Appointments/service_appointments.sql
+// It works on the tables made by ../../work_order_management/service_appointments/service_appointments.sql
 session_start();
 header("X-Content-Type-Options: nosniff");
 
