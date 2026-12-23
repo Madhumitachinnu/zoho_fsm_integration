@@ -82,7 +82,7 @@ a {
   width: 32px;
   height: 32px;
   flex: none;
-  background: url(../../../assets/CataloguePricing/menu-sprite.svg) -151px -132px no-repeat;
+  background: url(../../../Assets/CataloguePricing/menu-sprite.svg) -151px -132px no-repeat;
 }
 
 .side_logo span {
@@ -126,7 +126,7 @@ a {
 .ico16 {
   display: inline-block;
   flex: none;
-  background-image: url(../../../assets/CataloguePricing/menu-sprite.svg);
+  background-image: url(../../../Assets/CataloguePricing/menu-sprite.svg);
   background-repeat: no-repeat;
 }
 
@@ -150,7 +150,7 @@ a {
 .side_arrow {
   width: 12px;
   height: 12px;
-  background: url(../../../assets/CataloguePricing/menu-sprite.svg) -240px -142px no-repeat;
+  background: url(../../../Assets/CataloguePricing/menu-sprite.svg) -240px -142px no-repeat;
   visibility: hidden;
   position: absolute;
   right: 8px;
@@ -216,7 +216,7 @@ a {
 .side_toggle i {
   width: 20px;
   height: 20px;
-  background: url(../../../assets/CataloguePricing/menu-sprite.svg) -146px -76px no-repeat;
+  background: url(../../../Assets/CataloguePricing/menu-sprite.svg) -146px -76px no-repeat;
 }
 
 body.side_small {
@@ -298,7 +298,7 @@ body.side_small .side_toggle i {
 .crumb .c_sep {
   width: 16px;
   height: 16px;
-  background: url(../../../assets/CataloguePricing/detail-sprite.svg) -509px -412px no-repeat;
+  background: url(../../../Assets/CataloguePricing/detail-sprite.svg) -509px -412px no-repeat;
 }
 
 .crumb a {
@@ -344,7 +344,7 @@ body.side_small .side_toggle i {
 .top_btn i {
   width: 24px;
   height: 24px;
-  background: url(../../../assets/CataloguePricing/menu-sprite.svg) no-repeat;
+  background: url(../../../Assets/CataloguePricing/menu-sprite.svg) no-repeat;
 }
 
 .top_btn .i_plus {
@@ -3234,7 +3234,7 @@ select.dd {
 .blank .art {
   width: 228px;
   height: 156px;
-  background: url(../../../assets/CataloguePricing/illustration-sprite.svg) -19px -2372px no-repeat;
+  background: url(../../../Assets/CataloguePricing/illustration-sprite.svg) -19px -2372px no-repeat;
 }
 
 .blank h3 {
