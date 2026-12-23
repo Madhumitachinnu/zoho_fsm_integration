@@ -51,6 +51,13 @@ function log_event($appointment_id, $title, $detail = null) {
     [$appointment_id, mb_substr($title, 0, 255), $detail === null ? null : mb_substr($detail, 0, 1000)]);
 }
 
+// service lines with the tasks of each service
+function services_of($sql, $id) {
+  $rows = q($sql, [$id]);
+  foreach ($rows as &$l) $l["tasks"] = q("SELECT task_id, name FROM catalog_service_tasks WHERE item_id = ? ORDER BY task_id", [$l["item_id"]]);
+  return $rows;
+}
+
 $action = $_GET["action"] ?? "";
 
 if (in_array($action, ["schedule", "dispatch", "unassign"], true)) {
@@ -73,43 +80,35 @@ try {
     respond(["success" => true, "rows" => q("SELECT signup_id AS id, full_name, email FROM signup WHERE signup_id = ?", [$uid])]);
 
   case "appointments":
-    // every appointment of the account, the page decides what to show for the chosen day
-    $rows = q("SELECT a.appointment_id, a.appointment_number, a.status, a.assigned_to, a.scheduled_start, a.scheduled_end, a.description,
-        w.work_order_number, w.summary AS work_order_summary, c.full_name AS contact_name, c.mobile AS contact_mobile, c.phone AS contact_phone,
-        ad.address_name, ad.street_1, ad.street_2, ad.city, ad.state, ad.zip_code, ad.country, ad.latitude, ad.longitude
+    // every appointment of the account with its services and tasks, the page filters them
+    $rows = q("SELECT a.appointment_id, a.appointment_number, a.status, a.assigned_to, a.scheduled_start, a.scheduled_end, a.schedule_type,
+        a.duration_min, a.type, a.due_date, a.asset_id, a.actual_start, a.actual_end, a.created_at, a.work_order_id,
+        COALESCE(a.summary, w.summary) AS summary, w.work_order_number, w.preferred_date_1, w.preferred_date_2,
+        c.full_name AS contact_name, ad.latitude, ad.longitude
       FROM service_appointments a
       JOIN work_orders w ON w.work_order_id = a.work_order_id
       JOIN contacts c ON c.contact_id = a.contact_id
       LEFT JOIN addresses ad ON ad.address_id = a.service_address_id
-      WHERE a.signup_id = ? AND a.deleted_at IS NULL ORDER BY a.scheduled_start LIMIT 5000", [$uid]);
+      WHERE a.signup_id = ? AND a.deleted_at IS NULL ORDER BY a.scheduled_start LIMIT 2000", [$uid]);
+    foreach ($rows as &$r) {
+      $r["services"] = services_of("SELECT l.line_id, i.name, l.item_id FROM service_appointment_services s
+        JOIN work_order_services l ON l.line_id = s.line_id JOIN catalog_items i ON i.item_id = l.item_id
+        WHERE s.appointment_id = ? ORDER BY l.line_id", $r["appointment_id"]);
+    }
     respond(["success" => true, "rows" => $rows]);
 
-  case "schedule":
-    // drag and drop: a new resource and / or a new time
-    $a = own_appointment($in["appointment_id"] ?? 0);
-    if (in_array($a["status"], ["Completed", "Cannot Complete", "Cancelled", "Terminated"], true)) fail("A " . strtolower($a["status"]) . " appointment cannot be rescheduled");
-    $start = read_date($in["scheduled_start"] ?? "");
-    $end = read_date($in["scheduled_end"] ?? "");
-    if ($start === false || $end === false) fail("Enter a valid date and time");
-    if (strtotime($end) <= strtotime($start)) fail("Scheduled End Time should be after Scheduled Start Time");
-    $resource = (int) ($in["assigned_to"] ?? 0);
-    if ($resource !== $uid) fail("Service resource not found");
-    // one agent cannot be in two places at once
-    $clash = q("SELECT appointment_number FROM service_appointments WHERE signup_id = ? AND assigned_to = ? AND appointment_id <> ? AND deleted_at IS NULL
-      AND status NOT IN ('Completed', 'Cannot Complete', 'Cancelled', 'Terminated') AND scheduled_start < ? AND scheduled_end > ? LIMIT 1",
-      [$uid, $resource, $a["appointment_id"], $end, $start]);
-    if ($clash) fail("The service resource is already booked for " . $clash[0]["appointment_number"] . " at that time");
-    q("UPDATE service_appointments SET assigned_to = ?, scheduled_start = ?, scheduled_end = ? WHERE appointment_id = ? AND signup_id = ?",
-      [$resource, $start, $end, $a["appointment_id"], $uid]);
-    log_event($a["appointment_id"], "Rescheduled from the Dispatch Console", "Now " . $start . " to " . $end);
-    respond(["success" => true, "message" => "Service appointment scheduled"]);
-
-  case "unassign":
-    $a = own_appointment($in["appointment_id"] ?? 0);
-    if ($a["status"] !== "Scheduled") fail("Only a scheduled appointment can be unassigned");
-    q("UPDATE service_appointments SET assigned_to = NULL WHERE appointment_id = ? AND signup_id = ?", [$a["appointment_id"], $uid]);
-    log_event($a["appointment_id"], "Service resource removed", "From the Dispatch Console");
-    respond(["success" => true, "message" => "Service resource removed"]);
+  case "work_orders":
+    $rows = q("SELECT w.work_order_id, w.work_order_number, w.summary, w.status, w.type, w.priority, w.due_date, w.created_at,
+        w.preferred_date_1, w.preferred_date_2, w.preference_note, c.full_name AS contact_name, ad.latitude, ad.longitude
+      FROM work_orders w
+      JOIN contacts c ON c.contact_id = w.contact_id
+      LEFT JOIN addresses ad ON ad.address_id = w.service_address_id
+      WHERE w.signup_id = ? AND w.deleted_at IS NULL ORDER BY w.work_order_id DESC LIMIT 2000", [$uid]);
+    foreach ($rows as &$r) {
+      $r["services"] = services_of("SELECT l.line_id, i.name, l.item_id FROM work_order_services l
+        JOIN catalog_items i ON i.item_id = l.item_id WHERE l.work_order_id = ? ORDER BY l.line_id", $r["work_order_id"]);
+    }
+    respond(["success" => true, "rows" => $rows]);
 
   case "dispatch":
     $a = own_appointment($in["appointment_id"] ?? 0);

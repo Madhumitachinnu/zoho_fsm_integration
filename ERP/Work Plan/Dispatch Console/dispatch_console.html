@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="dispatch_console.css?v=1">
+  <link rel="stylesheet" href="dispatch_console.css?v=5">
 </head>
 
 <body>
@@ -127,83 +127,96 @@
        ===================================================== -->
   <main class="main dc_main">
 
-    <!-- 3a. Left panel: the appointments to schedule -->
+    <!-- 3a. Left panel: appointments and work orders -->
     <section class="dc_left" id="dc_left">
       <div class="dc_left_head">
         <button type="button" class="view_btn" id="btn_view"><span id="view_label">All Service Appointments</span><i class="bi bi-chevron-down"></i></button>
         <div class="dc_icons">
-          <button type="button" class="icon_btn" id="btn_search_toggle" aria-label="Search"><i class="bi bi-search"></i></button>
-          <button type="button" class="icon_btn" id="btn_refresh" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
-          <button type="button" class="icon_btn" id="btn_collapse" aria-label="Hide list"><i class="bi bi-layout-sidebar"></i></button>
+          <button type="button" class="dc_ib" id="btn_search_toggle" aria-label="Search"><i class="bi bi-search"></i></button>
+          <button type="button" class="dc_ib" id="btn_refresh" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+          <button type="button" class="dc_ib" id="btn_collapse" aria-label="Hide list"><i class="bi bi-box-arrow-left"></i></button>
         </div>
       </div>
-      <div class="dc_search" id="dc_search" hidden><input class="inp" id="list_search" placeholder="Search appointments" autocomplete="off"></div>
+      <div class="dc_search" id="dc_search" hidden><input class="inp" id="list_search" placeholder="Search" autocomplete="off"></div>
+      <div class="dc_tools">
+        <button type="button" class="dc_ib" id="btn_sort" aria-label="Sort and filter"><i class="bi bi-filter"></i></button>
+        <button type="button" class="dc_ib" id="btn_list_set" aria-label="List settings"><i class="bi bi-gear"></i></button>
+        <div class="dc_pick">
+          <button type="button" id="btn_basis" aria-label="Date used"><i class="bi bi-calendar2-week"></i></button>
+          <button type="button" id="list_prev" aria-label="Previous day"><i class="bi bi-chevron-left"></i></button>
+          <label class="dc_day"><span id="list_day"></span><input type="date" id="list_date" aria-label="List date"></label>
+          <button type="button" id="list_next" aria-label="Next day"><i class="bi bi-chevron-right"></i></button>
+        </div>
+        <div class="dc_send" id="dc_send">
+          <button type="button" id="btn_send" aria-label="Dispatch"><i class="bi bi-send"></i> <span id="send_count"></span></button>
+          <button type="button" id="btn_send_more" aria-label="More"><i class="bi bi-chevron-down"></i></button>
+        </div>
+        <a class="btn" id="btn_wo_create" href="../../Work%20Order%20Management/Service%20Appointments/service_appointments.html" hidden>Create</a>
+      </div>
       <div class="dc_list" id="dc_list"></div>
       <div class="dc_empty" id="dc_list_empty" hidden>
         <img src="../../../Assets/WorkPlan/dispatch_console_empty.svg" alt="" width="150" height="110">
-        <p>No service appointments match this view.</p>
+        <p id="empty_text"></p>
       </div>
-      <div class="grid_foot dc_foot">
-        <span class="total">Total records : <b id="total_count">0</b></span>
-        <div class="pager">
-          <button type="button" class="prev" id="btn_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
-          <span class="num" id="page_number">1</span>
-          <button type="button" class="next" id="btn_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
-        </div>
+      <div class="dc_foot">
+        <span>Total records : <button type="button" class="link" id="total_count">###</button></span>
+        <span class="dc_pager">20 Records per page
+          <button type="button" id="btn_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+          <b id="page_number">1</b>
+          <button type="button" id="btn_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+        </span>
       </div>
     </section>
 
     <!-- 3b. Right panel: Gantt, Grid, Maps and Calendar -->
     <section class="dc_right">
-      <div class="dc_tabs" id="dc_tabs">
-        <button type="button" class="dc_tab on" data-mode="gantt">Gantt</button>
-        <button type="button" class="dc_tab" data-mode="grid">Grid</button>
-        <button type="button" class="dc_tab" data-mode="map">Maps</button>
-        <button type="button" class="dc_tab" data-mode="calendar">Calendar</button>
-        <button type="button" class="btn dc_show_list" id="btn_show_list" hidden>Show list</button>
+      <div class="dc_top">
+        <div class="dc_tabs" id="dc_tabs">
+          <button type="button" class="dc_tab on" data-mode="gantt">Gantt</button>
+          <button type="button" class="dc_tab" data-mode="grid">Grid</button>
+          <button type="button" class="dc_tab" data-mode="map">Maps</button>
+          <button type="button" class="dc_tab" data-mode="calendar">Calendar</button>
+        </div>
+        <button type="button" class="btn" id="btn_show_list" hidden>Show list</button>
       </div>
 
-      <div class="dc_bar">
-        <div class="dc_date">
-          <button type="button" class="icon_btn sm" id="date_prev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
-          <input class="inp" type="date" id="date_input" aria-label="Date">
-          <button type="button" class="icon_btn sm" id="date_next" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
+      <div class="dc_bar" id="dc_bar">
+        <div class="dc_pick">
+          <button type="button" id="date_prev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
+          <label class="dc_day"><span id="date_label"></span><input type="date" id="date_input" aria-label="Date"></label>
+          <button type="button" id="date_next" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
         </div>
-        <button type="button" class="btn" id="btn_today">Today</button>
-        <select class="inp dc_select" id="range_select" aria-label="Range">
-          <option value="day">Day</option>
-          <option value="week">Week</option>
-        </select>
-        <label class="dc_live"><input type="checkbox" id="live_toggle" checked> Live</label>
-        <div class="dc_legend">
-          <span><i class="st_dot st_Scheduled"></i>Scheduled</span>
-          <span><i class="st_dot st_Dispatched"></i>Dispatched</span>
-          <span><i class="st_dot st_In_Progress"></i>In Progress</span>
-          <span><i class="st_dot st_Completed"></i>Completed</span>
-        </div>
+        <select class="inp dc_select" id="mode_select" aria-label="Time basis"><option>Schedule</option><option selected>Live</option></select>
+        <select class="inp dc_select" id="range_select" aria-label="Range"><option value="day">Day</option><option value="week">Week</option></select>
+        <button type="button" class="dc_ib" id="btn_show" aria-label="Show on calendar"><i class="bi bi-filter"></i></button>
+        <button type="button" class="dc_ib" id="btn_gantt_set" aria-label="Settings"><i class="bi bi-gear"></i></button>
+        <button type="button" class="dc_ib" id="btn_reload" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
       </div>
 
-      <div class="dc_view" id="view_gantt">
-        <div class="gantt" id="gantt"></div>
-      </div>
-      <div class="dc_view" id="view_grid" hidden>
-        <div class="grid_scroll dc_grid_scroll">
-          <table class="dc_table">
-            <thead><tr><th>Appointment</th><th>Work Order</th><th>Contact</th><th>Status</th><th>Start</th><th>End</th><th>Service Resource</th></tr></thead>
-            <tbody id="grid_rows"></tbody>
-          </table>
-          <div class="grid_none" id="grid_none" hidden>No Records Found</div>
-        </div>
-      </div>
+      <div class="dc_view" id="view_gantt"><div class="gantt" id="gantt"></div></div>
+      <div class="dc_view" id="view_grid" hidden><div class="board" id="board"></div></div>
       <div class="dc_view" id="view_map" hidden>
         <div class="dc_map_wrap">
           <div id="map"></div>
-          <div class="dc_map_note" id="map_note" hidden>None of the appointments for this period has a location on the map.</div>
+          <div class="dc_layers">
+            <label><span><i class="bi bi-calendar-check"></i> Service Appointments</span><input type="checkbox" id="layer_ap" checked><small id="layer_ap_day"></small></label>
+            <label><span><i class="bi bi-file-text"></i> Work Orders</span><input type="checkbox" id="layer_wo"><small id="layer_wo_day"></small></label>
+          </div>
         </div>
       </div>
       <div class="dc_view" id="view_calendar" hidden>
+        <div class="cal_bar">
+          <div class="dc_pick">
+            <button type="button" id="cal_prev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
+            <span class="dc_day" id="cal_title"></span>
+            <button type="button" id="cal_next" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
+          </div>
+          <select class="inp dc_select" id="cal_range" aria-label="Calendar range"><option value="month">Month</option><option value="week">Week</option></select>
+        </div>
         <div class="cal" id="calendar"></div>
       </div>
+
+      <button type="button" class="dc_info" id="btn_legend" aria-label="Status colours"><i class="bi bi-info-circle-fill"></i></button>
     </section>
   </main>
 
@@ -220,26 +233,72 @@
     <div id="view_items"></div>
   </div>
 
-  <div class="dc_card" id="dc_card" hidden>
-    <div class="dc_card_head">
-      <b id="c_number"></b><span class="sa_badge" id="c_status"></span>
-      <button type="button" class="x" id="c_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
-    </div>
-    <div class="dc_card_body">
-      <div><label>Work Order</label><span id="c_wo"></span></div>
-      <div><label>Contact</label><span id="c_contact"></span></div>
-      <div><label>Time</label><span id="c_time"></span></div>
-      <div><label>Service Resource</label><span id="c_resource"></span></div>
-      <div><label>Address</label><span id="c_address"></span></div>
-    </div>
-    <div class="dc_card_foot">
-      <button type="button" class="btn" id="c_unassign">Unassign</button>
-      <button type="button" class="btn" id="c_open">Open</button>
-      <button type="button" class="btn green" id="c_dispatch">Dispatch</button>
+  <div class="pop pop_views" id="pop_menu" hidden></div>
+
+  <!-- the card shown while the mouse is on an appointment -->
+  <div class="dc_card" id="dc_card" hidden></div>
+  <div class="dc_ghost" id="dc_ghost" hidden></div>
+
+  <!-- Create Service Appointment: opens when a work order is dropped on the Gantt -->
+  <div class="drawer_wrap" id="create_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer_head"><h2>Create Service Appointment</h2><button type="button" class="x drawer_x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <div class="f_row"><label>Choose Work Order</label><div class="f_box"><input class="inp req" id="a_wo" readonly><div class="wo_card" id="a_card"></div></div></div>
+        <h3>Service Appointment Summary</h3>
+        <div class="f_row"><label>Service</label><div class="f_box"><div id="a_services"></div><div class="err" data-err="service" hidden></div></div></div>
+        <div class="f_row"><label for="a_summary">Summary</label><div class="f_box"><textarea class="inp req" id="a_summary"></textarea><div class="err" data-err="summary" hidden></div></div></div>
+        <div class="f_row"><label for="a_kind">Type</label><div class="f_box"><select class="inp" id="a_kind"><option value="">-None-</option><option>Service</option><option>Inspection</option><option>Installation</option><option>Maintenance</option><option>Emergency</option><option>Scheduled Maintenance</option><option>Standard</option></select></div></div>
+        <div class="f_row"><label for="a_asset">Asset</label><div class="f_box"><select class="inp" id="a_asset"></select><div class="err" data-err="asset" hidden></div></div></div>
+        <div class="f_row"><label>Schedule Type</label><div class="f_box f_radio"><label><input type="radio" name="a_type" value="Time-bound" checked> Time-bound</label><label><input type="radio" name="a_type" value="All Day"> All Day</label></div></div>
+        <div class="f_row"><label></label><div class="f_box f_pref" id="a_pref"></div></div>
+        <div class="f_row"><label>Scheduled Start Time</label><div class="f_box"><div class="f_two"><input class="inp req" type="date" id="a_start_date"><input class="inp a_time" type="time" id="a_start_time"></div><div class="err" data-err="start" hidden></div><div class="err" data-err="appointment_date" hidden></div></div></div>
+        <div class="f_row a_time"><label>Scheduled End Time</label><div class="f_box"><div class="f_two"><input class="inp req" type="date" id="a_end_date"><input class="inp" type="time" id="a_end_time"></div><div class="err" data-err="end" hidden></div></div></div>
+        <div class="f_row"><label for="a_due">Due Date</label><div class="f_box"><input class="inp" type="date" id="a_due"></div></div>
+        <div class="f_row"><label for="a_res">Service Resource</label><div class="f_box"><select class="inp" id="a_res"></select><div class="err" data-err="resource" hidden></div></div></div>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn drawer_x">Cancel</button><button type="button" class="btn" id="a_schedule">Schedule</button><button type="button" class="btn green" id="a_dispatch">Schedule And Dispatch</button></div>
     </div>
   </div>
 
-  <div class="dc_ghost" id="dc_ghost" hidden></div>
+  <!-- Reschedule: opens when an appointment bar is moved -->
+  <div class="drawer_wrap" id="move_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer_head"><h2>Reschedule</h2><button type="button" class="x drawer_x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <h3>Schedule Information</h3>
+        <div class="f_row"><label>Schedule Type</label><div class="f_box f_radio"><label><input type="radio" name="r_type" value="Time-bound" checked> Time-bound</label><label><input type="radio" name="r_type" value="All Day"> All Day</label></div></div>
+        <div class="f_row"><label>Scheduled Start Time</label><div class="f_box"><div class="f_two"><input class="inp req" type="date" id="r_start_date"><input class="inp r_time" type="time" id="r_start_time"></div><div class="err" data-err="start" hidden></div><div class="err" data-err="appointment_date" hidden></div></div></div>
+        <div class="f_row r_time"><label for="r_date">Appointment Date</label><div class="f_box"><input class="inp" type="date" id="r_date"></div></div>
+        <div class="f_row r_time"><label>Scheduled Duration</label><div class="f_box"><div class="f_two f_dur"><input class="inp" type="number" min="0" id="r_hr" aria-label="Hours"><span>Hr</span><input class="inp" type="number" min="0" max="59" id="r_min" aria-label="Minutes"><span>Min</span></div></div></div>
+        <div class="f_row r_time"><label>Scheduled End Time</label><div class="f_box"><div class="f_two"><input class="inp req" type="date" id="r_end_date"><input class="inp" type="time" id="r_end_time"></div><div class="err" data-err="end" hidden></div></div></div>
+        <div class="f_row"><label for="r_asset">Asset</label><div class="f_box"><select class="inp" id="r_asset"></select><div class="err" data-err="asset" hidden></div></div></div>
+        <div class="f_row"><label for="r_res">Service Resource</label><div class="f_box"><select class="inp" id="r_res"></select><div class="err" data-err="resource" hidden></div></div></div>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn drawer_x">Cancel</button><button type="button" class="btn green" id="r_save">Reschedule</button></div>
+    </div>
+  </div>
+
+  <!-- Bulk Dispatch -->
+  <div class="drawer_wrap" id="send_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer_head"><h2>Bulk Dispatch</h2><button type="button" class="x drawer_x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <table class="send_table">
+          <thead><tr><th><input type="checkbox" id="send_all" aria-label="Select all"></th><th>Service Appointment Name</th><th>Description</th><th>Scheduled Start Time</th></tr></thead>
+          <tbody id="send_rows"></tbody>
+        </table>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn drawer_x">Cancel</button><button type="button" class="btn green" id="send_ok">Bulk Dispatch</button></div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal_body"><h3>Confirmation</h3><p id="confirm_text"></p></div>
+      <div class="modal_foot"><button type="button" class="btn" id="confirm_cancel">Cancel</button><button type="button" class="btn green" id="confirm_ok">Confirm</button></div>
+    </div>
+  </div>
 
   <!-- =====================================================
        10. NOTIFICATIONS AND PROFILE PANELS
@@ -294,7 +353,7 @@
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="dispatch_console.js?v=1"></script>
+  <script src="dispatch_console.js?v=4"></script>
 </body>
 
 </html>
