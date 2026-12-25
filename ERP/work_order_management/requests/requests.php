@@ -118,7 +118,7 @@ function related_estimates($request_id) {
 }
 
 // the columns every list row and the detail page need
-$SELECT = "SELECT r.*, (SELECT name FROM companies WHERE company_id = r.company_id) AS company_name, c.full_name AS contact_name, o.full_name AS owner_name, o.email AS owner_email, b.business_name AS territory,
+$SELECT = "SELECT r.*, (SELECT name FROM companies WHERE company_id = r.company_id) AS company_name, c.full_name AS contact_name, o.full_name AS owner_name, o.email AS owner_email, (SELECT COALESCE(t.name, ad.territory) FROM addresses ad LEFT JOIN territories t ON t.territory_id = ad.territory_id WHERE ad.address_id = r.service_address_id) AS territory,
     a.name AS asset_name, w.work_order_no AS work_order_number,
     sa.address_name AS service_name, sa.street_1 AS service_street_1, sa.street_2 AS service_street_2, sa.city AS service_city,
     sa.state AS service_state, sa.zip_code AS service_zip, sa.country AS service_country,
@@ -161,7 +161,7 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
+    $u = q("SELECT s.full_name, s.email, (SELECT name FROM organizations WHERE org_id = s.org_id) AS business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
     respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
@@ -180,7 +180,7 @@ try {
 
   case "contacts":
     $s = "%" . text($_GET["search"] ?? "") . "%";
-    respond(["success" => true, "rows" => q("SELECT contact_id, full_name, email, phone, mobile, company_id, service_address_id, billing_address_id FROM contacts
+    respond(["success" => true, "rows" => q("SELECT contact_id, full_name, email, phone, mobile, company_id, (SELECT name FROM companies WHERE company_id = contacts.company_id) AS company_name, service_address_id, billing_address_id FROM contacts
       WHERE org_id = ? AND deleted_at IS NULL AND (full_name LIKE ? OR email LIKE ?) ORDER BY full_name LIMIT 100", [$uid, $s, $s])]);
 
   case "assets":

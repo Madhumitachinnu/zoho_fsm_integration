@@ -57,6 +57,8 @@ function business() {
   global $uid;
   $b = q("SELECT * FROM business WHERE org_id = ?", [$uid]);
   if (!$b) respond(["success" => false, "no_business" => true, "message" => "Please fill in your business details first"]);
+  $o = q("SELECT name FROM organizations WHERE org_id = ?", [$uid]);
+  if ($o) $b[0]["business_name"] = $o[0]["name"]; // the organization record is the single source of the company name
   return $b[0];
 }
 function settings() {
@@ -94,7 +96,7 @@ if (!in_array($action, ["me", "org", "currencies", "locations", "logo"], true)) 
 
 switch ($action) {
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name, b.currency FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
+    $u = q("SELECT s.full_name, s.email, (SELECT name FROM organizations WHERE org_id = s.org_id) AS business_name, b.currency FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
     respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
@@ -138,6 +140,7 @@ switch ($action) {
     settings();
     q("UPDATE business SET business_name = ?, industry = ?, industry_type = ?, country = ?, state = ?, timezone = ? WHERE org_id = ?",
       [$company, $industry, $type, $country, $state, $tz, $uid]);
+    q("UPDATE organizations SET name = ? WHERE org_id = ?", [$company, $uid]); // the organization record is the single source of the company name
     q("UPDATE org_settings SET website = ?, phone = ?, mobile = ?, fax = ?, street = ?, city = ?, zip = ?, date_format = ?, time_format = ?, distance_unit = ? WHERE org_id = ?",
       [$website, $phones["phone"], $phones["mobile"], $phones["fax"], $street, $city, $zip, $d["date_format"], $d["time_format"], $d["distance_unit"], $uid]);
     respond(["success" => true]);

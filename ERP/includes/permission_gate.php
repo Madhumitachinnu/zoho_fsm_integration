@@ -34,7 +34,7 @@ function perm_gate_need(string $module, string $action): ?array
     }
     $reads = ['list', 'get', 'books', 'book', 'items', 'item', 'request', 'price_books', 'contacts', 'assets', 'addresses',
         'parts', 'lookups', 'contact_data', 'resources', 'work_orders', 'work_order', 'appointments', 'import_history',
-        'merge_search', 'download', 'view_save', 'view_delete'];
+        'merge_search', 'territories', 'companies', 'download', 'view_save', 'view_delete'];
     if (in_array($action, $reads, true)) {
         return $module === 'dispatch_console' ? [$module, ['access']] : [$module, ['view']];
     }

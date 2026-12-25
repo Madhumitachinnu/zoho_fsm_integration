@@ -940,6 +940,7 @@ $(function () {
     $("#email").val(c.email || "");
     $("#phone").val(c.phone || "");
     $("#mobile").val(c.mobile || "");
+    $("#company").val(c.company_name || "");
     $("#price_book").val(bookName(form.bookId));
     $("#price_book_x").prop("hidden", !form.bookId);
     clearAllErrors();
@@ -958,6 +959,7 @@ $(function () {
       phone: $.trim($("#phone").val()),
       mobile: $.trim($("#mobile").val()),
       price_book_id: form.bookId,
+      company_name: $.trim($("#company").val()),
       service: form.picked.service,
       billing: form.picked.billing
     };
@@ -1188,7 +1190,7 @@ $(function () {
     });
     callApi("save", {
       id: v.id, salutation: v.salutation, first_name: v.first_name, last_name: v.last_name,
-      email: v.email, phone: v.phone, mobile: v.mobile, price_book_id: v.price_book_id,
+      email: v.email, phone: v.phone, mobile: v.mobile, price_book_id: v.price_book_id, company_name: v.company_name,
       service_address_id: v.service, billing_address_id: v.billing, new_addresses: JSON.stringify(newAddresses)
     }, "POST").then(function (res) {
       setSaving(false);
@@ -1429,6 +1431,11 @@ $(function () {
     $("#d_mobile").text(orDash(c.mobile));
     drawAddressSummary("service", c.service_address_id);
     drawAddressSummary("billing", c.billing_address_id);
+    if (c.company_id && c.company_name) {
+      $("#d_company").removeClass("dt_unlinked").empty().append($("<a>").attr("href", "../companies/companies_view.php?id=" + c.company_id).text(c.company_name));
+    } else {
+      $("#d_company").addClass("dt_unlinked").text("No Company Found");
+    }
     $("#d_created").text("on " + formatDate(c.created_at));
     $("#d_modified").text("on " + formatDate(c.modified_at));
     showUserEverywhere();
@@ -2142,6 +2149,15 @@ $(function () {
     $("#u_business").text(user.business_name || "My Business");
     $("#u_email").text(user.email);
     showUserEverywhere();
+    // the territory box suggests the organization's territories (Workforce > Territories)
+    callApi("companies", {}, "GET").then(function (t) {
+      $("#company_list").empty();
+      $.each(t.rows || [], function (i, r) { $("#company_list").append($("<option>").val(r.name)); });
+    });
+    callApi("territories", {}, "GET").then(function (t) {
+      $("#af_territory_list").empty();
+      $.each(t.rows || [], function (i, r) { $("#af_territory_list").append($("<option>").val(r.name)); });
+    });
     return loadContacts();
   }).then(function () {
     route();

@@ -98,6 +98,14 @@ function check_address($in) {
     $v[$f] = text($in[$f] ?? "");
     if (mb_strlen($v[$f]) > $max) $e[$f] = "Use at most $max characters";
   }
+  // the territory has to be one of the organization's territories (Workforce > Territories)
+  $v["territory_id"] = null;
+  if (empty($e["territory"]) && $v["territory"] !== "") {
+    global $uid;
+    $t = q("SELECT territory_id, name FROM territories WHERE org_id = ? AND name = ? AND is_active = 1 LIMIT 1", [$uid, $v["territory"]]);
+    if ($t) { $v["territory_id"] = (int) $t[0]["territory_id"]; $v["territory"] = $t[0]["name"]; }
+    else $e["territory"] = "Select one of the territories from the list";
+  }
   foreach (["latitude" => 90, "longitude" => 180] as $f => $max) {
     $raw = text($in[$f] ?? "");
     if ($raw === "") { $v[$f] = null; continue; }
@@ -111,11 +119,11 @@ function check_address($in) {
 }
 function address_params($v) {
   return [blank_null($v["address_name"]), blank_null($v["street_1"]), blank_null($v["street_2"]), blank_null($v["city"]), blank_null($v["state"]),
-    blank_null($v["zip_code"]), blank_null($v["country"]), blank_null($v["territory"]), $v["latitude"], $v["longitude"]];
+    blank_null($v["zip_code"]), blank_null($v["country"]), blank_null($v["territory"]), $v["territory_id"], $v["latitude"], $v["longitude"]];
 }
 function insert_address($contact_id, $v) {
   global $uid;
-  q("INSERT INTO addresses (address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude, org_id, contact_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  q("INSERT INTO addresses (address_name, street_1, street_2, city, state, zip_code, country, territory, territory_id, latitude, longitude, org_id, contact_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     array_merge(address_params($v), [$uid, $contact_id]));
   return new_id();
 }
@@ -173,7 +181,7 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
+    $u = q("SELECT s.full_name, s.email, (SELECT name FROM organizations WHERE org_id = s.org_id) AS business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
     respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
@@ -193,6 +201,8 @@ try {
     $cid = $c["contact_id"];
     $book = $c["price_book_id"] ? q("SELECT name FROM price_books WHERE price_book_id = ? AND org_id = ?", [$c["price_book_id"], $uid]) : [];
     $c["price_book_name"] = $book ? $book[0]["name"] : null;
+    $co = $c["company_id"] ? q("SELECT name FROM companies WHERE company_id = ? AND org_id = ?", [$c["company_id"], $uid]) : [];
+    $c["company_name"] = $co ? $co[0]["name"] : null;
     respond(["success" => true, "contact" => $c,
       "addresses" => q("SELECT * FROM addresses WHERE contact_id = ? AND org_id = ? AND deleted_at IS NULL ORDER BY address_id", [$cid, $uid]),
       "notes" => q("SELECT * FROM contact_notes WHERE contact_id = ? ORDER BY note_id DESC", [$cid]),
@@ -211,6 +221,17 @@ try {
     if (text($in["price_book_id"] ?? "") !== "") {
       $book = (int) $in["price_book_id"];
       if (!own_price_book($book)) $e["price_book_id"] = "Choose a price book from the list";
+    }
+    // the company is one of the organization's companies (Customers > Companies); not sent = unchanged, empty = none
+    $company = $old && $old["company_id"] ? (int) $old["company_id"] : null;
+    if (array_key_exists("company_name", $in)) {
+      $cn = text($in["company_name"]);
+      $company = null;
+      if ($cn !== "") {
+        $cr = q("SELECT company_id FROM companies WHERE org_id = ? AND name = ? LIMIT 1", [$uid, $cn]);
+        if ($cr) $company = (int) $cr[0]["company_id"];
+        else $e["company_name"] = "Choose a company from the list";
+      }
     }
     $svc = text($in["service_address_id"] ?? "");
     $bil = text($in["billing_address_id"] ?? "");
@@ -233,12 +254,12 @@ try {
     if ($e) fail("Please correct the highlighted fields", $e);
 
     $conn->begin_transaction();
-    $vals = [blank_null($v["salutation"]), blank_null($v["first_name"]), $v["last_name"], blank_null($v["email"]), blank_null($v["phone"]), blank_null($v["mobile"]), $book];
+    $vals = [blank_null($v["salutation"]), blank_null($v["first_name"]), $v["last_name"], blank_null($v["email"]), blank_null($v["phone"]), blank_null($v["mobile"]), $book, $company];
     if ($id) {
-      q("UPDATE contacts SET salutation = ?, first_name = ?, last_name = ?, email = ?, phone = ?, mobile = ?, price_book_id = ? WHERE contact_id = ? AND org_id = ?",
+      q("UPDATE contacts SET salutation = ?, first_name = ?, last_name = ?, email = ?, phone = ?, mobile = ?, price_book_id = ?, company_id = ? WHERE contact_id = ? AND org_id = ?",
         array_merge($vals, [$id, $uid]));
     } else {
-      q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", array_merge($vals, [$uid]));
+      q("INSERT INTO contacts (salutation, first_name, last_name, email, phone, mobile, price_book_id, company_id, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", array_merge($vals, [$uid]));
       $id = new_id();
       log_event($id, "Contact created");
     }
@@ -304,6 +325,12 @@ try {
     log_event($c["contact_id"], "Owner changed");
     respond(["success" => true]);
 
+  case "companies":
+    respond(["success" => true, "rows" => q("SELECT company_id, name FROM companies WHERE org_id = ? ORDER BY name", [$uid])]);
+
+  case "territories":
+    respond(["success" => true, "rows" => q("SELECT territory_id, name FROM territories WHERE org_id = ? AND is_active = 1 ORDER BY name", [$uid])]);
+
   case "merge_search":
     $term = "%" . addcslashes(text($_GET["q"] ?? ""), "\\%_") . "%";
     respond(["success" => true, "rows" => q("SELECT contact_id, full_name, email, mobile, phone, company_id, (SELECT name FROM companies WHERE company_id = contacts.company_id) AS company_name, created_at FROM contacts
@@ -350,7 +377,7 @@ try {
     $id = (int) ($in["id"] ?? 0);
     if ($id) {
       own_address($id, $c["contact_id"]);
-      q("UPDATE addresses SET address_name = ?, street_1 = ?, street_2 = ?, city = ?, state = ?, zip_code = ?, country = ?, territory = ?, latitude = ?, longitude = ? WHERE address_id = ? AND org_id = ?",
+      q("UPDATE addresses SET address_name = ?, street_1 = ?, street_2 = ?, city = ?, state = ?, zip_code = ?, country = ?, territory = ?, territory_id = ?, latitude = ?, longitude = ? WHERE address_id = ? AND org_id = ?",
         array_merge(address_params($v), [$id, $uid]));
       log_event($c["contact_id"], "Address updated", $v["address_name"]);
     } else {

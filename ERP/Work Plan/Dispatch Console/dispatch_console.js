@@ -520,9 +520,21 @@ $(function () {
   function utilBox(u) {
     return $("<div class='u_box'></div>").append($("<span></span>").text(u.label), $("<span></span>").text(u.hours), $("<span></span>").text(u.count));
   }
+  // approved time off of a resource that overlaps the day on screen (from the Workforce > Time Off module)
+  function leaveOn(r, date) {
+    var start = new Date(date.getFullYear(), date.getMonth(), date.getDate()), end = new Date(start.getTime() + 86400000), hit = null;
+    $.each(r.time_off || [], function (i, t) {
+      var from = new Date(String(t[0]).replace(" ", "T")), to = new Date(String(t[1]).replace(" ", "T"));
+      if (from < end && to >= start) { hit = t; return false; }
+    });
+    return hit;
+  }
   function resourceBox(r, count) {
-    return $("<div class='r_box'></div>").append($("<span class='avatar sm'></span>").text(r.full_name.charAt(0).toUpperCase()),
-      $("<div></div>").append($("<b></b>").text(r.full_name), $("<small></small>").text("General"), $("<em></em>").text(count)));
+    var meta = [r.crews.join(", "), r.skills.join(", ")].filter(Boolean).join(" . ");
+    var $info = $("<div></div>").append($("<b></b>").text(r.full_name), $("<small></small>").text(r.territories.length ? r.territories.join(", ") : "No territory"), $("<em></em>").text(count));
+    if (meta) $info.append($("<span class='r_meta'></span>").text(meta).attr("title", meta));
+    if (leaveOn(r, day)) $info.append($("<span class='r_leave'></span>").text("On leave"));
+    return $("<div class='r_box'></div>").append($("<span class='avatar sm'></span>").text(r.full_name.charAt(0).toUpperCase()), $info);
   }
   function shownResources() {
     var text = resourceSearch.toLowerCase();
@@ -906,7 +918,7 @@ $(function () {
     showUserEverywhere();
     return callApi("resources", {}, "GET");
   }).then(function (res) {
-    resources = res.rows.map(function (r) { return { id: +r.id, full_name: r.full_name }; });
+    resources = res.rows.map(function (r) { return { id: +r.id, full_name: r.full_name, territories: r.territories || [], skills: r.skills || [], crews: r.crews || [], time_off: r.time_off || [] }; });
     return loadData();
   }).then(function () {
     drawList();

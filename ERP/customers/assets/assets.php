@@ -228,7 +228,7 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
+    $u = q("SELECT s.full_name, s.email, (SELECT name FROM organizations WHERE org_id = s.org_id) AS business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
     respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
@@ -251,7 +251,10 @@ try {
     respond(["success" => true, "rows" => q("SELECT item_id, name, type, unit, unit_price, sku FROM catalog_items WHERE org_id = ? AND type = 'Goods' ORDER BY name LIMIT 5000", [$uid])]);   // Zoho lists parts only, not services
 
   case "contacts":
-    respond(["success" => true, "rows" => q("SELECT contact_id, full_name, TRIM(CONCAT_WS(' ', first_name, last_name)) AS short_name, company_id, email, mobile, phone FROM contacts WHERE org_id = ? AND deleted_at IS NULL ORDER BY full_name LIMIT 5000", [$uid])]);
+    respond(["success" => true, "rows" => q("SELECT contact_id, full_name, TRIM(CONCAT_WS(' ', first_name, last_name)) AS short_name, company_id, (SELECT name FROM companies WHERE company_id = contacts.company_id) AS company_name, email, mobile, phone FROM contacts WHERE org_id = ? AND deleted_at IS NULL ORDER BY full_name LIMIT 5000", [$uid])]);
+
+  case "territories":
+    respond(["success" => true, "rows" => q("SELECT territory_id, name FROM territories WHERE org_id = ? AND is_active = 1 ORDER BY name", [$uid])]);
 
   case "addresses":
     if (!own_contact_exists($_GET["contact_id"] ?? 0)) fail("Contact not found");
@@ -274,7 +277,7 @@ try {
       [blank_null($v["salutation"]), blank_null($v["first_name"]), $v["last_name"], blank_null($v["email"]), blank_null($v["phone"]), blank_null($v["mobile"]), $uid]);
     $cid = new_id();
     log_contact($cid, "Contact created");
-    respond(["success" => true, "row" => q("SELECT contact_id, full_name, TRIM(CONCAT_WS(' ', first_name, last_name)) AS short_name, company_id, email, mobile, phone FROM contacts WHERE contact_id = ?", [$cid])[0]]);
+    respond(["success" => true, "row" => q("SELECT contact_id, full_name, TRIM(CONCAT_WS(' ', first_name, last_name)) AS short_name, company_id, (SELECT name FROM companies WHERE company_id = contacts.company_id) AS company_name, email, mobile, phone FROM contacts WHERE contact_id = ?", [$cid])[0]]);
 
   // "Create New" under the Service And Part box, always a part
   case "part_save":
@@ -305,6 +308,13 @@ try {
       $v[$f] = text($in[$f] ?? "");
       if (mb_strlen($v[$f]) > $max) $e[$f] = "Maximum $max are allowed";
     }
+    // the territory has to be one of the organization's territories (Workforce > Territories)
+    $v["territory_id"] = null;
+    if (empty($e["territory"]) && $v["territory"] !== "") {
+      $t = q("SELECT territory_id, name FROM territories WHERE org_id = ? AND name = ? AND is_active = 1 LIMIT 1", [$uid, $v["territory"]]);
+      if ($t) { $v["territory_id"] = (int) $t[0]["territory_id"]; $v["territory"] = $t[0]["name"]; }
+      else $e["territory"] = "Select one of the territories from the list";
+    }
     foreach (["latitude" => 90, "longitude" => 180] as $f => $max) {
       $raw = text($in[$f] ?? "");
       $v[$f] = null;
@@ -318,14 +328,14 @@ try {
     if (!$e && !$any) fail("Unable to locate address");
     if ($e) fail("Please correct the highlighted fields", $e);
     $vals = [blank_null($v["address_name"]), blank_null($v["street_1"]), blank_null($v["street_2"]), blank_null($v["city"]), blank_null($v["state"]),
-      blank_null($v["zip_code"]), blank_null($v["country"]), blank_null($v["territory"]), $v["latitude"], $v["longitude"]];
+      blank_null($v["zip_code"]), blank_null($v["country"]), blank_null($v["territory"]), $v["territory_id"], $v["latitude"], $v["longitude"]];
     $aid = (int) ($in["address_id"] ?? 0);
     if ($aid) {
       if (!q("SELECT 1 FROM addresses WHERE address_id = ? AND contact_id = ? AND org_id = ? AND deleted_at IS NULL", [$aid, $cid, $uid])) fail("Address not found");
-      q("UPDATE addresses SET address_name = ?, street_1 = ?, street_2 = ?, city = ?, state = ?, zip_code = ?, country = ?, territory = ?, latitude = ?, longitude = ? WHERE address_id = ? AND org_id = ?",
+      q("UPDATE addresses SET address_name = ?, street_1 = ?, street_2 = ?, city = ?, state = ?, zip_code = ?, country = ?, territory = ?, territory_id = ?, latitude = ?, longitude = ? WHERE address_id = ? AND org_id = ?",
         array_merge($vals, [$aid, $uid]));
     } else {
-      q("INSERT INTO addresses (address_name, street_1, street_2, city, state, zip_code, country, territory, latitude, longitude, org_id, contact_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      q("INSERT INTO addresses (address_name, street_1, street_2, city, state, zip_code, country, territory, territory_id, latitude, longitude, org_id, contact_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         array_merge($vals, [$uid, $cid]));
       $aid = new_id();
     }

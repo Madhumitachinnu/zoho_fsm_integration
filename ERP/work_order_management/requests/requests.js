@@ -516,6 +516,7 @@ $(function () {
     var a = form.request;
     $("#drawer_title").text(form.editing ? "Edit Request" : "Create Request");
     $("#summary").val(a.summary || "");
+    $("#company").val(a.company_name || "");
     $("#priority").val(a.priority || "");
     $("#preferred_time").val(a.preferred_time || "");
     $("#preference_note").val(a.preference_note || "");
@@ -859,7 +860,9 @@ $(function () {
       form.assets = [];
       clearError("service_address_id");
       clearError("billing_address_id");
+      if (!row) $("#company").val("");
       if (row) {
+        $("#company").val(row.company_name || "");
         $("#email").val(row.email || "");
         $("#phone").val(row.phone || "");
         $("#mobile").val(row.mobile || "");

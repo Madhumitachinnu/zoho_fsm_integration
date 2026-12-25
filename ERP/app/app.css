@@ -1,10 +1,10 @@
 /* Core stylesheet for Zoho FSM Replica (tokens, app shell, drawers, tables, modules) */
 
 :root {
-  --fsm-sidebar-bg: #1c232d;
-  --fsm-sidebar-active-bg: #2b384a;
+  --fsm-sidebar-bg: #1f2532;
+  --fsm-sidebar-active-bg: #3b4c66;
   --fsm-sidebar-text: #c2cbde;
-  --fsm-sidebar-width: 220px;
+  --fsm-sidebar-width: 240px;
   --fsm-sidebar-collapsed-width: 60px;
 
   --fsm-green: #089949;
@@ -22,8 +22,8 @@
   --fsm-bg: #f5f7f9;
   --fsm-required-red: #e5484d;
 
-  --fsm-topbar-h: 52px;
-  --fsm-bottombar-h: 28px;
+  --fsm-topbar-h: 48px;
+  --fsm-bottombar-h: 0px; /* the placeholder bottom bar is hidden so every page has the same frame */
 }
 
 * {
@@ -33,7 +33,7 @@
 html, body {
   height: 100%;
   margin: 0;
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: 'Albert Sans', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
   color: var(--fsm-text-body);
   background-color: var(--fsm-bg);
@@ -642,6 +642,7 @@ body.setup-layout .fsm-main-wrap {
 
 /* Bottom Bar */
 .fsm-bottombar {
+  display: none !important;
   position: fixed;
   left: 0;
   right: 0;

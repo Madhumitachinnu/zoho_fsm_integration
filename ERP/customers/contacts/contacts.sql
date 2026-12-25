@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS addresses (
   zip_code VARCHAR(20) NULL,
   country VARCHAR(100) NULL,
   territory VARCHAR(100) NULL,
+  territory_id INT UNSIGNED NULL,       -- the org's territory (Workforce > Territories) this address belongs to
   latitude DECIMAL(10,7) NULL,
   longitude DECIMAL(10,7) NULL,
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -52,6 +53,7 @@ CREATE TABLE IF NOT EXISTS addresses (
   CONSTRAINT pk_addresses PRIMARY KEY (address_id),
   CONSTRAINT fk_addresses_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE,
   CONSTRAINT fk_addresses_contact FOREIGN KEY (contact_id) REFERENCES contacts (contact_id) ON DELETE CASCADE,
+  CONSTRAINT fk_addresses_territory FOREIGN KEY (territory_id) REFERENCES territories (territory_id) ON DELETE SET NULL,
   INDEX idx_addresses_contact (contact_id)
 ) ENGINE=InnoDB;
 

@@ -38,8 +38,8 @@
     }).done(function (res) {
       if (!res.success) return;
       const d = res.data;
-      $('#woSubTotal').text(Number(d.sub_total || 0).toFixed(2));
-      $('#woGrandTotal').text(Number(d.grand_total || 0).toFixed(2));
+      $('#woSubTotal').text((window.FSM_ORG ? FSM_ORG.symbol : '') + Number(d.sub_total || 0).toFixed(2));
+      $('#woGrandTotal').text((window.FSM_ORG ? FSM_ORG.symbol : '') + Number(d.grand_total || 0).toFixed(2));
       const serverLines = d.lines || [];
       $('#woLinesTable tbody tr').each(function (idx) {
         if (serverLines[idx]) {
@@ -80,7 +80,7 @@
           tds += '<td><span class="badge bg-light text-dark border">' + esc(r.status) + '</span></td>';
           tds += '<td><span class="badge bg-secondary-subtle text-secondary">' + esc(r.billing_status) + '</span></td>';
           if (!hidden.has('priority')) tds += '<td>' + esc(r.priority || '-') + '</td>';
-          tds += '<td>' + Number(r.grand_total || 0).toFixed(2) + '</td>';
+          tds += '<td>' + esc((window.FSM_ORG ? FSM_ORG.symbol : '') + Number(r.grand_total || 0).toFixed(2)) + '</td>';
           if (!hidden.has('territory_id')) tds += '<td>' + esc(r.territory_name || '-') + '</td>';
           tds += '<td>' + esc(r.contact_name || '-') + '</td>';
           if (!hidden.has('company_id')) tds += '<td>' + esc(r.company_name || '-') + '</td>';

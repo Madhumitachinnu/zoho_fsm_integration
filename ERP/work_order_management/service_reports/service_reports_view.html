@@ -67,11 +67,11 @@
         <?php if (empty($lines)): ?>
           <tr><td colspan="5" class="text-center text-muted">No line items</td></tr>
         <?php else: foreach ($lines as $l): ?>
-          <tr><td><?= e($l['line_type']) ?></td><td><?= e($l['item_name']) ?></td><td><?= (float) $l['qty'] ?></td><td class="text-end"><?= number_format((float) $l['unit_price'], 2) ?></td><td class="text-end"><?= number_format((float) $l['line_total'], 2) ?></td></tr>
+          <tr><td><?= e($l['line_type']) ?></td><td><?= e($l['item_name']) ?></td><td><?= (float) $l['qty'] ?></td><td class="text-end"><?= format_money($l['unit_price']) ?></td><td class="text-end"><?= format_money($l['line_total']) ?></td></tr>
         <?php endforeach; endif; ?>
       </tbody>
       <tfoot>
-        <tr><td colspan="4" class="text-end fw-semibold">Grand Total</td><td class="text-end fw-semibold"><?= number_format((float) $rep['grand_total'], 2) ?></td></tr>
+        <tr><td colspan="4" class="text-end fw-semibold">Grand Total</td><td class="text-end fw-semibold"><?= format_money($rep['grand_total']) ?></td></tr>
       </tfoot>
     </table>
 

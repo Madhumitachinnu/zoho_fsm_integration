@@ -179,7 +179,7 @@
                         <td><a href="<?= e(url_for('work_order_management/work_orders/work_orders_view.php?id=' . (int) $wo['work_order_id'])) ?>" class="text-success fw-medium"><?= e($wo['work_order_no']) ?></a></td>
                         <td><?= e($wo['summary']) ?></td>
                         <td><span class="badge bg-light text-dark border"><?= e($wo['status']) ?></span></td>
-                        <td><?= number_format((float) $wo['grand_total'], 2) ?></td>
+                        <td><?= format_money($wo['grand_total']) ?></td>
                       </tr>
                     <?php endforeach; ?>
                   </tbody>

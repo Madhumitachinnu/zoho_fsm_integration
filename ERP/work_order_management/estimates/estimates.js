@@ -535,6 +535,7 @@ $(function () {
     var a = form.estimate;
     $("#drawer_title").text(form.editing ? "Edit Estimate" : (form.request ? "Convert to Estimate" : "Create Estimate"));
     $("#summary").val(a.summary || "");
+    $("#company").val(a.company_name || "");
     $.each(["email", "phone", "mobile", "terms"], function (i, f) { $("#" + f).val(a[f] || ""); });
     setDate("expiry_date", a.expiry_date || "");
     $("#discount").val(a.discount != null && a.discount !== "" ? num(a.discount) : 0);
@@ -1063,7 +1064,9 @@ $(function () {
       form.addresses = [];
       form.assets = [];
       clearError("service_address_id");
+      if (!row) $("#company").val("");
       if (row) {
+        $("#company").val(row.company_name || "");
         $("#email").val(row.email || "");
         $("#phone").val(row.phone || "");
         $("#mobile").val(row.mobile || "");

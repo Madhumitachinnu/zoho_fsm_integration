@@ -28,8 +28,14 @@
         <i class="ico18" style="background-position:-20px -30px"></i><span class="side_label">Home</span>
       </div>
       <div class="side_sub">
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Inbox">
+          <i class="bi bi-inbox" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Inbox</span>
+        </a>
         <a class="side_item" href="../../home/dashboard/dashboard.php">
           <i class="bi bi-speedometer2" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Dashboard</span>
+        </a>
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Reminders">
+          <i class="bi bi-alarm" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Reminders</span>
         </a>
       </div>
 
@@ -311,7 +317,7 @@
 
           <section class="dt_card">
             <div class="dt_card_h"><span>Company</span></div>
-            <div class="dt_card_b"><div class="dt_unlinked">No Company Found</div></div>
+            <div class="dt_card_b"><div class="dt_unlinked" id="d_company">No Company Found</div></div>
           </section>
 
           <section class="dt_card">
@@ -780,7 +786,7 @@
           <label for="company">Company</label>
           <div class="field">
             <div class="lk">
-              <input class="inp" id="company" placeholder="Search Company" disabled>
+              <input class="inp" id="company" list="company_list" maxlength="150" placeholder="Search Company" autocomplete="off"><datalist id="company_list"></datalist>
               <button type="button" class="lk_btn" disabled aria-label="Company lookup"><i class="bi bi-buildings"></i></button>
             </div>
           </div>
@@ -882,7 +888,7 @@
           <label for="af_territory">Territory</label>
           <div class="field">
             <div class="lk">
-              <input class="inp" id="af_territory" maxlength="100" placeholder="Search Territory" autocomplete="off">
+              <input class="inp" id="af_territory" list="af_territory_list" maxlength="100" placeholder="Search Territory" autocomplete="off"><datalist id="af_territory_list"></datalist>
               <button type="button" class="lk_btn" disabled aria-label="Territory lookup"><i class="bi bi-diagram-3"></i></button>
             </div>
           </div>
@@ -1135,7 +1141,7 @@
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="contacts.js?v=32"></script>
+  <script src="contacts.js?v=34"></script>
 </body>
 
 </html>

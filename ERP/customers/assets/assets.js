@@ -877,6 +877,7 @@ $(function () {
     $("#drawer_title").text(form.clone ? "Clone Asset" : form.editing ? "Edit Asset" : "Create Asset");
     $.each(["name", "description", "asset_number", "giai"], function (i, f) { $("#" + f).val(a[f] || ""); });
     if (form.clone) $("#asset_number").val("");
+    $("#company").val(a.company_name || "");
     $.each(DATE_FIELDS, function (i, f) { setDate(f, a[f] || ""); });
     clearAllErrors();
     drawPicks();
@@ -1123,6 +1124,7 @@ $(function () {
     var before = pickedId(kind);
     form.picked[kind] = row ? { id: String(row[p.idKey]), label: p.label(row), row: row } : null;
     clearError(p.input.slice(1));
+    if (kind === "contact") $("#company").val(row ? (row.company_name || "") : ""); // the company comes from the contact
     // a new contact means the old contact's address no longer fits
     if (kind === "contact" && pickedId("contact") !== before) {
       form.picked.address = null;
@@ -2073,6 +2075,11 @@ $(function () {
     $("#u_business").text(user.business_name || "My Business");
     $("#u_email").text(user.email);
     showUserEverywhere();
+    // the territory box suggests the organization's territories (Workforce > Territories)
+    callApi("territories", {}, "GET").then(function (t) {
+      $("#af_territory_list").empty();
+      $.each(t.rows || [], function (i, r) { $("#af_territory_list").append($("<option>").val(r.name)); });
+    });
     return loadAssets();
   }).then(function () {
     route();

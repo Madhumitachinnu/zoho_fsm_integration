@@ -75,13 +75,34 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
+    $u = q("SELECT s.full_name, s.email, (SELECT name FROM organizations WHERE org_id = s.org_id) AS business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
     respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
   case "resources":
-    // the service resources are the active workforce users of the organization
-    respond(["success" => true, "rows" => q("SELECT user_id AS id, full_name, email FROM user_names WHERE org_id = ? AND status = 'Active' ORDER BY full_name", [$uid])]);
+    // the service resources are the active workforce users of the organization, with what the Workforce module knows about them:
+    // territories, skills, crew and approved time off (so a dispatcher sees who is away or who fits the job)
+    $rows = q("SELECT user_id AS id, full_name, email FROM user_names WHERE org_id = ? AND status = 'Active' ORDER BY full_name", [$uid]);
+    $group = function ($sql, $key = "name") use ($uid) {
+      $out = [];
+      foreach (q($sql, [$uid]) as $r) $out[(int) $r["user_id"]][] = $key === null ? $r : $r[$key];
+      return $out;
+    };
+    $terr = $group("SELECT ut.user_id, t.name FROM user_territories ut JOIN territories t ON t.territory_id = ut.territory_id
+      WHERE ut.org_id = ? AND (ut.start_dt IS NULL OR ut.start_dt <= NOW()) AND (ut.end_dt IS NULL OR ut.end_dt >= NOW()) ORDER BY t.name");
+    $skills = $group("SELECT us.user_id, s.name FROM user_skills us JOIN skills s ON s.skill_id = us.skill_id WHERE us.org_id = ? ORDER BY s.name");
+    $crews = $group("SELECT cm.user_id, c.name FROM crew_members cm JOIN crews c ON c.crew_id = cm.crew_id
+      WHERE cm.org_id = ? AND c.is_active = 1 AND (cm.start_dt IS NULL OR cm.start_dt <= NOW()) AND (cm.end_dt IS NULL OR cm.end_dt >= NOW()) ORDER BY c.name");
+    $off = $group("SELECT user_id, from_datetime, to_datetime FROM time_off WHERE org_id = ? AND to_datetime >= DATE_SUB(CURDATE(), INTERVAL 1 DAY) ORDER BY from_datetime", null);
+    foreach ($rows as &$r) {
+      $i = (int) $r["id"];
+      $r["territories"] = $terr[$i] ?? [];
+      $r["skills"] = $skills[$i] ?? [];
+      $r["crews"] = $crews[$i] ?? [];
+      $r["time_off"] = array_map(function ($o) { return [$o["from_datetime"], $o["to_datetime"]]; }, $off[$i] ?? []);
+    }
+    unset($r);
+    respond(["success" => true, "rows" => $rows]);
 
   case "appointments":
     // every appointment of the account with its services and tasks, the page filters them

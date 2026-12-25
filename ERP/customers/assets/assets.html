@@ -62,8 +62,14 @@
         <i class="ico18" style="background-position:-20px -30px"></i><span class="side_label">Home</span>
       </div>
       <div class="side_sub">
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Inbox">
+          <i class="bi bi-inbox" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Inbox</span>
+        </a>
         <a class="side_item" href="../../home/dashboard/dashboard.php">
           <i class="bi bi-speedometer2" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Dashboard</span>
+        </a>
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Reminders">
+          <i class="bi bi-alarm" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Reminders</span>
         </a>
       </div>
 
@@ -872,7 +878,7 @@
         <div class="row"><label for="af_state">State</label><div class="field"><input class="inp" id="af_state" autocomplete="off"><div class="err" hidden></div></div></div>
         <div class="row"><label for="af_zip_code">Zip Code</label><div class="field"><input class="inp" id="af_zip_code" autocomplete="off"><div class="err" hidden></div></div></div>
         <div class="row"><label for="af_country">Country</label><div class="field"><input class="inp" id="af_country" autocomplete="off"><div class="err" hidden></div></div></div>
-        <div class="row"><label for="af_territory">Territory</label><div class="field"><div class="lk"><input class="inp" id="af_territory" placeholder="Search Territory" autocomplete="off"><button type="button" class="lk_btn" disabled aria-label="Territory lookup"><i class="bi bi-globe"></i></button></div><div class="err" hidden></div></div></div>
+        <div class="row"><label for="af_territory">Territory</label><div class="field"><div class="lk"><input class="inp" id="af_territory" list="af_territory_list" placeholder="Search Territory" autocomplete="off"><datalist id="af_territory_list"></datalist><button type="button" class="lk_btn" disabled aria-label="Territory lookup"><i class="bi bi-globe"></i></button></div><div class="err" hidden></div></div></div>
         <div class="row">
           <label>Geo Code</label>
           <div class="field">
@@ -1144,7 +1150,7 @@
 
   <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="assets.js?v=7"></script>
+  <script src="assets.js?v=8"></script>
 </body>
 
 </html>

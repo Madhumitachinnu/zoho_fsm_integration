@@ -45,7 +45,7 @@
           <?php if (!field_is_hidden($fpMap, 'asset_id')): ?><div><span class="text-muted">Asset</span><span><?= e($assetName) ?></span></div><?php endif; ?>
           <?php if (!field_is_hidden($fpMap, 'territory_id')): ?><div><span class="text-muted">Territory</span><span><?= e($wo['territory_name'] ?: '-') ?></span></div><?php endif; ?>
           <div><span class="text-muted">Owner</span><span><?= e($wo['owner_name'] ?: '-') ?></span></div>
-          <div><span class="text-muted">Grand Total</span><strong><?= number_format((float) $wo['grand_total'], 2) ?></strong></div>
+          <div><span class="text-muted">Grand Total</span><strong><?= format_money($wo['grand_total']) ?></strong></div>
           <?php if (!empty($wo['termination_reason'])): ?>
             <div><span class="text-muted">Termination Reason</span><span class="text-danger"><?= e($wo['termination_reason']) ?></span></div>
           <?php endif; ?>
@@ -91,15 +91,15 @@
                     <td><span class="badge bg-light text-dark border"><?= e($l['line_type']) ?></span></td>
                     <td><?= e($l['item_name']) ?></td>
                     <td><?= (float) $l['qty'] ?> <?= e($l['unit']) ?></td>
-                    <td class="text-end"><?= number_format((float) $l['unit_price'], 2) ?></td>
-                    <td class="text-end"><?= number_format((float) $l['line_total'], 2) ?></td>
+                    <td class="text-end"><?= format_money($l['unit_price']) ?></td>
+                    <td class="text-end"><?= format_money($l['line_total']) ?></td>
                   </tr>
                 <?php endforeach; endif; ?>
               </tbody>
               <tfoot>
-                <tr><td colspan="4" class="text-end">Sub Total</td><td class="text-end"><?= number_format((float) $wo['sub_total'], 2) ?></td></tr>
-                <tr><td colspan="4" class="text-end">Tax</td><td class="text-end"><?= number_format((float) $wo['tax_total'], 2) ?></td></tr>
-                <tr><td colspan="4" class="text-end fw-semibold">Grand Total</td><td class="text-end fw-semibold"><?= number_format((float) $wo['grand_total'], 2) ?></td></tr>
+                <tr><td colspan="4" class="text-end">Sub Total</td><td class="text-end"><?= format_money($wo['sub_total']) ?></td></tr>
+                <tr><td colspan="4" class="text-end">Tax</td><td class="text-end"><?= format_money($wo['tax_total']) ?></td></tr>
+                <tr><td colspan="4" class="text-end fw-semibold">Grand Total</td><td class="text-end fw-semibold"><?= format_money($wo['grand_total']) ?></td></tr>
               </tfoot>
             </table>
           </div>
@@ -153,7 +153,7 @@
           <div class="tab-pane fade" id="tabWoInvoices">
             <?php if (empty($invoices)): ?><div class="text-muted text-center py-4">No Invoices (module owned by teammate).</div><?php else: ?>
               <table class="table table-sm fsm-table"><thead><tr><th>Invoice #</th><th>Status</th><th>Total</th></tr></thead><tbody>
-                <?php foreach ($invoices as $inv): ?><tr><td><?= e($inv['invoice_no']) ?></td><td><?= e($inv['status']) ?></td><td><?= number_format((float) $inv['grand_total'], 2) ?></td></tr><?php endforeach; ?>
+                <?php foreach ($invoices as $inv): ?><tr><td><?= e($inv['invoice_no']) ?></td><td><?= e($inv['status']) ?></td><td><?= format_money($inv['grand_total']) ?></td></tr><?php endforeach; ?>
               </tbody></table>
             <?php endif; ?>
           </div>

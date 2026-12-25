@@ -58,6 +58,7 @@ function bridge_create_work_order(int $orgId, int $userId, string $sourceType, i
         'billing_address'    => bridge_address_text($bill),
         'service_address_id' => $src['service_address_id'] ?? null,
         'billing_address_id' => $src['billing_address_id'] ?? null,
+        'territory_id'     => $svc['territory_id'] ?? null, // the territory of the service address (Workforce > Territories)
         'preferred_date_1' => $src['preferred_date_1'] ?? null,
         'preferred_date_2' => $src['preferred_date_2'] ?? null,
         'preferred_time'   => $src['preferred_time'] ?? null,

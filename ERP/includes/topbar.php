@@ -28,6 +28,7 @@ $isSetup = !empty($opts['is_setup']);
 
   <div class="fsm-topbar-right">
     <div class="fsm-dev-bar">
+      <?php if (count($orgs) > 1): // the organization switcher only exists when there is more than one organization to switch between ?>
       <!-- DEV-ONLY Organization Switcher -->
       <div class="fsm-dev-switcher <?= (int) $org['org_id'] !== 1 ? 'is-impersonating' : '' ?>" title="DEV-ONLY: Switch active organization">
         <span class="text-muted d-none d-md-inline">Org:</span>
@@ -39,7 +40,10 @@ $isSetup = !empty($opts['is_setup']);
           <?php endforeach; ?>
         </select>
       </div>
+      <?php endif; ?>
 
+
+      <?php if (!empty($user['is_org_admin']) || !empty($user['is_impersonated_profile'])): // only an organization administrator may preview other profiles ?>
       <!-- DEV-ONLY View as Profile switcher -->
       <div class="fsm-dev-switcher <?= !empty($user['is_impersonated_profile']) ? 'is-impersonating' : '' ?>" title="DEV-ONLY: Preview permissions as any profile">
         <span class="text-muted d-none d-md-inline">View as:</span>
@@ -51,6 +55,8 @@ $isSetup = !empty($opts['is_setup']);
           <?php endforeach; ?>
         </select>
       </div>
+      <?php endif; ?>
+
     </div>
 
     <div class="fsm-topbar-actions">

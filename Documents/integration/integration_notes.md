@@ -37,3 +37,18 @@ Services and Parts). Each page calls `perm_gate($uid, $me, "<module>", $action)`
 reads need `view`, saves need `create` or `edit`, deletes `delete`, `owner_change` `change_owner`, `convert`
 `convert_to_work_order`, Dispatch Console needs `access`. A deny answers HTTP 403 JSON. Known limit: `own` scope is
 treated like `all` (no row-level ownership filter yet), and the static `.html` shells themselves are not gated (they hold no data).
+
+## Who follows whom (alignment pass)
+| Area | Source of truth |
+|---|---|
+| Organization, users, profiles, permissions, work orders, territories, skills, crews, time off | Workforce module (Aishwarya) |
+| Contacts, assets, requests, estimates, appointments, price books, catalog, tax, addresses, sign-up / sign-in / onboarding | ERP modules (Madhumita) |
+| Company name | `organizations.name` (Settings > Organization updates it; `business.business_name` is kept in step) |
+| Timezone, currency, language, date / time format | `business` and `org_settings` (Madhumita's onboarding / Settings); the Workforce pages read them through `org_settings()` in `ERP/includes/helpers.php` |
+| Look and feel | Madhumita's: Albert Sans, 240px sidebar `#1f2532`, 48px header, "Dec 24, 2026 12:34 AM" |
+
+Changes in this pass: addresses carry a `territory_id` (pick-list of the org's territories, inherited by work orders); the Contact form has a
+real Company picker (Requests / Estimates / Assets show the contact's company); the Dispatch Console shows territories, crew, skills and
+approved time off; money and dates on the Workforce pages follow the organization's settings; the Workforce layout uses the shared
+look; Madhumita's sidebar gained the Home group. Known leftovers: the two sets of pages still use different icon sets, and the
+JS-rendered dates of Madhumita's pages are shown in server time (not converted to the organization's timezone).

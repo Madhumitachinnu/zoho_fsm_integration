@@ -140,22 +140,85 @@ function app_asset_url(string $relativePath): string
     return ERP_APP_URL . '/' . $rel . $ver;
 }
 
-function format_fsm_ddmmyy(?string $dt): string
+/**
+ * The organization's regional settings (timezone, currency, language), as saved by the onboarding (business table).
+ * Falls back to the server timezone / INR when the org has not finished onboarding.
+ */
+function org_settings(): array
+{
+    static $cache = [];
+    $orgId = active_org_id();
+    if (isset($cache[$orgId])) {
+        return $cache[$orgId];
+    }
+    $row = [];
+    try {
+        $st = db()->prepare('SELECT timezone, currency, language FROM business WHERE org_id = ? LIMIT 1');
+        $st->execute([$orgId]);
+        $row = $st->fetch() ?: [];
+    } catch (Throwable $e) {
+        $row = [];
+    }
+    // the organization's date / time format (Settings > Organization), e.g. "MMM dd, yyyy" and "12 Hours"
+    $fmt = [];
+    try {
+        $st = db()->prepare('SELECT date_format, time_format FROM org_settings WHERE org_id = ? LIMIT 1');
+        $st->execute([$orgId]);
+        $fmt = $st->fetch() ?: [];
+    } catch (Throwable $e) {
+        $fmt = [];
+    }
+    $datePhp = preg_replace_callback('/yyyy|yy|MMMM|MMM|MM|dd/', function ($m) {
+        return ['yyyy' => 'Y', 'yy' => 'y', 'MMMM' => 'F', 'MMM' => 'M', 'MM' => 'm', 'dd' => 'd'][$m[0]];
+    }, (string) ($fmt['date_format'] ?? 'MMM dd, yyyy'));
+    $timePhp = ($fmt['time_format'] ?? '12 Hours') === '24 Hours' ? 'H:i' : 'h:i A';
+    $tz = (string) ($row['timezone'] ?? '');
+    if ($tz === '' || !in_array($tz, DateTimeZone::listIdentifiers(), true)) {
+        $tz = date_default_timezone_get();
+    }
+    $currency = (string) ($row['currency'] ?? '');
+    $code = $currency !== '' ? strtoupper(trim(explode(' ', $currency)[0])) : 'INR';
+    $symbols = ['INR' => '₹', 'USD' => '$', 'GBP' => '£', 'EUR' => '€', 'AED' => 'AED ', 'AUD' => 'A$', 'CAD' => 'C$'];
+    return $cache[$orgId] = [
+        'timezone' => $tz,
+        'currency' => $currency !== '' ? $currency : 'INR - Indian Rupee',
+        'currency_code' => $code,
+        'currency_symbol' => $symbols[$code] ?? ($code . ' '),
+        'language' => (string) ($row['language'] ?? 'English - United States'),
+        'date_php' => $datePhp,
+        'time_php' => $timePhp,
+    ];
+}
+
+function format_money($amount): string
+{
+    return org_settings()['currency_symbol'] . number_format((float) $amount, 2);
+}
+
+/** a stored (server-time) datetime shown in the organization's timezone; in the organization's own date / time format (default "Dec 24, 2026 12:34 AM") */
+function format_fsm_datetime(?string $dt, bool $withTime = true): string
 {
     if (!$dt) {
         return '-';
     }
-    $ts = strtotime($dt);
-    return $ts ? date('d-m-y', $ts) : $dt;
+    try {
+        $d = new DateTime($dt, new DateTimeZone(date_default_timezone_get()));
+        $d->setTimezone(new DateTimeZone(org_settings()['timezone']));
+    } catch (Throwable $e) {
+        return $dt;
+    }
+    $s = org_settings();
+    return $d->format($withTime ? $s['date_php'] . ' ' . $s['time_php'] : $s['date_php']);
+}
+
+function format_fsm_ddmmyy(?string $dt): string
+{
+    return format_fsm_datetime($dt, false);
 }
 
 function format_fsm_ddmmyy_time(?string $dt): string
 {
-    if (!$dt) {
-        return '-';
-    }
-    $ts = strtotime($dt);
-    return $ts ? date('d-m-y h:i A', $ts) : $dt;
+    return format_fsm_datetime($dt, true);
 }
 
 function format_fsm_dt(?string $dt): string
@@ -571,8 +634,8 @@ function get_sidebar_menu(): array
             'icon' => 'bi-person-vcard',
             'children' => [
                 ['key' => 'contacts', 'label' => 'Contacts', 'icon' => 'bi-person-lines-fill', 'url' => url_for('customers/contacts/contacts.html')],
-                ['key' => 'companies', 'label' => 'Companies', 'icon' => 'bi-buildings', 'url' => url_for('customers/companies/companies.php'), 'perm' => ['companies', 'view']],
                 ['key' => 'assets', 'label' => 'Assets', 'icon' => 'bi-box-seam', 'url' => url_for('customers/assets/assets.html')],
+                ['key' => 'companies', 'label' => 'Companies', 'icon' => 'bi-buildings', 'url' => url_for('customers/companies/companies.php'), 'perm' => ['companies', 'view']],
             ],
         ],
         [

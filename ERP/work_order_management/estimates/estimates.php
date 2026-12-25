@@ -115,7 +115,7 @@ function book_price($item, $book, $rates) {
 }
 
 // the columns every list row and the detail page need
-$SELECT = "SELECT e.*, (SELECT name FROM companies WHERE company_id = e.company_id) AS company_name, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, o.full_name AS owner_name, o.email AS owner_email, sa.territory AS territory,
+$SELECT = "SELECT e.*, (SELECT name FROM companies WHERE company_id = e.company_id) AS company_name, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS contact_name, o.full_name AS owner_name, o.email AS owner_email, COALESCE((SELECT t.name FROM territories t WHERE t.territory_id = sa.territory_id), sa.territory) AS territory,
     a.name AS asset_name, pb.name AS price_book_name, rq.request_number, w.work_order_no AS work_order_number,
     sa.address_name AS service_name, sa.street_1 AS service_street_1, sa.street_2 AS service_street_2, sa.city AS service_city,
     sa.state AS service_state, sa.zip_code AS service_zip, sa.country AS service_country,
@@ -159,7 +159,7 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
+    $u = q("SELECT s.full_name, s.email, (SELECT name FROM organizations WHERE org_id = s.org_id) AS business_name FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
     respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
@@ -183,7 +183,7 @@ try {
 
   case "contacts":
     $s = "%" . text($_GET["search"] ?? "") . "%";
-    respond(["success" => true, "rows" => q("SELECT c.contact_id, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS full_name, c.email, c.phone, c.mobile, c.company_id, c.price_book_id, p.name AS price_book_name
+    respond(["success" => true, "rows" => q("SELECT c.contact_id, TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) AS full_name, c.email, c.phone, c.mobile, c.company_id, (SELECT name FROM companies WHERE company_id = c.company_id) AS company_name, c.price_book_id, p.name AS price_book_name
       FROM contacts c LEFT JOIN price_books p ON p.price_book_id = c.price_book_id
       WHERE c.org_id = ? AND c.deleted_at IS NULL AND (TRIM(CONCAT_WS(' ', c.first_name, c.last_name)) LIKE ? OR c.email LIKE ?) ORDER BY c.full_name LIMIT 100", [$uid, $s, $s])]);
 
