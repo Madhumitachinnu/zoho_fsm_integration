@@ -3,6 +3,7 @@
 header("Content-Type: application/json");
 session_start();
 require "../../../../DB/db.php";
+require "../../../../DB/tenant.php";
 require __DIR__ . "/../../../Mail/mail.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -70,6 +71,7 @@ try {
   unset($_SESSION["signup_id"], $_SESSION["signup_email"]);
   $_SESSION["user_id"] = $signup_id;
   $_SESSION["user_name"] = $user["full_name"];
+  bind_tenant($conn, $signup_id); // create the organization of the new account
   echo json_encode(["success" => true, "message" => "Email verified"]);
 } catch (mysqli_sql_exception $e) {
   echo json_encode(["success" => false, "message" => "Something went wrong, please try again"]);

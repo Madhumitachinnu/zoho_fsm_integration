@@ -1,0 +1,58 @@
+<div class="fsm-content">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="dash-welcome-title">
+      Welcome <span class="fw-semibold"><?= e($user['full_name']) ?></span>
+    </div>
+    <select id="dashViewSelect" class="form-select form-select-sm dash-view-select" aria-label="Dashboard View">
+      <option selected>Overview</option>
+      <option>Service Appointment Management</option>
+      <option>Request Management</option>
+      <option>Technician View</option>
+    </select>
+  </div>
+
+  <!-- 4 KPI Cards -->
+  <div class="row g-3 mb-3">
+    <?php foreach ($kpis as $kpi): ?>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="fsm-kpi-card">
+          <div class="fsm-kpi-title" title="<?= e($kpi['title']) ?>"><?= e($kpi['title']) ?></div>
+          <div class="d-flex align-items-center gap-2 my-2">
+            <span class="fsm-kpi-num">0</span>
+            <span class="fsm-kpi-badge">0%</span>
+          </div>
+          <div class="dash-kpi-sub">
+            <span class="dash-kpi-sub-label">Last Month</span>
+            <span class="ms-1 text-dark">0</span>
+          </div>
+          <div class="fsm-kpi-watermark"><i class="bi <?= e($kpi['icon']) ?>"></i></div>
+        </div>
+      </div>
+    <?php endforeach; ?>
+  </div>
+
+  <!-- 4 Empty State Widgets -->
+  <div class="row g-3">
+    <?php foreach ($widgets as $w): ?>
+      <div class="col-12 col-lg-6">
+        <div class="fsm-widget-card">
+          <div class="fsm-widget-header">
+            <div class="d-flex align-items-center gap-2">
+              <span class="fsm-widget-icon <?= e($w['theme']) ?>">
+                <i class="bi <?= e($w['icon']) ?>"></i>
+              </span>
+              <span class="fw-semibold dash-widget-title"><?= e($w['title']) ?></span>
+            </div>
+            <button type="button" class="btn btn-sm btn-link text-secondary p-0 btn-dash-refresh" title="Refresh" data-toast="Widget refreshed">
+              <i class="bi bi-arrow-clockwise"></i>
+            </button>
+          </div>
+          <div class="flex-grow-1 d-flex align-items-center justify-content-center">
+            <?php render_empty_state('No Records Found', 'bi-window-x'); ?>
+          </div>
+        </div>
+      </div>
+    <?php endforeach; ?>
+  </div>
+</div>
+

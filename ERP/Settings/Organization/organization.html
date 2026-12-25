@@ -1,18 +1,511 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Organization Details - Zoho FSM</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="organization.css?v=21">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organization Details - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="organization.css?v=30">
 </head>
-<body class="hide_until_ready" data-layout="settings">
-<script src="organization.js?v=23"></script>
-<main class="set_main" id="page"></main>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<body data-layout="settings">
+
+  <!-- =====================================================
+       2. SETUP SIDE MENU (the same menu is on every Setup page)
+       ===================================================== -->
+  <aside class="set_side">
+    <div class="ss_head">
+      <a class="round_back" id="set_back" href="../../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" aria-label="Back"><i class="bi bi-arrow-left"></i></a>
+      <a class="title" href="organization.html">Settings</a>
+    </div>
+    <div class="ss_search"><i class="bi bi-search"></i><input type="text" id="menu_search" placeholder="Search" aria-label="Search settings"></div>
+    <nav class="ss_nav">
+      <div class="ss_group open"><i class="bi bi-caret-down-fill"></i><span>General</span></div>
+      <div class="ss_items">
+        <a class="ss_item active" href="organization.html">Organization Details</a>
+        <a class="ss_item" href="../Currency/currency.html">Currency</a>
+        <a class="ss_item" href="../ServiceLocations/service_locations.html">Service Locations</a>
+      </div>
+      <div class="ss_none" id="menu_none" hidden>No results found</div>
+    </nav>
+  </aside>
+
+
+  <!-- =====================================================
+       3. TOP BAR
+       ===================================================== -->
+  <header class="set_top">
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <a class="top_btn on" href="organization.html" aria-label="Settings"><i class="i_gear"></i></a>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       4. PAGE CONTENT
+       ===================================================== -->
+  <main class="set_main">
+    <div class="set_card">
+      <nav class="set_tabs">
+        <a href="#details" id="tab_details" class="on">Organization Details</a>
+        <a href="#fiscal" id="tab_fiscal">Fiscal Year</a>
+      </nav>
+
+      <div class="tab_body">
+
+        <!-- 4a. Organization Details tab -->
+        <section class="tab_page" id="details_view">
+          <div class="org_head">
+            <div class="logo_box" id="logo_box" title="Add Logo">
+              <i class="bi bi-buildings bld"></i><span class="add">Add Logo</span>
+              <img id="logo_img" alt="Organization logo" hidden>
+              <div class="lb_tools">
+                <button type="button" id="logo_change" aria-label="Change logo"><i class="bi bi-pencil"></i></button>
+                <button type="button" id="logo_delete" aria-label="Delete logo"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>
+            <input type="file" id="logo_file" accept=".jpg,.jpeg,.png,.gif,.bmp" hidden>
+            <div class="org_title">
+              <h2>Organization Profile</h2>
+              <p>Summary of your Organization. You can set up your organization details, address and locale preferences over here, which will reflect in the documents like estimates, Service Reports and invoices.</p>
+            </div>
+            <div class="org_actions">
+              <a class="help_q" href="https://www.zoho.com/fsm/help/" target="_blank" rel="noopener"><i class="bi bi-question-circle"></i>Help</a>
+              <button type="button" class="btn green set_btn" id="org_edit">Edit</button>
+            </div>
+          </div>
+
+          <div class="set_scroll">
+            <div class="org_body">
+              <div class="org_sec">
+                <div class="org_sec_head"><span class="tg"><i class="bi bi-caret-down-fill"></i>Basic Information</span></div>
+                <div class="org_sec_body">
+                  <div class="kv"><span class="k">Company Name</span><span class="v" id="v_company"></span></div>
+                  <div class="kv"><span class="k">Industry</span><span class="v" id="v_industry"></span></div>
+                  <div class="kv"><span class="k">Website</span><span class="v" id="v_website"></span></div>
+                  <div class="kv"><span class="k">Phone</span><span class="v" id="v_phone"></span></div>
+                  <div class="kv"><span class="k">Mobile</span><span class="v" id="v_mobile"></span></div>
+                  <div class="kv"><span class="k">Fax</span><span class="v" id="v_fax"></span></div>
+                </div>
+              </div>
+
+              <div class="org_sec">
+                <div class="org_sec_head"><span class="tg"><i class="bi bi-caret-down-fill"></i>Location Information</span></div>
+                <div class="org_sec_body">
+                  <div class="kv"><span class="k">Address</span><span class="v" id="v_address"></span></div>
+                </div>
+              </div>
+
+              <div class="org_sec">
+                <div class="org_sec_head"><span class="tg"><i class="bi bi-caret-down-fill"></i>Preference</span></div>
+                <div class="org_sec_body">
+                  <div class="kv"><span class="k">Currency</span><span class="v" id="v_currency"></span></div>
+                  <div class="kv"><span class="k">Time Zone</span><span class="v" id="v_timezone"></span></div>
+                  <div class="kv"><span class="k">Date Format</span><span class="v" id="v_date_format"></span></div>
+                  <div class="kv"><span class="k">Time Format</span><span class="v" id="v_time_format"></span></div>
+                  <div class="kv"><span class="k">Distance Unit</span><span class="v" id="v_distance_unit"></span></div>
+                </div>
+              </div>
+
+              <div class="org_sec">
+                <div class="org_sec_head">
+                  <span class="tg"><i class="bi bi-caret-down-fill"></i>Business Hours Details</span>
+                  <button type="button" class="link" id="hours_cfg">Configure</button>
+                </div>
+                <div class="org_sec_body" id="hours_rows">
+                  <div class="kv"><span class="k">Business Hours</span><span class="v" id="v_hours_type"></span></div>
+                  <div class="kv"><span class="k">Week Starts On</span><span class="v" id="v_week"></span></div>
+                  <div class="kv" id="row_days"><span class="k">Business Days</span><span class="v" id="v_days"></span></div>
+                  <div class="kv" id="row_timing"><span class="k">Business Timing</span><span class="v" id="v_timing"></span></div>
+                </div>
+              </div>
+
+              <div class="org_sec">
+                <div class="org_sec_head">
+                  <span class="tg"><i class="bi bi-caret-down-fill"></i>Profiles</span>
+                  <button type="button" class="link" id="add_profile">Add Profile</button>
+                </div>
+                <div class="org_sec_body">
+                  <p class="org_note">The time zone switching option allows users to switch to a different time zone temporarily. Add the profiles whose users you want to provide access to the time zone switching option.</p>
+                  <div class="chips" id="profile_chips">
+                    <span class="chip">Administrator (Default)</span>
+                    <span class="chip">Dispatcher (Default)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="org_delete"><button type="button" class="btn danger set_btn" id="org_delete">Delete Zoho FSM Organization</button></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4b. Fiscal Year tab: the summary -->
+        <section class="tab_page" id="fiscal_view" hidden>
+          <div class="set_scroll">
+            <div class="fy">
+              <h3>Fiscal Year</h3>
+              <div class="fy_top">
+                <p>A defined accounting period can be set to measure financial performance and reporting.</p>
+                <button type="button" class="btn green set_btn" id="fy_manage">Manage Fiscal Year</button>
+              </div>
+              <div class="fy_box">
+                <div class="r"><span class="k">Fiscal Year Type</span><span id="fv_type"></span></div>
+                <div class="r fv_standard"><span class="k">Fiscal Year begins in</span><span id="fv_month"></span></div>
+                <div class="r fv_custom"><span class="k">Format</span><span id="fv_format"></span></div>
+                <div class="r fv_custom"><span class="k">Start Date</span><span id="fv_start"></span></div>
+                <div class="r fv_custom"><span class="k">Display Fiscal Year</span><span id="fv_display"></span></div>
+                <div class="r fv_custom"><span class="k">Period display option</span><span id="fv_period"></span></div>
+                <div class="r"><span class="k">Set by</span><span id="fv_by"></span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4c. Fiscal Year tab: the form -->
+        <section class="tab_page fy_form" id="fiscal_form" hidden>
+          <div class="set_scroll">
+            <div class="fy_form_head">
+              <h3>Manage Fiscal Year</h3>
+              <button type="button" class="btn green set_btn" id="fy_cal" hidden>Preview in Calendar</button>
+            </div>
+
+            <div class="frow">
+              <span class="lbl">Fiscal Year Type</span>
+              <div class="field">
+                <div class="radios">
+                  <label><input type="radio" name="fytype" value="standard">Standard Fiscal Year</label>
+                  <label><input type="radio" name="fytype" value="custom">Custom Fiscal Year</label>
+                </div>
+              </div>
+            </div>
+
+            <div id="fy_standard">
+              <div class="frow">
+                <label for="fy_month">Fiscal Year begins in</label>
+                <div class="field"><select class="inp" id="fy_month"></select></div>
+              </div>
+            </div>
+
+            <div id="fy_custom">
+              <div class="frow">
+                <label for="fy_format">Format</label>
+                <div class="field">
+                  <select class="inp" id="fy_format"></select>
+                  <div class="fy_desc"><b id="fy_format_title"></b><span id="fy_format_lines"></span></div>
+                </div>
+              </div>
+              <div class="frow">
+                <label for="fy_day">Start Date</label>
+                <div class="field"><div class="two"><div><select class="inp" id="fy_day"></select></div><div><select class="inp" id="fy_smonth"></select></div></div></div>
+              </div>
+              <div class="fy_sec">Display Options</div>
+              <div class="frow">
+                <span class="lbl">Display Fiscal Year Based on Q-YYYY</span>
+                <div class="field">
+                  <div class="radios">
+                    <label><input type="radio" name="fydisp" value="start">Starting Year</label>
+                    <label><input type="radio" name="fydisp" value="end">Ending Year</label>
+                  </div>
+                </div>
+              </div>
+              <div class="frow">
+                <label for="fy_period">Period display option</label>
+                <div class="field">
+                  <select class="inp" id="fy_period"><option>Number by Year</option><option>Number by Quarter</option></select>
+                  <div class="fy_desc"><b>Preview</b><span id="fy_preview"></span></div>
+                </div>
+              </div>
+              <div class="frow">
+                <span class="lbl">Surplus week add-on option</span>
+                <div class="field">
+                  <p class="fy_note">Since each fiscal year in <span id="fy_note_format"></span> format will include only 364days, left out day in each year can be accumulated in 6th year and added as an extra week in any quarter or period.</p>
+                  <label class="check_line"><input type="checkbox" id="fy_surplus">Add Surplus Week</label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="fy_foot">
+            <button type="button" class="btn green set_btn" id="fy_save" disabled>Save</button>
+            <button type="button" class="btn set_btn" id="fy_cancel">Cancel</button>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+
+  <!-- =====================================================
+       5. QUICK CREATE POP-UP
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">SERVICE AND PART</div>
+    <div class="pop_item" data-create="Service">Service</div>
+    <div class="pop_item" data-create="Goods">Part</div>
+  </div>
+
+
+  <!-- =====================================================
+       6. EDIT COMPANY (slides in from the right)
+       ===================================================== -->
+  <div class="drawer_wrap set_drawer" id="company_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Edit Company">
+      <div class="drawer_head">
+        <h2>Edit Company</h2>
+        <button type="button" class="x" id="company_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="drawer_body">
+        <div class="dsec">Basic Information</div>
+        <div class="drow"><label for="c_company">Company Name</label><div class="field"><input class="inp req" id="c_company" maxlength="150"><div class="err" id="e_company" hidden></div></div></div>
+        <div class="drow">
+          <label>Industry</label>
+          <div class="field">
+            <div class="radios" id="c_industry_box">
+              <label><input type="radio" name="industry" value="Residential">Residential</label>
+              <label><input type="radio" name="industry" value="Commercial">Commercial</label>
+            </div>
+            <div class="sub"><select class="inp" id="c_industry_type" aria-label="Industry type" hidden></select></div>
+            <div class="err" id="e_industry" hidden></div>
+          </div>
+        </div>
+        <div class="drow"><label for="c_website">Website</label><div class="field"><input class="inp" id="c_website" maxlength="255"><div class="err" id="e_website" hidden></div></div></div>
+        <div class="drow"><label for="c_phone">Phone</label><div class="field"><input class="inp" id="c_phone" maxlength="30"><div class="err" id="e_phone" hidden></div></div></div>
+        <div class="drow"><label for="c_mobile">Mobile</label><div class="field"><input class="inp" id="c_mobile" maxlength="30"><div class="err" id="e_mobile" hidden></div></div></div>
+        <div class="drow"><label for="c_fax">Fax</label><div class="field"><input class="inp" id="c_fax" maxlength="30"><div class="err" id="e_fax" hidden></div></div></div>
+
+        <div class="dsec">Location Information</div>
+        <div class="drow"><label for="c_country">Business Location</label><div class="field"><select class="inp" id="c_country"></select></div></div>
+        <div class="drow"><label for="c_street">Street</label><div class="field"><input class="inp" id="c_street" maxlength="255"></div></div>
+        <div class="drow"><label for="c_city">City</label><div class="field"><input class="inp" id="c_city" maxlength="100"></div></div>
+        <div class="drow"><label for="c_state">State</label><div class="field"><input class="inp" id="c_state" maxlength="100"></div></div>
+        <div class="drow"><label for="c_zip">Zip Code</label><div class="field"><input class="inp" id="c_zip" maxlength="20"></div></div>
+
+        <div class="dsec">Preference</div>
+        <div class="drow"><label for="c_timezone">Time Zone</label><div class="field"><select class="inp" id="c_timezone"></select><div class="err" id="e_timezone" hidden></div></div></div>
+        <div class="drow"><label for="c_date_format">Date Format</label><div class="field"><select class="inp" id="c_date_format"></select><div class="err" id="e_date_format" hidden></div></div></div>
+        <div class="drow">
+          <label for="c_time_format">Time Format</label>
+          <div class="field"><select class="inp" id="c_time_format"><option>24 Hours</option><option>12 Hours</option></select><div class="err" id="e_time_format" hidden></div></div>
+        </div>
+        <div class="drow">
+          <label for="c_distance_unit">Distance Unit</label>
+          <div class="field"><select class="inp" id="c_distance_unit"><option>Kilometres</option><option>Miles</option></select><div class="err" id="e_distance_unit" hidden></div></div>
+        </div>
+      </div>
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="company_cancel">Cancel</button>
+        <button type="button" class="btn green" id="company_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       7. BUSINESS HOURS (slides in from the right)
+       ===================================================== -->
+  <div class="drawer_wrap set_drawer" id="hours_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Business Hours">
+      <div class="drawer_head">
+        <h2>Business Hours</h2>
+        <button type="button" class="x" id="hours_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="drawer_body">
+        <div class="dsec">Business Hours Details</div>
+        <div class="drow">
+          <label>Business Hours</label>
+          <div class="field">
+            <div class="radios col">
+              <label><input type="radio" name="htype" value="24x7">24 Hours X 7 days</label>
+              <label><input type="radio" name="htype" value="24x5">24 Hours X 5 days</label>
+              <label><input type="radio" name="htype" value="custom">Custom Hours</label>
+            </div>
+          </div>
+        </div>
+        <div class="drow">
+          <label for="h_week">Week Starts On</label>
+          <div class="field"><select class="inp" id="h_week"></select><div class="err" id="e_week_start" hidden></div></div>
+        </div>
+
+        <div class="drow" id="h_timing" hidden>
+          <label>Business Timing</label>
+          <div class="field">
+            <div class="radios col">
+              <label><input type="radio" name="hmode" value="same">Same Hours Everyday</label>
+              <div class="same_times" id="h_same_times">
+                <div><select class="inp slot" id="h_start" aria-label="Start time"></select></div>
+                <div><select class="inp slot" id="h_end" aria-label="End time"></select></div>
+              </div>
+              <label><input type="radio" name="hmode" value="different">Different Hours Everyday</label>
+            </div>
+            <div class="err" id="e_start" hidden></div>
+          </div>
+        </div>
+
+        <div class="drow" id="h_days_plain_row">
+          <label>Business Days</label>
+          <div class="field">
+            <div class="days" id="h_days_plain">
+            <label><input type="checkbox" class="day_chk" value="Monday">Monday</label>
+            <label><input type="checkbox" class="day_chk" value="Tuesday">Tuesday</label>
+            <label><input type="checkbox" class="day_chk" value="Wednesday">Wednesday</label>
+            <label><input type="checkbox" class="day_chk" value="Thursday">Thursday</label>
+            <label><input type="checkbox" class="day_chk" value="Friday">Friday</label>
+            <label><input type="checkbox" class="day_chk" value="Saturday">Saturday</label>
+            <label><input type="checkbox" class="day_chk" value="Sunday">Sunday</label>
+            </div>
+            <div class="err" id="e_days" hidden></div>
+          </div>
+        </div>
+
+        <div class="drow" id="h_days_rows_row" hidden>
+          <label>Business Days</label>
+          <div class="field">
+            <div class="day_rows" id="h_days_rows">
+            <div class="day_row"><label><input type="checkbox" class="day_chk" value="Monday">Monday</label><div class="time_pair"><select class="inp slot day_start" data-day="Monday" aria-label="Monday start"></select><select class="inp slot day_end" data-day="Monday" aria-label="Monday end"></select></div></div>
+            <div class="day_row"><label><input type="checkbox" class="day_chk" value="Tuesday">Tuesday</label><div class="time_pair"><select class="inp slot day_start" data-day="Tuesday" aria-label="Tuesday start"></select><select class="inp slot day_end" data-day="Tuesday" aria-label="Tuesday end"></select></div></div>
+            <div class="day_row"><label><input type="checkbox" class="day_chk" value="Wednesday">Wednesday</label><div class="time_pair"><select class="inp slot day_start" data-day="Wednesday" aria-label="Wednesday start"></select><select class="inp slot day_end" data-day="Wednesday" aria-label="Wednesday end"></select></div></div>
+            <div class="day_row"><label><input type="checkbox" class="day_chk" value="Thursday">Thursday</label><div class="time_pair"><select class="inp slot day_start" data-day="Thursday" aria-label="Thursday start"></select><select class="inp slot day_end" data-day="Thursday" aria-label="Thursday end"></select></div></div>
+            <div class="day_row"><label><input type="checkbox" class="day_chk" value="Friday">Friday</label><div class="time_pair"><select class="inp slot day_start" data-day="Friday" aria-label="Friday start"></select><select class="inp slot day_end" data-day="Friday" aria-label="Friday end"></select></div></div>
+            <div class="day_row"><label><input type="checkbox" class="day_chk" value="Saturday">Saturday</label><div class="time_pair"><select class="inp slot day_start" data-day="Saturday" aria-label="Saturday start"></select><select class="inp slot day_end" data-day="Saturday" aria-label="Saturday end"></select></div></div>
+            <div class="day_row"><label><input type="checkbox" class="day_chk" value="Sunday">Sunday</label><div class="time_pair"><select class="inp slot day_start" data-day="Sunday" aria-label="Sunday start"></select><select class="inp slot day_end" data-day="Sunday" aria-label="Sunday end"></select></div></div>
+            </div>
+            <div class="err" id="e_days2" hidden></div>
+          </div>
+        </div>
+      </div>
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="hours_cancel">Cancel</button>
+        <button type="button" class="btn green" id="hours_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       8. SMALL WINDOWS: add profile, delete organization, calendar preview
+       ===================================================== -->
+  <div class="modal_wrap" id="profile_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <h3>Add Profile</h3>
+        <p>Select the profiles that should have access to the time zone switching option.</p>
+        <div class="field" style="margin-top:12px">
+          <div class="radios col" id="profile_choices"></div>
+          <div class="err" id="e_profile" hidden>Please select a profile</div>
+        </div>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="profile_cancel">Cancel</button>
+        <button type="button" class="btn green" id="profile_save">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="delete_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <h3>Delete Zoho FSM Organization</h3>
+        <p>This permanently deletes the organization with its services, parts, price books, currencies, service locations and settings. This cannot be undone.</p>
+        <p style="margin-top:10px">Type <b>DELETE</b> to confirm.</p>
+        <div class="field" style="margin-top:8px"><input class="inp" id="del_confirm" autocomplete="off"><div class="err" id="e_confirm" hidden>Type DELETE to confirm</div></div>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="delete_cancel">Cancel</button>
+        <button type="button" class="btn danger" id="delete_ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="cal_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <h3>Preview in Calendar</h3>
+        <p style="margin-bottom:12px" id="cal_title"></p>
+        <div class="cal_list">
+          <table>
+            <thead><tr><th>Period</th><th>Start Date</th><th>End Date</th></tr></thead>
+            <tbody id="cal_rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal_foot"><button type="button" class="btn green" id="cal_close">Close</button></div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       9. CONFIRM WINDOW (used for every "Are you sure?")
+       ===================================================== -->
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true">
+      <div class="modal_body">
+        <h3 id="confirm_title">Confirm Delete</h3>
+        <p id="confirm_text"></p>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="confirm_cancel">Cancel</button>
+        <button type="button" class="btn red" id="confirm_ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       10. NOTIFICATIONS AND PROFILE PANELS
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card"><h4 id="u_business"></h4><span id="u_email"></span></div>
+      <div class="u_card"><h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small></div>
+      <div class="u_foot">Get Zoho FSM mobile application</div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       11. TOAST (the green / red message at the top)
+       ===================================================== -->
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <!-- =====================================================
+       12. TEMPLATES (copied by organization.js)
+       ===================================================== -->
+  <template id="profile_chip_template">
+    <span class="chip"><span class="p_name"></span><button type="button" class="rm_profile" aria-label="Remove profile"><i class="bi bi-x-lg"></i></button></span>
+  </template>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="organization.js?v=30"></script>
 </body>
 </html>

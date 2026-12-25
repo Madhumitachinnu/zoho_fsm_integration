@@ -1,0 +1,14 @@
+/* Work Orders list & drawer styles */
+.wo-empty-card { max-width: 720px; margin-left: auto; margin-right: auto; }
+.wo-empty-icon { font-size: 56px; opacity: .85; }
+.wo-empty-text { max-width: 520px; font-size: 13.5px; }
+.wo-view-select { width: 170px; font-weight: 600; }
+.wo-search-icon { left: 10px; font-size: 12px; }
+.wo-filter-panel { width: 250px; flex-shrink: 0; }
+.wo-filter-title { font-size: 12.5px; }
+.wo-per-page { width: auto; font-size: 12px; }
+.wo-sec-title { font-size: 13px; border-bottom: 1px solid #eef0f4; padding-bottom: 6px; }
+.wo-drawer { width: min(760px, 100vw) !important; }
+@media (max-width: 991.98px) {
+  .wo-filter-panel { width: 100%; border-end: 0 !important; border-bottom: 1px solid #dee2e6; }
+}

@@ -1,0 +1,257 @@
+<div class="fsm-card p-0 overflow-hidden" id="profileEditorRoot"
+     data-profile-id="<?= $profileId ?>"
+     data-is-system="<?= $isSystem ? '1' : '0' ?>">
+  <!-- Top Action Bar -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 px-md-4 py-3 border-bottom bg-white">
+    <div class="d-flex align-items-center gap-2">
+      <h5 class="fw-semibold mb-0">Profile - <?= e($profile['name']) ?></h5>
+      <?php if ($isSystem): ?>
+        <span class="badge bg-secondary-subtle text-secondary">System Defined</span>
+      <?php else: ?>
+        <span class="badge bg-success-subtle text-success">Custom</span>
+      <?php endif; ?>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="<?= e(url_for('setup/profiles/profiles.php')) ?>" class="btn fsm-btn-secondary">Cancel</a>
+      <button type="button" id="btnSaveProfile" class="btn fsm-btn-primary" <?= $disAttr ?>>Save</button>
+    </div>
+  </div>
+
+  <!-- Mobile horizontal section jumps -->
+  <div class="d-md-none border-bottom px-3 py-2 bg-light overflow-auto text-nowrap">
+    <?php $secIdx = 0; foreach (array_keys($sections) as $secName): $secIdx++; ?>
+      <a href="#sec_<?= $secIdx ?>" class="badge rounded-pill text-bg-light border text-dark me-1 py-2 px-2 text-decoration-none"><?= e($secName) ?></a>
+    <?php endforeach; ?>
+  </div>
+
+  <div class="d-flex">
+    <!-- Left Anchor Nav -->
+    <div class="border-end p-3 d-none d-md-block prof-view-anchor-nav">
+      <?php $secIdx = 0; foreach (array_keys($sections) as $secName): $secIdx++; ?>
+        <a href="#sec_<?= $secIdx ?>" class="d-block py-2 px-2 rounded text-dark profile-anchor-link prof-view-anchor-link">
+          <?= e($secName) ?>
+        </a>
+      <?php endforeach; ?>
+    </div>
+
+    <!-- Main Form Area -->
+    <div class="flex-grow-1 p-4 min-w-0">
+      <form id="profileEditorForm">
+        <input type="hidden" name="profile_id" value="<?= $profileId ?>">
+
+        <div class="row g-3 align-items-start mb-3">
+          <div class="col-md-7">
+            <div class="row mb-3 align-items-center">
+              <label class="col-sm-4 text-sm-end prof-view-label">Profile Name<span class="text-danger">*</span></label>
+              <div class="col-sm-8">
+                <input type="text" name="name" class="form-control" value="<?= e($profile['name']) ?>" <?= $disAttr ?> required>
+              </div>
+            </div>
+            <div class="row align-items-start">
+              <label class="col-sm-4 text-sm-end pt-1 prof-view-label">Description</label>
+              <div class="col-sm-8">
+                <textarea name="description" class="form-control" rows="3" <?= $disAttr ?>><?= e($profile['description']) ?></textarea>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-5 d-flex justify-content-md-end align-items-center pt-2 gap-2">
+            <span class="text-muted prof-view-label">Territory Based Permission</span>
+            <label class="fsm-switch mb-0">
+              <input type="checkbox" name="territory_based" value="1" <?= !empty($profile['territory_based']) ? 'checked' : '' ?> <?= $disAttr ?>>
+              <span class="fsm-switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <?php if ($isSystem): ?>
+          <div class="fsm-system-banner mb-4">
+            <i class="bi bi-lock fs-5 text-secondary"></i>
+            <span>This is a system-defined profile and you will not be able to modify its permissions. You can clone this profile or create a new one to customize permissions.</span>
+          </div>
+        <?php endif; ?>
+
+        <!-- Permission Sections -->
+        <?php $secIdx = 0; foreach ($sections as $secName => $mods): $secIdx++; ?>
+          <div id="sec_<?= $secIdx ?>" class="mb-4">
+            <div class="px-3 py-2 fw-semibold border-bottom mb-2 prof-view-sec-header">
+              <?= e($secName) ?>
+            </div>
+
+            <?php foreach ($mods as $m): ?>
+              <?php
+                $mk          = $m['module_key'];
+                $ui          = $m['ui_type'];
+                $viewLocked  = $m['is_view_locked'] === 1;
+                $isOn        = $m['is_on'];
+                $activeScope = $m['active_scope'];
+                $hiddenCls   = $isOn ? '' : 'invisible';
+              ?>
+
+              <?php if ($ui === 'toggle'): ?>
+                <div class="row align-items-center py-2 px-3 border-bottom perm-module-row" data-module="<?= e($mk) ?>" data-ui="toggle">
+                  <div class="col-md-4 fw-normal prof-view-label"><?= e($m['module_label']) ?></div>
+                  <div class="col-md-8">
+                    <label class="fsm-switch mb-0">
+                      <input type="checkbox" class="perm-toggle" data-module="<?= e($mk) ?>" <?= $isOn ? 'checked' : '' ?> <?= $disAttr ?>>
+                      <span class="fsm-switch-slider"></span>
+                    </label>
+                  </div>
+                </div>
+
+              <?php elseif ($ui === 'scope_only'): ?>
+                <div class="row align-items-center gy-2 py-2 px-3 border-bottom perm-module-row" data-module="<?= e($mk) ?>" data-ui="scope_only">
+                  <div class="col-md-4 prof-view-label"><?= e($m['module_label']) ?></div>
+                  <div class="col-md-3">
+                    <select class="form-select form-select-sm perm-scope-select" data-module="<?= e($mk) ?>" <?= $disAttr ?>>
+                      <option value="all" <?= $activeScope === 'all' ? 'selected' : '' ?>>All Records</option>
+                      <option value="own" <?= $activeScope === 'own' ? 'selected' : '' ?>>Own Records (Self Only)</option>
+                    </select>
+                  </div>
+                </div>
+
+              <?php elseif ($ui === 'flat_actions'): ?>
+                <div class="row align-items-center gy-2 py-2 px-3 border-bottom perm-module-row" data-module="<?= e($mk) ?>" data-ui="flat_actions">
+                  <div class="col-md-4 prof-view-label"><?= e($m['module_label']) ?></div>
+                  <div class="col-md-2">
+                    <label class="fsm-switch mb-0">
+                      <input type="checkbox" class="perm-toggle" data-module="<?= e($mk) ?>" <?= $isOn ? 'checked' : '' ?> <?= $disAttr ?>>
+                      <span class="fsm-switch-slider"></span>
+                    </label>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="dropdown">
+                      <button type="button" class="btn btn-sm btn-light border w-100 text-start d-flex justify-content-between align-items-center perm-actions-btn"
+                              data-bs-toggle="dropdown" data-bs-auto-close="outside" <?= (!$isOn && !$isSystem) ? 'disabled' : '' ?>>
+                        <span class="text-truncate perm-summary" data-module="<?= e($mk) ?>" data-scope="none"><?= e($m['flat_summary']) ?></span>
+                        <i class="bi bi-caret-down-fill ms-2 prof-caret-icon"></i>
+                      </button>
+                      <div class="dropdown-menu p-2 shadow-sm prof-perm-dropdown">
+                        <?php foreach ($m['actions'] as $ak => $al): ?>
+                          <div class="form-check">
+                            <input class="form-check-input perm-action-chk" type="checkbox"
+                                   id="chk_<?= e($mk) ?>_none_<?= e($ak) ?>"
+                                   data-module="<?= e($mk) ?>" data-scope="none" data-action="<?= e($ak) ?>"
+                                   data-label="<?= e($al) ?>"
+                                   <?= in_array($ak, $m['allowed']['none'], true) ? 'checked' : '' ?> <?= $disAttr ?>>
+                            <label class="form-check-label" for="chk_<?= e($mk) ?>_none_<?= e($ak) ?>"><?= e($al) ?></label>
+                          </div>
+                        <?php endforeach; ?>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              <?php elseif ($ui === 'scoped_actions'): ?>
+                <div class="row align-items-center gy-2 py-2 px-3 border-bottom perm-module-row" data-module="<?= e($mk) ?>" data-ui="scoped_actions" data-view-locked="<?= $viewLocked ? '1' : '0' ?>">
+                  <div class="col-md-4 prof-view-label"><?= e($m['module_label']) ?></div>
+                  <div class="col-md-2">
+                    <label class="fsm-switch mb-0">
+                      <input type="checkbox" class="perm-toggle" data-module="<?= e($mk) ?>" <?= $isOn ? 'checked' : '' ?> <?= ($disAttr || $viewLocked) ? 'disabled' : '' ?>>
+                      <span class="fsm-switch-slider"></span>
+                    </label>
+                  </div>
+                  <div class="col-md-3">
+                    <select class="form-select form-select-sm perm-scope-select <?= $hiddenCls ?>" data-module="<?= e($mk) ?>" <?= $disAttr ?>>
+                      <?php if ($mk !== 'reminders'): ?>
+                        <option value="all" <?= $activeScope === 'all' ? 'selected' : '' ?>>All Records</option>
+                      <?php endif; ?>
+                      <option value="own" <?= $activeScope === 'own' ? 'selected' : '' ?>>Own Records</option>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <div class="dropdown <?= $hiddenCls ?>">
+                      <button type="button" class="btn btn-sm btn-light border w-100 text-start d-flex justify-content-between align-items-center perm-actions-btn"
+                              data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                        <span class="text-truncate perm-summary" data-module="<?= e($mk) ?>" data-scope="active"><?= e($m['scoped_summary']) ?></span>
+                        <i class="bi bi-caret-down-fill ms-2 prof-caret-icon"></i>
+                      </button>
+                      <div class="dropdown-menu p-2 shadow-sm prof-perm-dropdown">
+                        <?php foreach ($m['actions'] as $ak => $al): ?>
+                          <?php $locked = ($viewLocked && $ak === 'view'); ?>
+                          <div class="form-check">
+                            <input class="form-check-input perm-action-chk" type="checkbox"
+                                   id="chk_<?= e($mk) ?>_<?= e($ak) ?>"
+                                   data-module="<?= e($mk) ?>" data-scope="active" data-action="<?= e($ak) ?>"
+                                   data-label="<?= e($al) ?>" data-locked="<?= $locked ? '1' : '0' ?>"
+                                   <?= in_array($ak, $m['active_actions'], true) ? 'checked' : '' ?>
+                                   <?= ($disAttr || $locked) ? 'disabled' : '' ?>>
+                            <label class="form-check-label" for="chk_<?= e($mk) ?>_<?= e($ak) ?>"><?= e($al) ?></label>
+                          </div>
+                        <?php endforeach; ?>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              <?php elseif ($ui === 'multi_scope'): ?>
+                <div class="py-2 px-3 border-bottom perm-module-row" data-module="<?= e($mk) ?>" data-ui="multi_scope" data-view-locked="<?= $viewLocked ? '1' : '0' ?>">
+                  <div class="row align-items-center gy-2 mb-1">
+                    <div class="col-md-4 prof-view-label"><?= e($m['module_label']) ?></div>
+                    <div class="col-md-2">
+                      <label class="fsm-switch mb-0">
+                        <input type="checkbox" class="perm-toggle" data-module="<?= e($mk) ?>" <?= $isOn ? 'checked' : '' ?> <?= ($disAttr || $viewLocked) ? 'disabled' : '' ?>>
+                        <span class="fsm-switch-slider"></span>
+                      </label>
+                    </div>
+                    <div class="col-md-3 text-muted prof-scope-label">All Records</div>
+                    <div class="col-md-3">
+                      <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-light border w-100 text-start d-flex justify-content-between align-items-center perm-actions-btn"
+                                data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                          <span class="text-truncate perm-summary" data-module="<?= e($mk) ?>" data-scope="all"><?= e($m['all_summary']) ?></span>
+                          <i class="bi bi-caret-down-fill ms-2 prof-caret-icon"></i>
+                        </button>
+                        <div class="dropdown-menu p-2 shadow-sm prof-perm-dropdown">
+                          <?php foreach ($m['actions'] as $ak => $al): ?>
+                            <?php $locked = ($viewLocked && $ak === 'view'); ?>
+                            <div class="form-check">
+                              <input class="form-check-input perm-action-chk" type="checkbox"
+                                     id="chk_<?= e($mk) ?>_all_<?= e($ak) ?>"
+                                     data-module="<?= e($mk) ?>" data-scope="all" data-action="<?= e($ak) ?>"
+                                     data-label="<?= e($al) ?>" data-locked="<?= $locked ? '1' : '0' ?>"
+                                     <?= in_array($ak, $m['allowed']['all'], true) ? 'checked' : '' ?>
+                                     <?= ($disAttr || $locked) ? 'disabled' : '' ?>>
+                              <label class="form-check-label" for="chk_<?= e($mk) ?>_all_<?= e($ak) ?>"><?= e($al) ?></label>
+                            </div>
+                          <?php endforeach; ?>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="row align-items-center gy-2">
+                    <div class="col-md-6"></div>
+                    <div class="col-md-3 text-muted prof-scope-label">Own Records</div>
+                    <div class="col-md-3">
+                      <div class="dropdown">
+                        <button type="button" class="btn btn-sm btn-light border w-100 text-start d-flex justify-content-between align-items-center perm-actions-btn"
+                                data-bs-toggle="dropdown" data-bs-auto-close="outside">
+                          <span class="text-truncate perm-summary" data-module="<?= e($mk) ?>" data-scope="own"><?= e($m['own_summary']) ?></span>
+                          <i class="bi bi-caret-down-fill ms-2 prof-caret-icon"></i>
+                        </button>
+                        <div class="dropdown-menu p-2 shadow-sm prof-perm-dropdown">
+                          <?php foreach ($m['actions'] as $ak => $al): ?>
+                            <?php $locked = ($viewLocked && $ak === 'view'); ?>
+                            <div class="form-check">
+                              <input class="form-check-input perm-action-chk" type="checkbox"
+                                     id="chk_<?= e($mk) ?>_own_<?= e($ak) ?>"
+                                     data-module="<?= e($mk) ?>" data-scope="own" data-action="<?= e($ak) ?>"
+                                     data-label="<?= e($al) ?>" data-locked="<?= $locked ? '1' : '0' ?>"
+                                     <?= in_array($ak, $m['allowed']['own'], true) ? 'checked' : '' ?>
+                                     <?= ($disAttr || $locked) ? 'disabled' : '' ?>>
+                              <label class="form-check-label" for="chk_<?= e($mk) ?>_own_<?= e($ak) ?>"><?= e($al) ?></label>
+                            </div>
+                          <?php endforeach; ?>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              <?php endif; ?>
+            <?php endforeach; ?>
+          </div>
+        <?php endforeach; ?>
+      </form>
+    </div>
+  </div>
+</div>
+

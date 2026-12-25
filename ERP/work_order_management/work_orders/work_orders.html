@@ -1,0 +1,261 @@
+<div id="woPageRoot" data-has-records="<?= $totalWO > 0 ? '1' : '0' ?>">
+  <?php if ($totalWO === 0): ?>
+    <div class="fsm-card p-5 text-center my-3 wo-empty-card">
+      <div class="mb-3"><i class="bi bi-file-earmark-text text-success wo-empty-icon"></i></div>
+      <h5 class="fw-semibold mb-2">Work Orders</h5>
+      <p class="text-muted mx-auto mb-4 wo-empty-text">
+        Work Orders track the field service jobs requested by your customers, including line items, pricing, territories, skills, and linked service appointments.
+      </p>
+      <?php if ($canCreate): ?>
+        <button type="button" class="btn fsm-btn-primary" id="btnEmptyCreateWO">Create Work Order</button>
+      <?php endif; ?>
+    </div>
+  <?php else: ?>
+    <div class="fsm-card p-0 overflow-hidden">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom bg-white">
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" class="btn btn-sm fsm-btn-secondary" id="btnToggleWOFilter" title="Filter"><i class="bi bi-funnel"></i></button>
+          <select id="woViewSelect" class="form-select form-select-sm wo-view-select">
+            <option value="all">All Work Orders</option>
+            <option value="my">My Work Orders</option>
+          </select>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <div class="position-relative">
+            <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted wo-search-icon"></i>
+            <input type="text" id="woSearchInput" class="form-control form-control-sm ps-4" placeholder="Search Work Orders">
+          </div>
+          <?php if ($canCreate): ?>
+            <button type="button" class="btn fsm-btn-primary" id="btnOpenCreateWO"><i class="bi bi-plus-lg me-1"></i>Create</button>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <div class="d-flex flex-column flex-lg-row">
+        <div id="woFilterPanel" class="border-end bg-light p-3 d-none wo-filter-panel">
+          <div class="fw-semibold mb-2 wo-filter-title">Filter Work Orders</div>
+          <div class="mb-2"><input type="text" id="fWoNo" class="form-control form-control-sm" placeholder="Work Order Name (WO-#)"></div>
+          <div class="mb-2">
+            <select id="fWoStatus" class="form-select form-select-sm">
+              <option value="">All Statuses</option>
+              <?php foreach ($woStatuses as $st): ?>
+                <option value="<?= e($st) ?>"><?= e($st) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="mb-3">
+            <select id="fWoCompany" class="form-select form-select-sm">
+              <option value="">All Companies</option>
+              <?php foreach ($companies as $c): ?>
+                <option value="<?= (int) $c['company_id'] ?>"><?= e($c['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="button" id="btnWoFilterClear" class="btn btn-sm fsm-btn-secondary flex-fill">Clear</button>
+            <button type="button" id="btnWoFilterApply" class="btn btn-sm fsm-btn-primary flex-fill">Apply Filter</button>
+          </div>
+        </div>
+
+        <div class="flex-grow-1 min-w-0">
+          <div class="fsm-table-wrap">
+            <table class="table fsm-table mb-0">
+              <thead>
+                <tr>
+                  <th>Work Order Name</th>
+                  <th>Summary</th>
+                  <th>Status</th>
+                  <th>Billing Status</th>
+                  <?php if (!field_is_hidden($fpMap, 'priority')): ?><th>Priority</th><?php endif; ?>
+                  <th>Grand Total</th>
+                  <?php if (!field_is_hidden($fpMap, 'territory_id')): ?><th>Territory</th><?php endif; ?>
+                  <th>Contact</th>
+                  <?php if (!field_is_hidden($fpMap, 'company_id')): ?><th>Company</th><?php endif; ?>
+                  <th>Owner</th>
+                  <th>Created Time</th>
+                  <th style="width:70px;"></th>
+                </tr>
+              </thead>
+              <tbody id="woTableBody">
+                <tr><td colspan="12" class="text-center py-5 text-muted">Loading...</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2 border-top bg-white fsm-total-bar">
+            <div id="woTotalLabel">Total Work Orders : 0</div>
+            <div class="d-flex align-items-center gap-3">
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-light border px-2 py-0" id="btnWoPrev">&lsaquo;</button>
+                <span id="woPageNum">1</span>
+                <button type="button" class="btn btn-sm btn-light border px-2 py-0" id="btnWoNext">&rsaquo;</button>
+              </div>
+              <select id="woPerPage" class="form-select form-select-sm wo-per-page">
+                <option value="10" selected>10 Records per page</option>
+                <option value="25">25 Records per page</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  <?php endif; ?>
+</div>
+
+<!-- Create Work Order Right-Slide Drawer -->
+<div class="offcanvas offcanvas-end fsm-drawer wo-drawer" tabindex="-1" id="woDrawer">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">Create Work Order</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <form id="woForm" class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <input type="hidden" name="lines_json" id="woLinesJson" value="[]">
+    <div class="offcanvas-body overflow-auto p-4">
+      <div class="fw-semibold mb-2 wo-sec-title">Work Order Summary</div>
+      <div class="row g-2 mb-3">
+        <div class="col-12">
+          <label class="form-label small text-muted">Summary</label>
+          <textarea name="summary" id="woSummary" class="form-control fsm-required" rows="2" required></textarea>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small text-muted">Type</label>
+          <select name="type" class="form-select form-select-sm fsm-required" required>
+            <?php foreach ($woTypes as $t): ?><option value="<?= e($t) ?>" <?= $t === 'Service' ? 'selected' : '' ?>><?= e($t) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <?php if (!field_is_hidden($fpMap, 'priority')): ?>
+        <div class="col-md-4">
+          <label class="form-label small text-muted">Priority</label>
+          <select name="priority" class="form-select form-select-sm">
+            <option value="">-None-</option>
+            <?php foreach ($woPriorities as $p): ?><option value="<?= e($p) ?>"><?= e($p) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'due_date')): ?>
+        <div class="col-md-4">
+          <label class="form-label small text-muted">Due Date</label>
+          <input type="date" name="due_date" class="form-control form-control-sm">
+        </div>
+        <?php endif; ?>
+      </div>
+
+      <div class="fw-semibold mb-2 wo-sec-title">Contact &amp; Asset Details</div>
+      <div class="row g-2 mb-3">
+        <?php if (!field_is_hidden($fpMap, 'company_id')): ?>
+        <div class="col-md-6">
+          <label class="form-label small text-muted">Company</label>
+          <select name="company_id" id="woCompany" class="form-select form-select-sm">
+            <option value="">Search Company</option>
+            <?php foreach ($companies as $c): ?>
+              <option value="<?= (int) $c['company_id'] ?>" data-pb="<?= (int) ($c['price_book_id'] ?? 0) ?>"><?= e($c['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+        <div class="col-md-6">
+          <label class="form-label small text-muted">Contact</label>
+          <select name="contact_id" id="woContact" class="form-select form-select-sm fsm-required" required>
+            <option value="">Search Contact</option>
+            <?php foreach ($contacts as $ct): ?>
+              <option value="<?= (int) $ct['contact_id'] ?>" data-email="<?= e($ct['email'] ?? '') ?>" data-phone="<?= e($ct['phone'] ?? '') ?>" data-mobile="<?= e($ct['mobile'] ?? '') ?>"><?= e($ct['full_name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <?php if (!field_is_hidden($fpMap, 'email')): ?><div class="col-md-4"><label class="form-label small text-muted">Email</label><input type="email" name="email" id="woEmail" class="form-control form-control-sm"></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'phone')): ?><div class="col-md-4"><label class="form-label small text-muted">Phone</label><input type="text" name="phone" id="woPhone" class="form-control form-control-sm"></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'mobile')): ?><div class="col-md-4"><label class="form-label small text-muted">Mobile</label><input type="text" name="mobile" id="woMobile" class="form-control form-control-sm"></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'asset_id')): ?>
+        <div class="col-md-6">
+          <label class="form-label small text-muted">Asset</label>
+          <select name="asset_id" class="form-select form-select-sm">
+            <option value="">Search Asset</option>
+            <?php foreach ($assets as $as): ?><option value="<?= (int) $as['asset_id'] ?>"><?= e($as['name']) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'territory_id')): ?>
+        <div class="col-md-6">
+          <label class="form-label small text-muted">Territory</label>
+          <select name="territory_id" class="form-select form-select-sm">
+            <option value="">-None-</option>
+            <?php foreach ($territories as $tr): ?><option value="<?= (int) $tr['territory_id'] ?>"><?= e($tr['name']) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <?php endif; ?>
+      </div>
+
+      <div class="fw-semibold mb-2 wo-sec-title">Address &amp; Preferences</div>
+      <div class="row g-2 mb-3">
+        <?php if (!field_is_hidden($fpMap, 'service_address')): ?><div class="col-md-6"><label class="form-label small text-muted">Service Address</label><textarea name="service_address" class="form-control form-control-sm" rows="2"></textarea></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'billing_address')): ?><div class="col-md-6"><label class="form-label small text-muted">Billing Address</label><textarea name="billing_address" class="form-control form-control-sm" rows="2"></textarea></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'preferred_date_1')): ?><div class="col-md-4"><label class="form-label small text-muted">Preferred Date 1</label><input type="date" name="preferred_date_1" class="form-control form-control-sm"></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'preferred_date_2')): ?><div class="col-md-4"><label class="form-label small text-muted">Preferred Date 2</label><input type="date" name="preferred_date_2" class="form-control form-control-sm"></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'preferred_time')): ?><div class="col-md-4"><label class="form-label small text-muted">Preferred Time</label><input type="text" name="preferred_time" class="form-control form-control-sm" placeholder="e.g. 10:00 AM"></div><?php endif; ?>
+        <?php if (!field_is_hidden($fpMap, 'description')): ?><div class="col-12"><label class="form-label small text-muted">Description</label><textarea name="description" class="form-control form-control-sm" rows="2"></textarea></div><?php endif; ?>
+      </div>
+
+      <div class="fw-semibold mb-2 wo-sec-title">Required Skills</div>
+      <div class="mb-3">
+        <select name="skill_ids[]" class="form-select form-select-sm" multiple size="2">
+          <?php foreach ($skills as $sk): ?><option value="<?= (int) $sk['skill_id'] ?>"><?= e($sk['name']) ?></option><?php endforeach; ?>
+        </select>
+      </div>
+
+      <div class="fw-semibold mb-2 wo-sec-title d-flex justify-content-between align-items-center">
+        <span>Services &amp; Parts</span>
+        <div class="d-flex gap-2 align-items-center">
+          <select name="price_book_id" id="woPriceBook" class="form-select form-select-sm" style="width:180px;">
+            <option value="">Default Pricing</option>
+            <?php foreach ($priceBooks as $pb): ?><option value="<?= (int) $pb['price_book_id'] ?>"><?= e($pb['name']) ?></option><?php endforeach; ?>
+          </select>
+          <button type="button" class="btn btn-sm fsm-btn-secondary" id="btnAddWoLine">+ New Line</button>
+        </div>
+      </div>
+
+      <div class="table-responsive mb-2">
+        <table class="table table-sm table-bordered mb-0" id="woLinesTable">
+          <thead class="table-light"><tr><th>Item</th><th style="width:80px;">Qty</th><th style="width:110px;">Rate</th><th style="width:110px;">Total</th><th style="width:36px;"></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="row g-2 justify-content-end mb-2">
+        <div class="col-md-6">
+          <div class="d-flex justify-content-between small py-1"><span>Sub Total</span><strong id="woSubTotal">0.00</strong></div>
+          <div class="d-flex justify-content-between align-items-center small py-1 gap-2">
+            <span>Discount</span>
+            <div class="input-group input-group-sm" style="width:160px;">
+              <input type="number" step="0.01" name="discount_value" id="woDiscVal" class="form-control" value="0">
+              <select name="discount_type" id="woDiscType" class="form-select" style="max-width:65px;"><option value="percent">%</option><option value="flat">Rs</option></select>
+            </div>
+          </div>
+          <div class="d-flex justify-content-between align-items-center small py-1 gap-2">
+            <span>Tax</span>
+            <select name="tax_rate_id" id="woTaxRate" class="form-select form-select-sm" style="width:160px;">
+              <option value="">No Tax (0%)</option>
+              <?php foreach ($taxRates as $tr): ?><option value="<?= (int) $tr['tax_rate_id'] ?>"><?= e($tr['tax_name']) ?> (<?= (float) $tr['tax_percentage'] ?>%)</option><?php endforeach; ?>
+            </select>
+          </div>
+          <div class="d-flex justify-content-between align-items-center small py-1 gap-2">
+            <span>Adjustment</span>
+            <input type="number" step="0.01" name="adjustment" id="woAdjustment" class="form-control form-control-sm" style="width:160px;" value="0">
+          </div>
+          <div class="d-flex justify-content-between border-top pt-1 mt-1"><strong>Grand Total</strong><strong id="woGrandTotal">0.00</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="fsm-drawer-footer">
+      <button type="button" class="btn fsm-btn-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+      <button type="submit" class="btn fsm-btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  window.WO_CFG = {
+    canEdit: <?= $canEdit ? 'true' : 'false' ?>,
+    canDelete: <?= $canDelete ? 'true' : 'false' ?>,
+    catalogItems: <?= json_encode($catalogItems) ?>,
+    hiddenFields: <?= json_encode(array_keys(array_filter($fpMap, fn($v) => $v === 'dont_show'))) ?>
+  };
+</script>

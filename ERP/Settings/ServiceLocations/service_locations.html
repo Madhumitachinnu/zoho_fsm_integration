@@ -1,20 +1,215 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Service Locations - Zoho FSM</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="service_locations.css?v=21">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Service Locations - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="service_locations.css?v=30">
 </head>
-<body class="hide_until_ready" data-layout="settings">
-<script src="service_locations.js?v=22"></script>
-<main class="set_main" id="page"></main>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<body data-layout="settings">
+
+  <!-- =====================================================
+       2. SETUP SIDE MENU (the same menu is on every Setup page)
+       ===================================================== -->
+  <aside class="set_side">
+    <div class="ss_head">
+      <a class="round_back" id="set_back" href="../../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" aria-label="Back"><i class="bi bi-arrow-left"></i></a>
+      <a class="title" href="../Organization/organization.html">Settings</a>
+    </div>
+    <div class="ss_search"><i class="bi bi-search"></i><input type="text" id="menu_search" placeholder="Search" aria-label="Search settings"></div>
+    <nav class="ss_nav">
+      <div class="ss_group open"><i class="bi bi-caret-down-fill"></i><span>General</span></div>
+      <div class="ss_items">
+        <a class="ss_item" href="../Organization/organization.html">Organization Details</a>
+        <a class="ss_item" href="../Currency/currency.html">Currency</a>
+        <a class="ss_item active" href="service_locations.html">Service Locations</a>
+      </div>
+      <div class="ss_none" id="menu_none" hidden>No results found</div>
+    </nav>
+  </aside>
+
+
+  <!-- =====================================================
+       3. TOP BAR
+       ===================================================== -->
+  <header class="set_top">
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <a class="top_btn on" href="../Organization/organization.html" aria-label="Settings"><i class="i_gear"></i></a>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+  <!-- =====================================================
+       4. PAGE CONTENT (the empty page or the list)
+       ===================================================== -->
+  <main class="set_main">
+    <div class="set_card" id="empty_view" hidden>
+      <div class="sl_empty">
+        <svg viewBox="0 0 236 166" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="128" cy="78" rx="62" ry="62" fill="#e8f6ee"/><circle cx="54" cy="18" r="4" stroke="#55617a" stroke-width="1.4"/><circle cx="62" cy="26" r="2.5" stroke="#55617a" stroke-width="1.4"/><circle cx="178" cy="14" r="3" stroke="#55617a" stroke-width="1.4"/><path d="M190 38c4-5 10-5 14 0" stroke="#55617a" stroke-width="1.4"/><rect x="62" y="30" width="112" height="84" rx="6" fill="#fff" stroke="#55617a" stroke-width="1.6"/><path d="M62 42h112" stroke="#55617a" stroke-width="1.6"/><path d="M74 54h24M74 66h22M74 78h26M74 90h20" stroke="#089949" stroke-width="3"/><path d="M108 52c10 0 14 8 22 6" stroke="#55617a" stroke-width="1.3" stroke-dasharray="3 3"/><rect x="132" y="58" width="16" height="56" fill="#fff" stroke="#55617a" stroke-width="1.5"/><rect x="148" y="48" width="16" height="66" fill="#fff" stroke="#55617a" stroke-width="1.5"/><path d="M164 66l10 6v42h-10" fill="#fff" stroke="#55617a" stroke-width="1.5"/><path d="M136 66h3M141 66h3M136 76h3M141 76h3M136 86h3M141 86h3M152 58h3M157 58h3M152 68h3M157 68h3M152 78h3M157 78h3M152 88h3M157 88h3M167 80h3M167 90h3" stroke="#55617a" stroke-width="1.5"/><path d="M110 132c-14-16-22-28-22-38a22 22 0 0 1 44 0c0 10-8 22-22 38z" fill="#e8f6ee" stroke="#55617a" stroke-width="1.6"/><circle cx="110" cy="94" r="9" fill="#089949"/><path d="M40 120c18-4 40 6 60 4" stroke="#55617a" stroke-width="1.2" stroke-dasharray="3 3"/></svg>
+        <h3>Service Locations</h3>
+        <p>Use service locations to store commonly used addresses that can be reused across multiple transactions records. Ensure consistency and save time by eliminating the need to re-enter the same address repeatedly.</p>
+        <button type="button" class="btn green set_btn btn_create">Create Service Location</button>
+      </div>
+    </div>
+
+    <div class="set_card" id="list_view" hidden>
+      <div class="page_head">
+        <div>
+          <h2>Service Locations</h2>
+          <p>Use service locations to store commonly used addresses that can be reused across multiple transactions records. Ensure consistency and save time by eliminating the need to re-enter the same address repeatedly.</p>
+        </div>
+        <div class="org_actions">
+          <input class="inp sl_search" id="sl_search" placeholder="Search Service Locations" aria-label="Search service locations">
+          <button type="button" class="btn green set_btn btn_create">Create Service Location</button>
+        </div>
+      </div>
+      <div class="set_scroll">
+        <div class="set_table">
+          <table>
+            <thead><tr><th>Address Name</th><th>Address</th><th>Geo Code</th><th></th></tr></thead>
+            <tbody id="loc_rows"></tbody>
+          </table>
+          <div class="si_none" id="no_rows" hidden style="text-align:center">No Service Locations found</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+
+  <!-- =====================================================
+       5. QUICK CREATE POP-UP
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">SERVICE AND PART</div>
+    <div class="pop_item" data-create="Service">Service</div>
+    <div class="pop_item" data-create="Goods">Part</div>
+  </div>
+
+
+  <!-- =====================================================
+       6. CREATE / EDIT SERVICE LOCATION (slides in from the right)
+       ===================================================== -->
+  <div class="drawer_wrap set_drawer" id="loc_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Service Location">
+      <div class="drawer_head">
+        <h2 id="drawer_title">Create Service Location</h2>
+        <button type="button" class="x" id="drawer_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="drawer_body">
+        <div class="drow"><label for="f_name">Address Name</label><div class="field"><input class="inp req" id="f_name" maxlength="120"><div class="err" id="e_name" hidden></div></div></div>
+        <div class="drow"><label for="f_street1">Street 1</label><div class="field"><input class="inp" id="f_street1" maxlength="255"><div class="err" id="e_street1" hidden></div></div></div>
+        <div class="drow"><label for="f_street2">Street 2</label><div class="field"><input class="inp" id="f_street2" maxlength="255"><div class="err" id="e_street2" hidden></div></div></div>
+        <div class="drow"><label for="f_city">City</label><div class="field"><input class="inp" id="f_city" maxlength="100"><div class="err" id="e_city" hidden></div></div></div>
+        <div class="drow"><label for="f_state">State</label><div class="field"><input class="inp" id="f_state" maxlength="100"><div class="err" id="e_state" hidden></div></div></div>
+        <div class="drow"><label for="f_zip">Zip Code</label><div class="field"><input class="inp" id="f_zip" maxlength="20"><div class="err" id="e_zip" hidden></div></div></div>
+        <div class="drow"><label for="f_country">Country</label><div class="field"><input class="inp" id="f_country" maxlength="100"><div class="err" id="e_country" hidden></div></div></div>
+        <div class="drow">
+          <label>Geo Code</label>
+          <div class="field">
+            <div class="geo">
+              <input class="inp" id="f_latitude" type="number" step="any" placeholder="Latitude" aria-label="Latitude">
+              <input class="inp" id="f_longitude" type="number" step="any" placeholder="Longitude" aria-label="Longitude">
+            </div>
+            <div class="err" id="e_latitude" hidden></div>
+            <div class="err" id="e_longitude" hidden></div>
+            <div class="geo_map" id="geo_map"></div>
+            <div class="geo_hint">Click on the map to set the geo code.</div>
+          </div>
+        </div>
+      </div>
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="drawer_cancel">Cancel</button>
+        <button type="button" class="btn green" id="drawer_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       9. CONFIRM WINDOW (used for every "Are you sure?")
+       ===================================================== -->
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true">
+      <div class="modal_body">
+        <h3 id="confirm_title">Confirm Delete</h3>
+        <p id="confirm_text"></p>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="confirm_cancel">Cancel</button>
+        <button type="button" class="btn red" id="confirm_ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       10. NOTIFICATIONS AND PROFILE PANELS
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card"><h4 id="u_business"></h4><span id="u_email"></span></div>
+      <div class="u_card"><h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small></div>
+      <div class="u_foot">Get Zoho FSM mobile application</div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       11. TOAST (the green / red message at the top)
+       ===================================================== -->
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <!-- =====================================================
+       12. TEMPLATES (copied by service_locations.js)
+       ===================================================== -->
+  <template id="row_template">
+    <tr>
+      <td></td>
+      <td></td>
+      <td><span class="geo_text"></span><a class="map_link" target="_blank" rel="noopener"></a></td>
+      <td class="row_tools">
+        <button type="button" class="edit" aria-label="Edit"><i class="bi bi-pencil"></i></button>
+        <button type="button" class="del" aria-label="Delete"><i class="bi bi-trash"></i></button>
+      </td>
+    </tr>
+  </template>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="service_locations.js?v=30"></script>
 </body>
 </html>

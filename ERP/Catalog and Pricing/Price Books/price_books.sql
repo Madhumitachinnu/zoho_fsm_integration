@@ -4,7 +4,7 @@ USE zoho_fsm;
 
 CREATE TABLE IF NOT EXISTS price_books (
   price_book_id INT AUTO_INCREMENT,
-  signup_id INT NOT NULL,
+  org_id INT UNSIGNED NOT NULL,
   name VARCHAR(255) NOT NULL,
   description TEXT NULL,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS price_books (
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   modified_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT pk_price_books PRIMARY KEY (price_book_id),
-  CONSTRAINT fk_price_books_signup FOREIGN KEY (signup_id) REFERENCES signup (signup_id) ON DELETE CASCADE
+  CONSTRAINT fk_price_books_signup FOREIGN KEY (org_id) REFERENCES organizations (org_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS price_book_items (

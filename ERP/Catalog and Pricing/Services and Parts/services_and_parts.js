@@ -1,160 +1,174 @@
- 
-(function () {
-  "use strict";
+// Catalog & Pricing > Services And Parts
+// Everything on this page is plain jQuery. The markup lives in services_and_parts.html,
+// this file only shows / hides it and fills in the data.
+//
+// Sections:
+//   1. Settings and variables
+//   2. Small helpers (server calls, toast, pop-up menus, confirm window)
+//   3. Page frame (sidebar, top bar, panels)
+//   4. Services and parts list (filter, views, sort, paging, delete)
+//   5. Create / edit / clone form
+//   6. Detail page and its tabs
+//   7. Merge page
+//   8. Import page
+//   9. Routing and start-up
 
-  var VAN = "M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155";
-  var BAR = "M72,76 H149.4";
-  var TEXT = ["M359,112.5h75.7v17.3h-53.4v33.9h42.5v16.9h-42.5v46.8H359V112.5z", "M458.2,192.7c4.7,13.1,16.3,19.9,30.3,19.9c10.6,0,21.7-5.6,21.7-17.6c0-12.7-12.6-15-26.5-17.5 c-17.8-3.2-37.4-7-37.4-33.4c0-22.1,19.8-33.3,39.6-33.3c18.4,0,34.6,7.5,41.7,25.4l-16.3,7.4c-4.9-10.1-14-16.2-25.7-16.2 c-9.3,0-18.7,3.9-18.7,15.1c0,12.4,11.6,14.6,25.6,17.1c18,3.2,38.8,6.8,38.8,33.7c0,23.3-21.7,35.6-42.9,35.6 c-20.6,0-41.4-7.4-47.6-28.7L458.2,192.7z", "M549.1,112.5h28.2l33.1,83.7l32.9-83.7h27.5v114.9h-20.6v-87.6l-36.2,87.6h-9.9l-35-87.6v87.6h-20.1V112.5z", "M359.2,76.1l37-53.4h-33.2V12.1h50.6v5.2l-36.1,53.4h35v10.5h-53.3V76.1z", "M445.2,29.6c15.4,0,27.2,10.8,27.2,26.3c0,15.9-12.4,26.4-27.7,26.4c-15.4,0-27.8-10.7-27.8-26.1 C416.9,40.3,430,29.6,445.2,29.6z M459.4,56c0-9.3-4.7-17.1-14.7-17.1c-10.2,0-14.3,8.1-14.3,17.4c0,9,4.8,16.6,14.6,16.6 C455.1,73,459.4,64.8,459.4,56z", "M481.2,7.8h12.1v31c3.3-6.3,9.9-9.1,16.9-9.1c12.1,0,18.2,8.5,18.2,20v31.7h-12.2V50.9c0-7.3-3.8-11.3-10.8-11.3 c-7.8,0-12.1,4.8-12.1,12v29.7h-12.1V7.8z", "M564.6,29.6c15.4,0,27.2,10.8,27.2,26.3c0,15.9-12.4,26.4-27.7,26.4c-15.4,0-27.8-10.7-27.8-26.1 C536.2,40.3,549.3,29.6,564.6,29.6z M578.7,56c0-9.3-4.7-17.1-14.7-17.1c-10.2,0-14.3,8.1-14.3,17.4c0,9,4.8,16.6,14.6,16.6 C574.5,73,578.7,64.8,578.7,56z"];
-  var MIN_MS = { start: 2400, content: 600 };   // shortest time the loader stays, so it never just flickers
-  var MAX_MS = 15000;                            // never block the page forever
+$(function () {
 
-  // inside the app and moving between pages -> content loader, everything else -> start loader
-  var nav = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
-  var fromApp = false;
-  try { fromApp = /\/(ERP|Web\/Settings)\//.test(new URL(document.referrer).pathname) && new URL(document.referrer).origin === location.origin; } catch (e) {}
-  var mode = fromApp && nav.type !== "reload" ? "content" : "start";
+  /* ==========================================================
+     1. SETTINGS AND VARIABLES
+     ========================================================== */
 
-  function strokes(cls) {
-    var head = "";
-    if (cls) {
-      ["red", "yellow", "blue"].forEach(function (c) {
-        head += '<path class="fsm_ld_head fsm_ld_' + c + '" pathLength="1000" d="' + VAN + '"/>';
-      });
-    }
-    return '<path class="fsm_ld_body" pathLength="1000" d="' + VAN + '"/>' +
-      '<path class="fsm_ld_bar" pathLength="1000" d="' + BAR + '"/>' + head;
-  }
-
-  var svg;
-  if (mode === "start") {
-    svg = '<svg class="fsm_ld_logo" viewBox="0 0 680 240" aria-hidden="true">' +
-      '<g class="fsm_ld_van">' + strokes(true) + '</g>' +
-      '<g class="fsm_ld_text">' + TEXT.map(function (d) { return '<path d="' + d + '"/>'; }).join("") + '</g></svg>';
-  } else {
-    svg = '<svg class="fsm_ld_logo" viewBox="-10 0 320 240" aria-hidden="true"><g class="fsm_ld_van">' + strokes(true) + '</g></svg>';
-  }
-
-  var box = document.createElement("div");
-  box.className = "fsm_loader fsm_loader_" + mode;
-  box.setAttribute("role", "status");
-  box.setAttribute("aria-label", "Loading");
-  // pages built on the shared app shell keep a copy of their sidebar and top bar when left,
-  // so the next page's loader can show the same chrome while the content loads, like Zoho
-  var shell = true;
-  var setup = !!(document.body && document.body.getAttribute("data-layout") === "settings");
-  var key = setup ? "fsm_ld_setup" : shell ? "fsm_ld_app" : "";
-  var sel = setup ? [".set_side", ".set_top"] : [".sidebar", ".topbar"];
-  if (key) {
-    window.addEventListener("pagehide", function () {
-      var side = document.querySelector(sel[0]), top = document.querySelector(sel[1]);
-      if (!side || !top || box.isConnected) return;
-      try {
-        sessionStorage.setItem(key, (side.outerHTML + top.outerHTML)
-          .replace(/\sid="[^"]*"/g, "").replace(/\sstyle="display: none;"/g, ""));
-      } catch (e) { /* storage full or blocked: plain placeholders are used */ }
-    });
-  }
-
-  if (mode === "content") {
-    var narrow = window.matchMedia && window.matchMedia("(max-width: 900px)").matches;
-    var small = shell && !setup && (localStorage.getItem("fsm_side_small") === "1" || narrow);
-    if (setup) box.classList.add("fsm_ld_light");
-    var bare = setup && document.body.classList.contains("set_index");
-    box.style.setProperty("--fsm_ld_side", bare ? "0px" : setup ? "260px" : small ? "64px" : "240px");
-    var snap = key && !bare ? sessionStorage.getItem(key) : "";
-    if (snap) {
-      if (small) document.body.classList.add("side_small");
-      box.innerHTML = '<div class="fsm_ld_chrome">' + snap + '</div><div class="fsm_ld_area">' + svg + "</div>";
-      // mark this page in the copied menu and clear the old page's title
-      [].forEach.call(box.querySelectorAll("a[href]"), function (a) {
-        var here = a.pathname === location.pathname;
-        a.classList.toggle("active", here && (a.classList.contains("side_item") || a.classList.contains("ss_item")));
-      });
-      var crumb = box.querySelector(".crumb");
-      if (crumb) crumb.innerHTML = "";
-    } else {
-      box.innerHTML = '<div class="fsm_ld_side"></div><div class="fsm_ld_top"></div><div class="fsm_ld_area">' + svg + "</div>";
-    }
-  } else {
-    box.innerHTML = svg;
-  }
-  (document.body || document.documentElement).appendChild(box);
-
-  var shownAt = Date.now(), finished = false;
-  function hide() {
-    if (finished) return;
-    finished = true;
-    setTimeout(function () {
-      box.classList.add("fsm_ld_out");
-      setTimeout(function () { box.remove(); }, 200);
-    }, Math.max(0, MIN_MS[mode] - (Date.now() - shownAt)));
-  }
-  window.FSMLoader = { hide: hide, mode: mode };
-
-  // the page is ready when <body> becomes visible
-  function bodyVisible() {
-    return document.body && getComputedStyle(document.body).visibility === "visible";
-  }
-  function watch() {
-    if (bodyVisible()) { hide(); return; }
-    var mo = new MutationObserver(function () { if (bodyVisible()) { mo.disconnect(); hide(); } });
-    mo.observe(document.body, { attributes: true, attributeFilter: ["style", "class"] });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watch); else watch();
-  setTimeout(hide, MAX_MS);
-})();
-
-document.addEventListener("DOMContentLoaded", function () {
-
-// Shared shell of the Catalog & Pricing module: sidebar, navbar, widgets and the list view engine.
-window.FSM = (function ($) {
-  "use strict";
-
-  var API = document.body.getAttribute("data-api") || "../settings.php";
+  var API = "services_and_parts.php";
   var SIGNIN_PAGE = "../../../Web/SignIn/signin.html";
   var SIGNOUT_URL = "../../../Web/SignOut/signout.php";
-  var user = null;
+  var SETTINGS_PAGE = "../../../ERP/Settings/Organization/organization.html";
 
-  // every module shows its icon and name; only Catalog & Pricing has submodules
-  // submodule: [name, icon x, icon y, page, selected icon x, selected icon y]
-  var MENU = [
-    ["Home", [-20, -30], []],
-    ["Customers", [-99, -30], []],
-    ["Work Order Management", [-174, -30], []],
-    ["Work Plan", [-501, -279], []],
-    ["Billing", [-326, -30], []],
-    ["Catalog & Pricing", [-128, -281], [
-      ["Services And Parts", -43, -183, "../../../ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html", -43, -213],
-      ["Price Books", -398, -248, "../../../ERP/Catalog%20and%20Pricing/Price%20Books/price_books.html", -425, -248]
-    ]],
-    ["Workforce", [-250, -30], []],
-    ["Team Hub", [-318, -280], []],
-    ["Reports", [-403, -30], []]
-  ];
+  var UNITS = ["Box", "Carton", "Dozen", "Each", "Hours", "Impressions", "Lb", "M", "Pack", "Pages", "Pieces", "Quantity", "Reams", "Sheet", "Spiral Binder", "Sq Ft"];
 
-  function esc(s) {
-    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  var user = null;          // the signed-in person (from services_and_parts.php?action=me)
+  var items = [];           // every service and part of this account
+  var jobSheets = [];       // every job sheet of this account
+  var openToast = null;     // timer that hides the toast
+  var confirmAction = null;
+
+  // list page state
+  var viewName = "All Services And Parts";
+  var filters = {};         // {name: "ac", type: "Goods", sku: "x"}
+  var sortKey = "";         // column being sorted ("" = newest first)
+  var sortDir = 1;          // 1 = ascending, -1 = descending
+  var pageNo = 1;
+  var perPage = 10;
+  var selected = {};        // ids of the ticked rows
+  var showTotal = false;    // the "###" turns into the real number when clicked
+
+  // detail page state
+  var current = null;       // {item, tasks, jobSheets, notes, files, timeline}
+  var currentTab = "timeline";
+
+  // form state (create / edit / clone drawer)
+  var form = {};
+
+  // merge page state
+  var merge = {};
+
+  // import page state
+  var imp = {};
+
+  // note window state
+  var noteState = {};
+
+
+  /* ==========================================================
+     2. SMALL HELPERS
+     ========================================================== */
+
+  // ---- talking to services_and_parts.php ----
+  // method "GET" for reading, "POST" for every change. files = list of File objects to upload.
+  // The promise fails (and a red toast is shown) when the server says success:false.
+  function callApi(action, data, method, files) {
+    var request;
+    if (method === "POST") {
+      var body = new FormData();
+      body.append("data", JSON.stringify(data || {}));
+      $.each(files || [], function (i, f) { body.append("files[]", f, f.name); });
+      request = $.ajax({
+        url: API + "?action=" + encodeURIComponent(action),
+        method: "POST", data: body, processData: false, contentType: false, dataType: "json"
+      });
+    } else {
+      request = $.ajax({
+        url: API, data: $.extend({ action: action }, data || {}), dataType: "json", cache: false
+      });
+    }
+    return request.then(function (res) {
+      if (res.signed_in === false) {
+        location.replace(SIGNIN_PAGE);
+        return $.Deferred().promise();
+      }
+      if (!res.success) {
+        showToast(res.message || "Something went wrong", true);
+        return $.Deferred().reject(res);
+      }
+      return res;
+    }, function () {
+      showToast("Could not reach the server, please try again", true);
+      return $.Deferred().reject();
     });
   }
-  function money(n) {
-    var cur = (user && user.currency) || "INR";
-    var sym = /INR|Rupee|₹/i.test(cur) ? "₹" : /USD|\$/i.test(cur) ? "$" : /EUR|€/i.test(cur) ? "€" : /GBP|£/i.test(cur) ? "£" : cur;
-    return sym + " " + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  // ---- toast ----
+  function showToast(message, isError) {
+    $("#toast_text").text(message);
+    $("#toast").toggleClass("error", !!isError).prop("hidden", false);
+    $("#toast_icon").attr("class", "ok bi " + (isError ? "bi-exclamation-circle-fill" : "bi-check-circle-fill"));
+    clearTimeout(openToast);
+    openToast = setTimeout(function () { $("#toast").prop("hidden", true); }, 4000);
   }
-  function symbol() { return money(0).split(" ")[0]; }
+  $("#toast_close").on("click", function () { $("#toast").prop("hidden", true); });
+
+  // ---- pop-up menus ----
+  function closePopups() {
+    $(".pop").prop("hidden", true);
+  }
+  function openPopup($pop, $anchor, alignRight) {
+    closePopups();
+    $pop.prop("hidden", false);
+    var box = $anchor[0].getBoundingClientRect();
+    var left = alignRight ? box.right - $pop.outerWidth() : box.left;
+    $pop.css({ left: Math.max(6, left), top: box.bottom + 4 });
+  }
+  // a click anywhere else closes the pop-ups
+  $(document).on("mousedown", function (e) {
+    if (!$(e.target).closest(".pop").length) closePopups();
+  });
+
+  // ---- the confirm window ----
+  function askConfirm(title, text, okLabel, onOk) {
+    $("#confirm_title").text(title);
+    $("#confirm_text").text(text);
+    $("#confirm_ok").text(okLabel);
+    confirmAction = onOk;
+    $("#confirm_modal").prop("hidden", false);
+  }
+  $("#confirm_cancel").on("click", function () { $("#confirm_modal").prop("hidden", true); });
+  $("#confirm_ok").on("click", function () {
+    $("#confirm_modal").prop("hidden", true);
+    if (confirmAction) confirmAction();
+  });
+
+  // ---- dates: "2026-12-18 08:35:00" -> "Dec 18, 2026 08:35 AM" ----
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  function parseDate(s) {
-    var p = String(s).split(/[- :]/);
+  function parseDate(text) {
+    var p = String(text).split(/[- :]/);
     return new Date(p[0], p[1] - 1, p[2], p[3] || 0, p[4] || 0, p[5] || 0);
   }
-  function fmtDay(s) { var d = parseDate(s); return MONTHS[d.getMonth()] + " " + ("0" + d.getDate()).slice(-2) + ", " + d.getFullYear(); }
-  function fmtTime(s) {
-    var d = parseDate(s), h = d.getHours();
-    return ("0" + (h % 12 || 12)).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + (h < 12 ? " AM" : " PM");
+  function formatDay(text) {
+    var d = parseDate(text);
+    return MONTHS[d.getMonth()] + " " + ("0" + d.getDate()).slice(-2) + ", " + d.getFullYear();
   }
-  function fmtDate(s) { return fmtDay(s) + " " + fmtTime(s); }
-  function duration(min) {
+  function formatTime(text) {
+    var d = parseDate(text);
+    var hours = d.getHours();
+    return ("0" + (hours % 12 || 12)).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + (hours < 12 ? " AM" : " PM");
+  }
+  function formatDate(text) { return formatDay(text) + " " + formatTime(text); }
+
+  // ---- money: 1500 -> "₹ 1,500.00" (symbol comes from the business currency) ----
+  function currencySymbol() {
+    var currency = (user && user.currency) || "INR";
+    if (/INR|Rupee|₹/i.test(currency)) return "₹";
+    if (/USD|\$/i.test(currency)) return "$";
+    if (/EUR|€/i.test(currency)) return "€";
+    if (/GBP|£/i.test(currency)) return "£";
+    return currency;
+  }
+  function money(n) {
+    return currencySymbol() + " " + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  // ---- duration: 90 -> "1 hr 30 mins" ----
+  function durationText(min) {
     min = Number(min) || 0;
     if (!min) return "< 1 min";
     var h = Math.floor(min / 60), m = min % 60, out = [];
@@ -162,1493 +176,1270 @@ window.FSM = (function ($) {
     if (m) out.push(m + (m > 1 ? " mins" : " min"));
     return out.join(" ");
   }
-  function avatar(cls) {
-    return '<span class="avatar ' + (cls || "") + '">' + esc((user.full_name || "?").trim().charAt(0).toUpperCase()) + "</span>";
+
+  function typeWord(type) { return type === "Service" ? "Service" : "Part"; }
+
+  // every ".owner_name" / ".user_letter" on the page shows the signed-in person
+  function showUserEverywhere() {
+    if (!user) return;
+    $(".owner_name").text(user.full_name);
+    $(".owner_email").text(user.email);
+    $(".user_letter").text((user.full_name || "?").trim().charAt(0).toUpperCase());
   }
 
-  function api(action, data, opts) {
-    opts = opts || {};
-    var req;
-    if (opts.get) {
-      req = $.ajax({ url: API, data: $.extend({ action: action }, data || {}), dataType: "json", cache: false });
-    } else {
-      var fd = new FormData();
-      fd.append("data", JSON.stringify(data || {}));
-      $.each(opts.files || [], function (i, f) { fd.append("files[]", f, f.name); });
-      req = $.ajax({ url: API + "?action=" + encodeURIComponent(action), method: "POST", data: fd, processData: false, contentType: false, dataType: "json" });
-    }
-    return req.then(function (res) {
-      if (res.signed_in === false) { location.replace(SIGNIN_PAGE); return $.Deferred().promise(); }
-      if (!res.success) { toast(res.message || "Something went wrong", true); return $.Deferred().reject(res); }
-      return res;
-    }, function () {
-      toast("Could not reach the server, please try again", true);
-      return $.Deferred().reject();
-    });
+  // fills a <select> with the options 0..count-1 (used for hours and minutes)
+  function fillNumberSelect($select, count) {
+    $select.empty().append("<option value=''></option>");
+    for (var i = 0; i < count; i++) $select.append($("<option></option>").val(i).text(i));
+  }
+  // reads a pair of hour / minute selects as minutes
+  function readMinutes($hours, $minutes) {
+    return (parseInt($hours.val(), 10) || 0) * 60 + (parseInt($minutes.val(), 10) || 0);
+  }
+  function writeMinutes($hours, $minutes, total) {
+    $hours.val(total ? Math.floor(total / 60) : "");
+    $minutes.val(total ? total % 60 : "");
   }
 
-  var toastTimer;
-  function toast(msg, error) {
-    $(".toast").remove();
-    var $t = $('<div class="toast' + (error ? " error" : "") + '" role="status"><i class="ok bi ' + (error ? "bi-exclamation-circle-fill" : "bi-check-circle-fill") + '"></i><span></span><button type="button" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>');
-    $t.find("span").text(msg);
-    $t.find("button").on("click", function () { $t.remove(); });
-    $("body").append($t);
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { $t.remove(); }, 4000);
-  }
-  // Help opens Zoho FSM's own help site
-  function help() { window.open("https://www.zoho.com/fsm/help/", "_blank", "noopener"); }
-
-  /* ---------- popup menu ---------- */
-  function closeMenu() {
-    $(".pop").remove();
-    $(".sel.open").removeClass("open");
-    $(document).off(".fsmpop");
-  }
-  // items: {label, fn, on, html, keep, del}; opts: {search, title, foot, width, align, empty}
-  function menu($anchor, items, opts) {
-    opts = opts || {};
-    closeMenu();
-    var $p = $('<div class="pop"></div>');
-    if (opts.search) $p.append('<div class="pop_search"><i class="bi bi-search"></i><input type="text" placeholder="Search"></div>');
-    var $list = $("<div></div>").appendTo($p);
-    function draw(term) {
-      $list.empty();
-      if (opts.title) $list.append($('<div class="pop_title"></div>').text(opts.title));
-      var shown = 0;
-      items.forEach(function (it) {
-        if (term && it.label.toLowerCase().indexOf(term) < 0) return;
-        shown++;
-        var $i = $('<div class="pop_item' + (it.on ? " on" : "") + '"></div>');
-        if (it.html) $i.html(it.html); else $i.text(it.label);
-        if (it.del) $('<i class="del bi bi-trash"></i>').appendTo($i).on("click", function (e) { e.stopPropagation(); closeMenu(); it.del(); });
-        $i.on("click", function (e) {
-          e.stopPropagation();
-          if (!it.keep) closeMenu();
-          if (it.fn) it.fn($i);
-        });
-        $list.append($i);
-      });
-      if (!shown) $list.append($('<div class="pop_empty"></div>').text(opts.empty || "No Results found"));
-    }
-    draw("");
-    if (opts.foot) {
-      $('<div class="pop_foot"><div class="pop_item"></div></div>').appendTo($p).find(".pop_item").text(opts.foot.label)
-        .on("click", function (e) { e.stopPropagation(); closeMenu(); opts.foot.fn(); });
-    }
-    $p.find(".pop_search input").on("input", function () { draw(this.value.trim().toLowerCase()); });
-    $p.on("mousedown click", function (e) { e.stopPropagation(); });
-    $("body").append($p);
-    var r = $anchor[0].getBoundingClientRect();
-    if (opts.width) $p.css("width", opts.width === "anchor" ? r.width : opts.width);
-    var w = $p.outerWidth(), h = $p.outerHeight();
-    var left = opts.align === "right" ? r.right - w : r.left;
-    var top = r.bottom + 4;
-    if (top + h > innerHeight - 6) top = Math.max(6, r.top - h - 4 > 6 ? r.top - h - 4 : innerHeight - h - 6);
-    $p.css({ left: Math.max(6, Math.min(left, innerWidth - w - 6)), top: top });
-    $p.find(".pop_search input").trigger("focus");
-    setTimeout(function () {
-      $(document).on("mousedown.fsmpop", closeMenu).on("keydown.fsmpop", function (e) { if (e.key === "Escape") closeMenu(); });
-    });
-    return $p;
-  }
-
-  /* ---------- select widget ---------- */
-  // cfg: {options, value, placeholder, search, required, multi, disabled, onChange, foot, empty}
-  function select($host, cfg) {
-    var value = cfg.multi ? (cfg.value || []).slice() : (cfg.value == null ? null : cfg.value);
-    var $s = $('<div class="sel" tabindex="0" role="combobox"></div>');
-    if (cfg.required) $s.addClass("req");
-    if (cfg.multi) $s.addClass("multi");
-    if (cfg.disabled) $s.addClass("disabled");
-    function options() { return typeof cfg.options === "function" ? cfg.options() : cfg.options; }
-    function draw() {
-      $s.empty();
-      if (cfg.multi) {
-        value.forEach(function (v) {
-          var $t = $('<span class="tag"><span></span><i class="bi bi-x"></i></span>');
-          $t.find("span").text(v);
-          $t.find("i").on("click", function (e) { e.stopPropagation(); value.splice(value.indexOf(v), 1); draw(); changed(); });
-          $s.append($t);
-        });
-      } else {
-        var empty = value === null || value === "";
-        $('<span class="val"></span>').toggleClass("ph", empty).text(empty ? (cfg.placeholder || "Select") : value).appendTo($s);
-      }
-      $s.append('<i class="caret bi bi-caret-down-fill"></i>');
-    }
-    function changed() { if (cfg.onChange) cfg.onChange(value); }
-    function open() {
-      if (cfg.disabled) return;
-      var items = options().map(function (o) {
-        return {
-          label: o,
-          on: cfg.multi ? value.indexOf(o) >= 0 : o === value,
-          fn: function () {
-            if (cfg.multi) {
-              var i = value.indexOf(o);
-              if (i < 0) value.push(o); else value.splice(i, 1);
-            } else value = o === "-None-" ? "" : o;
-            draw(); changed();
-          }
-        };
-      });
-      menu($s, items, { search: cfg.search, width: "anchor", foot: cfg.foot, empty: cfg.empty });
-      $s.addClass("open");
-    }
-    $s.on("click", open).on("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-    draw();
-    $host.empty().append($s);
-    return {
-      $el: $s,
-      get: function () { return cfg.multi ? value.slice() : (value == null ? "" : value); },
-      set: function (v) { value = cfg.multi ? v.slice() : v; draw(); }
-    };
-  }
-
-  /* ---------- modal ---------- */
-  function modal(body, okLabel, opts) {
-    opts = opts || {};
-    closeMenu();
-    var $w = $('<div class="modal_wrap"><div class="modal' + (opts.wide ? " wide" : "") + '"><div class="modal_body"></div><div class="modal_foot"><button type="button" class="btn m_cancel">Cancel</button><button type="button" class="btn green m_ok"></button></div></div></div>');
-    $w.find(".modal_body").html(body);
-    $w.find(".m_ok").text(okLabel);
-    $w.find(".m_cancel").on("click", function () { $w.remove(); });
-    $("body").append($w);
-    return { $el: $w, close: function () { $w.remove(); }, ok: function (fn) { $w.find(".m_ok").on("click", fn); return this; } };
-  }
-  function confirmBox(title, text, okLabel, fn) {
-    var m = modal("<h3>" + esc(title) + "</h3><p>" + esc(text) + "</p>", okLabel);
-    m.ok(function () { m.close(); fn(); });
-    return m;
-  }
-
-  /* ---------- drawer ---------- */
-  function drawer(title) {
-    closeMenu();
-    $(".drawer_wrap").remove();
-    var $w = $('<div class="drawer_wrap"><div class="drawer"><div class="drawer_head"><h2></h2><div class="head_extra"></div><button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div><div class="drawer_body"></div><div class="drawer_foot"><button type="button" class="btn d_cancel">Cancel</button><button type="button" class="btn green d_save">Save</button></div></div></div>');
-    $w.find("h2").text(title);
-    function close() { closeMenu(); $w.remove(); }
-    $w.find(".x, .d_cancel").on("click", close);
-    $("body").append($w);
-    return { $el: $w, $body: $w.find(".drawer_body"), $extra: $w.find(".head_extra"), $save: $w.find(".d_save"), $foot: $w.find(".drawer_foot"), close: close };
-  }
-
-  /* ---------- shell ---------- */
-  function renderShell(active) {
-    var html = '<aside class="sidebar"><div class="side_logo"><i class="logo_icon"></i><span>Zoho FSM</span></div><nav class="side_menu">';
-    MENU.forEach(function (g) {
-      var cur = g[0] === "Catalog & Pricing";
-      html += '<div class="side_group' + (cur ? " open current" : "") + '" title="' + esc(g[0]) + '"><i class="ico18" style="background-position:' + g[1][0] + "px " + g[1][1] + 'px"></i><span class="side_label">' + esc(g[0]) + "</span>" + (g[2].length ? '<i class="side_arrow"></i>' : "") + '</div><div class="side_sub">';
-      g[2].forEach(function (s) {
-        html += '<a class="side_item' + (s[0] === active ? " active" : "") + '" href="' + s[3] + '"><i class="ico16" style="background-position:' + (s[0] === active ? s[4] : s[1]) + "px " + (s[0] === active ? s[5] : s[2]) + 'px"></i><span>' + esc(s[0]) + "</span></a>";
-      });
-      html += "</div>";
-    });
-    html += '</nav><button type="button" class="side_toggle" aria-label="Collapse sidebar"><i></i></button></aside>';
-    html += '<header class="topbar"><div class="crumb"></div><div class="top_right"><span class="top_plan">Premium Trial</span><span class="top_div"></span>' +
-      '<button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button><button type="button" class="top_btn" id="btn_settings" aria-label="Settings"><i class="i_gear"></i></button><button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>' +
-      '<span id="btn_user">' + avatar() + "</span></div></header>";
-    $("body").prepend(html);
-    crumb(active);
-
-    // the sidebar shrinks to icons on narrow windows; the user's own choice is kept for wide ones
-    var narrow = window.matchMedia("(max-width: 900px)");
-    function sideSize() {
-      $("body").toggleClass("side_small", narrow.matches || localStorage.getItem("fsm_side_small") === "1");
-    }
-    sideSize();
-    if (narrow.addEventListener) narrow.addEventListener("change", sideSize);
-    $(".side_toggle").on("click", function () {
-      $("body").toggleClass("side_small");
-      if (!narrow.matches) localStorage.setItem("fsm_side_small", $("body").hasClass("side_small") ? "1" : "0");
-    });
-    $(".side_menu").on("click", ".side_group", function () {
-      var $g = $(this);
-      if (!$g.next(".side_sub").children().length) return;
-      if ($("body").hasClass("side_small")) {
-        $("body").removeClass("side_small");
-        if (!narrow.matches) localStorage.setItem("fsm_side_small", "0");
-        $(".side_group").removeClass("open");
-        $g.addClass("open");
-        return;
-      }
-      var was = $g.hasClass("open");
-      $(".side_group").removeClass("open");
-      $g.toggleClass("open", !was);
-    });
-    $("#btn_settings").on("click", openSetup);
-    $("#btn_quick").on("click", function () {
-      var $b = $(this);
-      menu($b, [
-        { label: "Service", fn: function () { goCreate("Service"); } },
-        { label: "Part", fn: function () { goCreate("Goods"); } }
-      ], { align: "right", title: "SERVICE AND PART" });
-    });
-    $("#btn_bell").on("click", notifications);
-    $("#btn_user").on("click", profile);
-  }
-  // Setup lives in ERP/Setup, its back arrow returns to the page that opened it
-  function openSetup() {
-    sessionStorage.setItem("fsm_setup_back", location.href);
-    location.href = "../../../ERP/Settings/Organization/organization.html";
-  }
-  function goCreate(type) {
-    var url = "../../../ERP/Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html";
-    if (window.FSM.createItem) window.FSM.createItem(type);
-    else { sessionStorage.setItem("fsm_create", type); location.href = url; }
-  }
-  function crumb(current, link) {
-    var $c = $(".crumb").empty();
-    $c.append('<span class="c_root">Catalog &amp; Pricing</span><i class="c_sep"></i>');
-    if (link) $('<a></a>').attr("href", link).text(current).appendTo($c);
-    else $("<span></span>").text(current).appendTo($c);
-  }
-
-  function panel(html) {
-    closeMenu();
-    var $w = $('<div class="panel_wrap"><div class="panel"></div></div>');
-    $w.find(".panel").html(html);
-    $w.on("mousedown", function (e) { if (e.target === this) $w.remove(); });
-    $w.on("click", ".x", function () { $w.remove(); });
-    $("body").append($w);
-    return $w;
-  }
-  function notifications() {
-    var $p = panel('<div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>' +
-      '<div class="p_search"><input class="inp" placeholder="Search Notifications"></div><div class="p_chips">' +
-      ["All", "Mentions", "Appointments", "Estimates", "WhatsApp"].map(function (c, i) { return '<button type="button"' + (i ? "" : ' class="on"') + ">" + c + "</button>"; }).join("") +
-      '</div><div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to display. Please check back later.</div>');
-    if (window.Notification && Notification.permission === "denied") $p.find(".p_head").after('<div class="p_warn">You\'ve blocked notifications from our site, please enable in your browser settings.</div>');
-    $p.on("click", ".p_chips button", function () { $(this).addClass("on").siblings().removeClass("on"); });
-  }
-  function profile() {
-    var $p = panel('<div class="p_head u_head"><button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>' + avatar("lg") +
-      '<span class="name">' + esc(user.full_name) + '</span><span class="uid">User Id: ' + esc(user.id) + '</span>' +
-      '<div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div></div>' +
-      '<div class="u_card"><h4>' + esc(user.business_name || "My Business") + "</h4>" + esc(user.email) + "</div>" +
-      '<div class="u_card"><h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small></div>' +
-      '<div class="u_foot">Get Zoho FSM mobile application</div>');
-    $p.on("click", "#btn_signout", function () {
-      $.post(SIGNOUT_URL).always(function () { location.replace(SIGNIN_PAGE); });
-    });
-  }
-
-  function init(active, ready) {
-    api("me", {}, { get: true }).then(function (res) {
-      user = res.user;
-      renderShell(active);
-      $("body").removeClass("hide_until_ready");
-      ready();
-    }, function () { $("body").removeClass("hide_until_ready"); });
-  }
-
-  /* ---------- criteria ---------- */
-  var OPERATORS = ["contains", "doesn't contains", "is", "isn't", "starts with", "ends with", "is empty", "is not empty"];
-  function match(actual, op, wanted) {
-    var a = String(actual == null ? "" : actual).toLowerCase(), w = String(wanted == null ? "" : wanted).trim().toLowerCase();
-    switch (op) {
-      case "contains": return a.indexOf(w) >= 0;
-      case "doesn't contains": return a.indexOf(w) < 0;
-      case "is": return a === w;
-      case "isn't": return a !== w;
-      case "starts with": return a.indexOf(w) === 0;
-      case "ends with": return w === "" || a.slice(-w.length) === w;
-      case "is empty": return a === "";
-      case "is not empty": return a !== "";
-    }
-    return true;
-  }
-
-  /* ---------- list view ---------- */
-  // cfg: {key, title, rows, columns, allColumns, id, views(), view, createHtml, bindCreate, filterFields, simple, open, remove, createView}
-  function list($host, cfg) {
-    var storeKey = "fsm_list_" + cfg.key;
-    var prefs = {};
-    try { prefs = JSON.parse(localStorage.getItem(storeKey)) || {}; } catch (e) { prefs = {}; }
-    function save() { localStorage.setItem(storeKey, JSON.stringify(prefs)); }
-    var byKey = {};
-    cfg.columns.forEach(function (c) { byKey[c.key] = c; });
-    var first = cfg.columns[0].key;
-    function defaults() { return cfg.columns.filter(function (c) { return !c.hidden; }).map(function (c) { return c.key; }); }
-    if (!prefs.cols || !prefs.cols.length) prefs.cols = defaults();
-    prefs.cols = prefs.cols.filter(function (k) { return byKey[k]; });
-    if (prefs.cols.indexOf(first) < 0) prefs.cols.unshift(first);
-    if (!prefs.pinned) prefs.pinned = [first];
-    if (!prefs.widths) prefs.widths = {};
-    if (!prefs.per) prefs.per = 10;
-
-    var view = null, page = 1, selected = {}, sort = null, showTotal = false;
-    var criteria = [];
-    var advanced = false, filterClosed = false;
-    var simpleVals = {}, advVals = {};
-
-    function views() { return cfg.views(); }
-    function setView(label) {
-      view = views().filter(function (v) { return v.label === label; })[0] || views().filter(function (v) { return v.label === cfg.view; })[0] || views()[0];
-      prefs.view = view.label; save();
-      page = 1; selected = {};
-    }
-    setView(prefs.view || cfg.view);
-
-    function visibleCols() {
-      var keys = view.columns && view.columns.length ? view.columns.filter(function (k) { return byKey[k]; }) : prefs.cols;
-      var pins = keys.filter(function (k) { return prefs.pinned.indexOf(k) >= 0; });
-      return pins.concat(keys.filter(function (k) { return pins.indexOf(k) < 0; }));
-    }
-    function rows() {
-      var out = cfg.rows().filter(function (r) {
-        if (!view.test(r)) return false;
-        return criteria.every(function (c) {
-          var v = byKey[c.key].val(r);
-          if (c.any) return c.any.indexOf(v) >= 0;
-          return match(v, c.op, c.value);
-        });
-      });
-      if (sort) {
-        var col = byKey[sort.key], get = col.sortVal || col.val;
-        out.sort(function (a, b) {
-          var x = get(a), y = get(b);
-          var d = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true, sensitivity: "base" });
-          return sort.dir * d;
-        });
-      }
-      return out;
-    }
-
-    $host.html('<div class="list"><div class="list_top"></div><div class="list_body"><div class="filter"></div><div class="grid"><div class="grid_scroll"></div><button type="button" class="grid_gear" aria-label="Table settings"><i class="bi bi-sliders"></i></button><div class="grid_foot"></div></div></div></div>');
-    var $top = $host.find(".list_top"), $filter = $host.find(".filter"), $scroll = $host.find(".grid_scroll"), $foot = $host.find(".grid_foot");
-
-    function selectedIds() { return Object.keys(selected); }
-    function drawTop() {
-      $top.empty();
-      var n = selectedIds().length;
-      if (n) {
-        $top.append('<div class="sel_info"><span>' + n + ' Records Selected</span><span class="top_div"></span><button type="button" class="link clear_sel">Clear Selection</button></div><div class="right"><button type="button" class="btn red bulk_del">Delete</button><button type="button" class="icon_btn help" aria-label="Help"><i class="bi bi-question-lg"></i></button></div>');
-        $top.find(".clear_sel").on("click", function () { selected = {}; draw(); });
-        $top.find(".bulk_del").on("click", function () {
-          confirmBox("Confirm Delete", n > 1 ? "Are you sure to delete these records?" : "Are you sure to delete this record?", "Delete", function () {
-            cfg.remove(selectedIds()).then(function () { selected = {}; draw(); });
-          });
-        });
-      } else {
-        $top.append('<button type="button" class="view_btn"><span></span><i class="bi bi-chevron-down"></i></button><div class="right">' + cfg.createHtml + '<button type="button" class="icon_btn help" aria-label="Help"><i class="bi bi-question-lg"></i></button></div>');
-        $top.find(".view_btn span").text(view.label);
-        $top.find(".view_btn").on("click", function () {
-          var items = views().map(function (v) {
-            return { label: v.label, on: v.label === view.label, del: v.id ? function () {
-              confirmBox("Confirm Delete", "Are you sure to delete this custom view?", "Delete", function () { cfg.removeView(v.id); });
-            } : null, fn: function () { setView(v.label); draw(); } };
-          });
-          menu($(this), items, { search: true, width: 250, title: "DEFAULT VIEWS", foot: cfg.createView ? { label: "+ Create Custom View", fn: cfg.createView } : null });
-        });
-        cfg.bindCreate($top);
-      }
-      $top.find(".help").on("click", help);
-    }
-
-    function drawFilter() {
-      $filter.toggleClass("closed", filterClosed);
-      $filter.html('<div class="filter_head"><button type="button" class="f_toggle" aria-label="Toggle filter"><i class="bi bi-chevron-left"></i></button><span></span></div><div class="filter_scroll"></div>');
-      $filter.find(".filter_head span").text("Filter " + cfg.title);
-      $filter.find(".f_toggle").on("click", function () { filterClosed = !filterClosed; $filter.toggleClass("closed", filterClosed); });
-      var $b = $filter.find(".filter_scroll");
-      if (!advanced) {
-        cfg.simple.forEach(function (k) {
-          var c = byKey[k], $f = $('<div class="f_field"><label></label><div></div></div>');
-          $f.find("label").text(c.label);
-          if (c.options) {
-            select($f.find("div"), { options: c.options, multi: !c.single, placeholder: "", value: simpleVals[k] || (c.single ? "" : []), onChange: function (v) { simpleVals[k] = v; applySimple(); } });
-          } else {
-            $('<input class="inp" placeholder="Type here">').val(simpleVals[k] || "").on("input", function () { simpleVals[k] = this.value; applySimple(); }).appendTo($f.find("div"));
-          }
-          $b.append($f);
-        });
-        $('<span class="f_switch">Switch to Advanced Filter &raquo;</span>').appendTo($b).on("click", function () { advanced = true; simpleVals = {}; criteria = []; drawFilter(); draw(); });
-      } else {
-        var $s = $('<input class="inp f_search" placeholder="Search" style="width:100%">').appendTo($b);
-        var $list = $("<div></div>").appendTo($b);
-        cfg.filterFields.forEach(function (k) {
-          var c = byKey[k], $f = $('<div class="f_item"><label class="f_check"><input type="checkbox"><span></span></label><div class="f_sub" hidden><div class="f_op"></div><div class="f_val"></div></div></div>');
-          $f.attr("data-label", c.label.toLowerCase());
-          $f.find(".f_check span").text(c.label);
-          function on() {
-            var bool = c.single;
-            advVals[k] = advVals[k] || { op: bool ? "is" : "contains", value: bool ? c.options[0] : "" };
-            var a = advVals[k], $val = $f.find(".f_val").empty();
-            function drawVal() {
-              $val.empty();
-              if (bool) select($val, { options: c.options, value: a.value, onChange: function (v) { a.value = v; } });
-              else if (a.op.indexOf("empty") < 0) $('<input class="inp" placeholder="Type here">').val(a.value).on("input", function () { a.value = this.value; }).appendTo($val);
-            }
-            select($f.find(".f_op"), { options: bool ? ["is", "isn't"] : OPERATORS, value: a.op, onChange: function (v) { a.op = v; drawVal(); } });
-            drawVal();
-            $f.find(".f_sub").prop("hidden", false);
-          }
-          $f.find("input[type=checkbox]").prop("checked", !!advVals[k]).on("change", function () {
-            if (this.checked) on(); else { delete advVals[k]; $f.find(".f_sub").prop("hidden", true); }
-            drawFoot();
-          });
-          if (advVals[k]) on();
-          $list.append($f);
-        });
-        $s.on("input", function () {
-          var t = this.value.trim().toLowerCase();
-          $list.children().each(function () { $(this).toggle($(this).attr("data-label").indexOf(t) >= 0); });
-        });
-        $('<span class="f_switch" style="display:inline-block;margin-top:12px">Switch to Simple Filter &raquo;</span>').appendTo($b).on("click", function () { advanced = false; advVals = {}; criteria = []; drawFilter(); draw(); });
-        drawFoot();
-      }
-    }
-    function drawFoot() {
-      $filter.find(".filter_foot").remove();
-      if (!advanced || !Object.keys(advVals).length) return;
-      $('<div class="filter_foot"><button type="button" class="btn f_clear">Clear</button><button type="button" class="btn green f_apply">Apply Filter</button></div>').appendTo($filter);
-      $filter.find(".f_clear").on("click", function () { advVals = {}; criteria = []; drawFilter(); page = 1; draw(); });
-      $filter.find(".f_apply").on("click", function () {
-        var bad = false;
-        criteria = Object.keys(advVals).map(function (k) {
-          var a = advVals[k];
-          if (a.op.indexOf("empty") < 0 && !String(a.value).trim()) bad = true;
-          return { key: k, op: a.op, value: a.value };
-        });
-        if (bad) { criteria = []; toast("Please enter a value for the selected fields", true); return; }
-        page = 1; selected = {}; draw();
-      });
-    }
-    function applySimple() {
-      criteria = [];
-      cfg.simple.forEach(function (k) {
-        var v = simpleVals[k];
-        if (Array.isArray(v)) { if (v.length) criteria.push({ key: k, any: v }); }
-        else if (v && String(v).trim()) criteria.push({ key: k, op: byKey[k].options ? "is" : "contains", value: v });
-      });
-      page = 1; selected = {}; draw();
-    }
-
-    function drawGrid() {
-      var all = rows();
-      var pages = Math.max(1, Math.ceil(all.length / prefs.per));
-      if (page > pages) page = pages;
-      var slice = all.slice((page - 1) * prefs.per, page * prefs.per);
-      var cols = visibleCols();
-      var $t = $('<table><colgroup></colgroup><thead><tr></tr></thead><tbody></tbody></table>').toggleClass("wrap", !!prefs.wrap);
-      var width = 31, left = 31, lefts = {};
-      $t.find("colgroup").append('<col style="width:31px">');
-      cols.forEach(function (k) {
-        var w = prefs.widths[k] || 150;
-        $t.find("colgroup").append($("<col>").attr("data-key", k).css("width", w));
-        if (prefs.pinned.indexOf(k) >= 0) { lefts[k] = left; left += w; }
-        width += w;
-      });
-      $t.find("colgroup").append('<col style="width:40px">');
-      $t.css("width", width + 40);
-      var $hr = $t.find("thead tr").append('<th class="chk"><input type="checkbox" class="chk_all" aria-label="Select all"></th>');
-      cols.forEach(function (k) {
-        var pin = k in lefts;
-        var $th = $('<th><div class="th_in"><span class="th_label"></span>' + (pin ? '<i class="bi bi-pin-angle"></i>' : "") + (sort && sort.key === k ? '<i class="bi bi-arrow-' + (sort.dir > 0 ? "up" : "down") + '"></i>' : "") + '<button type="button" class="th_more" aria-label="Column options"><i class="bi bi-three-dots-vertical"></i></button></div><span class="resize"></span></th>');
-        $th.find(".th_label").text(byKey[k].label);
-        if (pin) $th.addClass("pinned").css("left", lefts[k]);
-        $th.find(".th_more").on("click", function () {
-          var $b = $(this);
-          menu($b, [
-            { label: "Sort", keep: true, html: 'Sort<i class="more bi bi-chevron-right"></i>', fn: function () {
-              setTimeout(function () {
-                menu($b, [
-                  { label: "Ascending", on: sort && sort.key === k && sort.dir > 0, fn: function () { sort = { key: k, dir: 1 }; draw(); } },
-                  { label: "Descending", on: sort && sort.key === k && sort.dir < 0, fn: function () { sort = { key: k, dir: -1 }; draw(); } }
-                ]);
-              });
-            } },
-            { label: pin ? "Unpin" : "Pin", fn: function () {
-              if (pin) prefs.pinned.splice(prefs.pinned.indexOf(k), 1); else prefs.pinned.push(k);
-              save(); draw();
-            } }
-          ]);
-        });
-        $th.find(".resize").on("mousedown", function (e) {
-          e.preventDefault();
-          var x0 = e.clientX, w0 = prefs.widths[k] || 150;
-          $(document).on("mousemove.fsmcol", function (ev) {
-            var w = Math.max(80, w0 + ev.clientX - x0);
-            prefs.widths[k] = w;
-            $t.find('col[data-key="' + k + '"]').css("width", w);
-          }).one("mouseup", function () { $(document).off("mousemove.fsmcol"); save(); drawGrid(); });
-        });
-        $hr.append($th);
-      });
-      $hr.append("<th></th>");
-      var $tb = $t.find("tbody");
-      slice.forEach(function (r) {
-        var id = String(r[cfg.id]);
-        var $tr = $("<tr></tr>").toggleClass("selected", !!selected[id]);
-        var $c = $('<td class="chk"><input type="checkbox" aria-label="Select row"></td>');
-        $c.find("input").prop("checked", !!selected[id]);
-        $c.on("click", function (e) {
-          e.stopPropagation();
-          if (selected[id]) delete selected[id]; else selected[id] = true;
-          draw();
-        });
-        $tr.append($c);
-        cols.forEach(function (k) {
-          var col = byKey[k], $td = $("<td></td>");
-          if (col.html) $td.html(col.html(r)); else $td.text(col.val(r)).attr("title", col.val(r));
-          if (k === first) $td.addClass("first");
-          if (k in lefts) $td.addClass("pinned").css("left", lefts[k]);
-          $tr.append($td);
-        });
-        $tr.append("<td></td>").on("click", function () { cfg.open(r); });
-        $tb.append($tr);
-      });
-      $t.find(".chk_all").prop("checked", slice.length > 0 && slice.every(function (r) { return selected[r[cfg.id]]; })).on("change", function () {
-        var on = this.checked;
-        slice.forEach(function (r) { if (on) selected[r[cfg.id]] = true; else delete selected[r[cfg.id]]; });
-        draw();
-      });
-      $scroll.empty().append($t);
-      if (!slice.length) $scroll.append('<div class="grid_none">No Records Found</div>');
-
-      $foot.html('<span class="total">Total records : <b></b></span><div class="pager"><button type="button" class="prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button><span class="num"></span><button type="button" class="next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button></div><button type="button" class="per_btn"><span></span><i class="bi bi-chevron-down"></i></button>');
-      $foot.find(".total b").text(showTotal ? all.length : "###").on("click", function () { showTotal = true; drawGrid(); });
-      $foot.find(".num").text(page);
-      $foot.find(".prev").prop("disabled", page <= 1).on("click", function () { page--; drawGrid(); });
-      $foot.find(".next").prop("disabled", page >= pages).on("click", function () { page++; drawGrid(); });
-      $foot.find(".per_btn span").text(prefs.per + " Records per page");
-      $foot.find(".per_btn").on("click", function () {
-        menu($(this), [10, 20, 30, 40, 50, 100].map(function (n) {
-          return { label: n + " Records per page", on: n === prefs.per, fn: function () { prefs.per = n; page = 1; save(); drawGrid(); } };
-        }), { align: "right" });
-      });
-    }
-
-    function manageColumns($anchor) {
-      var order = prefs.cols.concat(cfg.columns.map(function (c) { return c.key; }).filter(function (k) { return prefs.cols.indexOf(k) < 0; }));
-      var m = modal('<h3>Manage Column</h3><div class="pop_search"><i class="bi bi-search"></i><input type="text" placeholder="Search"></div><div class="col_list" style="max-height:320px;overflow:auto"></div>', "Apply");
-      var $l = m.$el.find(".col_list"), drag = null;
-      order.forEach(function (k) {
-        var $i = $('<label class="f_check" draggable="true"><i class="bi bi-grip-vertical"></i><input type="checkbox"><span></span></label>').attr("data-key", k);
-        $i.find("span").text(byKey[k].label);
-        $i.find("input").prop("checked", prefs.cols.indexOf(k) >= 0).prop("disabled", k === first);
-        if (k === first) { $i.attr("draggable", "false").append('<i class="bi bi-pin-angle"></i>'); }
-        $i.on("dragstart", function () { drag = this; }).on("dragover", function (e) {
-          e.preventDefault();
-          if (!drag || drag === this || $(this).data("key") === first) return;
-          if ($(drag).index() < $(this).index()) $(this).after(drag); else $(this).before(drag);
-        });
-        $l.append($i);
-      });
-      m.$el.find(".pop_search input").on("input", function () {
-        var t = this.value.trim().toLowerCase();
-        $l.children().each(function () { $(this).css("display", $(this).text().toLowerCase().indexOf(t) >= 0 ? "" : "none"); });
-      });
-      m.ok(function () {
-        prefs.cols = $l.children().filter(function () { return $(this).find("input").prop("checked"); }).map(function () { return $(this).attr("data-key"); }).get();
-        save(); m.close(); draw();
-      });
-    }
-    $host.find(".grid_gear").on("click", function () {
-      var $b = $(this);
-      menu($b, [
-        { label: "Manage Column", fn: function () { manageColumns($b); } },
-        { label: "Reset Column Size", fn: function () { prefs.widths = {}; save(); drawGrid(); } },
-        { label: prefs.wrap ? "Clip Text" : "Wrap Text", fn: function () { prefs.wrap = !prefs.wrap; save(); drawGrid(); } }
-      ], { align: "right" });
-    });
-
-    function draw() { closeMenu(); drawTop(); drawGrid(); }
-    drawFilter();
-    draw();
-    return { draw: draw, setView: function (label) { setView(label); draw(); } };
-  }
-
-  return {
-    init: init, api: api, toast: toast, help: help, menu: menu, closeMenu: closeMenu, select: select, modal: modal, confirm: confirmBox, drawer: drawer,
-    list: list, crumb: crumb, esc: esc, money: money, symbol: symbol, fmtDate: fmtDate, fmtDay: fmtDay, fmtTime: fmtTime, duration: duration, avatar: avatar,
-    parseDate: parseDate, match: match, OPERATORS: OPERATORS,
-    user: function () { return user; },
-    useUser: function (u) { user = u; },
-    notifications: notifications, profile: profile, panel: panel,
-    UNITS: ["-None-", "Box", "Carton", "Dozen", "Each", "Hours", "Impressions", "Lb", "M", "Pack", "Pages", "Pieces", "Quantity", "Reams", "Sheet", "Spiral Binder", "Sq Ft"]
-  };
-})(jQuery);
-
-// Catalog & Pricing > Services And Parts
-(function ($) {
-  "use strict";
-  var F = window.FSM, esc = F.esc;
-  var $page = $("#page");
-  var TITLE = "Services And Parts";
-  var data = { items: [], views: [], jobSheets: [] };
-  var listApi = null, current = null, tab = "Timeline", overflowTab = "Job Sheets";
-
-  function typeLabel(t) { return t === "Service" ? "Service" : "Part"; }
-  function owner() { return F.user().full_name; }
-  function person() { return '<span class="person">' + F.avatar("sm") + "<span>" + esc(owner()) + "</span></span>"; }
-  function load() {
-    return F.api("items", {}, { get: true }).then(function (res) {
-      data = { items: res.items, views: res.views, jobSheets: res.jobSheets };
+  // loads items and job sheets from the server
+  function loadItems() {
+    return callApi("items", {}, "GET").then(function (res) {
+      items = res.items;
+      jobSheets = res.jobSheets;
     });
   }
   function loadItem(id) {
-    return F.api("item", { id: id }, { get: true }).then(function (res) { current = res; return res; });
+    return callApi("item", { id: id }, "GET").then(function (res) { current = res; return res; });
+  }
+  function findItem(id) {
+    var found = null;
+    $.each(items, function (i, it) { if (String(it.item_id) === String(id)) found = it; });
+    return found;
   }
 
-  /* ---------- list / empty state ---------- */
-  function col(key, label, val, extra) { return $.extend({ key: key, label: label, val: val }, extra || {}); }
-  function text(k) { return function (r) { return r[k] || ""; }; }
-  var COLUMNS = [
-    col("name", "Name", text("name")),
-    col("type", "Type", text("type"), { options: ["Goods", "Service"] }),
-    col("description", "Description", text("description")),
-    col("unit", "Unit", text("unit")),
-    col("unit_price", "Unit Price", function (r) { return F.money(r.unit_price); }, { sortVal: function (r) { return Number(r.unit_price); } }),
-    col("sku", "SKU", text("sku")),
-    col("owner", "Product Owner", owner, { html: person }),
-    col("created_at", "Created Time", function (r) { return F.fmtDate(r.created_at); }, { sortVal: text("created_at") }),
-    col("created_by", "Created By", owner, { hidden: true, html: person }),
-    col("modified_by", "Modified By", owner, { hidden: true, html: person }),
-    col("modified_at", "Modified Time", function (r) { return F.fmtDate(r.modified_at); }, { hidden: true, sortVal: text("modified_at") }),
-    col("qty_mode", "Quantity Calculation Mode", text("qty_mode"), { hidden: true }),
-    col("duration", "Duration", function (r) { return r.type === "Service" ? F.duration(r.duration_min) : ""; }, { hidden: true, sortVal: function (r) { return Number(r.duration_min); } }),
-    col("zbilling", "ZBilling Id", function () { return ""; }, { hidden: true })
-  ];
-  function colByLabel(label) { return COLUMNS.filter(function (c) { return c.label === label; })[0]; }
 
-  function views() {
-    var all = function () { return true; };
-    var is = function (t) { return function (r) { return r.type === t; }; };
-    var out = [
-      { label: "All Services And Parts", test: all },
-      { label: "All Parts", test: is("Goods") },
-      { label: "All Services", test: is("Service") },
-      { label: "Inactive Services And Parts", test: function () { return false; } },
-      { label: "My Services And Parts", test: all },
-      { label: "My Parts", test: is("Goods") },
-      { label: "My Services", test: is("Service") }
-    ];
-    data.views.forEach(function (v) {
-      var crit = JSON.parse(v.criteria || "[]");
-      out.push({
-        id: v.view_id, label: v.name, columns: JSON.parse(v.columns_json || "[]"),
-        test: function (r) {
-          return crit.every(function (c) {
-            var cc = COLUMNS.filter(function (x) { return x.key === c.key; })[0];
-            return !cc || F.match(cc.val(r), c.op, c.value);
-          });
-        }
+  /* ==========================================================
+     3. PAGE FRAME: sidebar, top bar, panels
+     ========================================================== */
+
+  // ---- sidebar ----
+  var narrowScreen = window.matchMedia("(max-width: 900px)");
+  function applySidebarSize() {
+    var small = narrowScreen.matches || localStorage.getItem("fsm_side_small") === "1";
+    $("body").toggleClass("side_small", small);
+  }
+  applySidebarSize();
+  narrowScreen.addEventListener("change", applySidebarSize);
+
+  $("#side_toggle").on("click", function () {
+    $("body").toggleClass("side_small");
+    if (!narrowScreen.matches) {
+      localStorage.setItem("fsm_side_small", $("body").hasClass("side_small") ? "1" : "0");
+    }
+  });
+
+  // clicking a module with sub items opens / closes its list
+  $(".side_menu").on("click", ".side_group", function () {
+    var $group = $(this);
+    if (!$group.next(".side_sub").children().length) return;   // no sub items
+    var wasOpen = $group.hasClass("open");
+    $(".side_group").removeClass("open");
+    $group.toggleClass("open", !wasOpen);
+    if ($("body").hasClass("side_small")) {
+      $("body").removeClass("side_small");
+      $group.addClass("open");
+    }
+  });
+
+  // ---- top bar buttons ----
+  $("#btn_quick").on("click", function () { openPopup($("#pop_quick"), $(this), true); });
+  $("#btn_settings").on("click", function () {
+    sessionStorage.setItem("fsm_setup_back", location.href);
+    location.href = SETTINGS_PAGE;
+  });
+  $("#btn_bell").on("click", function () { $("#notify_panel").prop("hidden", false); });
+  $("#btn_user").on("click", function () { $("#profile_panel").prop("hidden", false); });
+
+  // panels close from their X or by clicking the dark area
+  $(".panel_wrap").on("mousedown", function (e) { if (e.target === this) $(this).prop("hidden", true); });
+  $(".panel_wrap .x").on("click", function () { $(this).closest(".panel_wrap").prop("hidden", true); });
+  $(".p_chips").on("click", "button", function () { $(this).addClass("on").siblings().removeClass("on"); });
+  $("#btn_signout").on("click", function () {
+    $.post(SIGNOUT_URL).always(function () { location.replace(SIGNIN_PAGE); });
+  });
+
+  // the (?) buttons open Zoho FSM's own help site
+  $(".help_link").on("click", function () { window.open("https://www.zoho.com/fsm/help/", "_blank", "noopener"); });
+
+  // ---- Escape key: closes the top-most thing that is open ----
+  $(document).on("keydown", function (e) {
+    if (e.key !== "Escape") return;
+    if ($(".pop:visible").length) { closePopups(); return; }
+    var $modal = $(".modal_wrap:visible").last();
+    if ($modal.length) { $modal.prop("hidden", true); return; }
+    if ($("#item_drawer:visible").length) { tryCloseDrawer(); return; }
+    $(".panel_wrap").prop("hidden", true);
+  });
+
+
+  /* ==========================================================
+     4. SERVICES AND PARTS LIST
+     ========================================================== */
+
+  // which rows each view shows
+  var VIEWS = {
+    "All Services And Parts": function () { return true; },
+    "All Parts": function (r) { return r.type === "Goods"; },
+    "All Services": function (r) { return r.type === "Service"; },
+    "Inactive Services And Parts": function () { return false; },
+    "My Services And Parts": function () { return true; },
+    "My Parts": function (r) { return r.type === "Goods"; },
+    "My Services": function (r) { return r.type === "Service"; }
+  };
+
+  // the text shown in a column (also used for sorting)
+  function columnValue(r, key) {
+    if (key === "owner") return user ? user.full_name : "";
+    return r[key] || "";
+  }
+
+  // rows that pass the view and the filter panel, in the chosen order
+  function visibleItems() {
+    var rows = items.filter(function (r) {
+      if (!VIEWS[viewName](r)) return false;
+      var ok = true;
+      $.each(filters, function (key, wanted) {
+        if (!wanted) return;
+        var text = String(columnValue(r, key)).toLowerCase();
+        if (key === "type") { if (r.type !== wanted) ok = false; }
+        else if (text.indexOf(wanted.toLowerCase()) < 0) ok = false;
       });
+      return ok;
     });
-    return out;
+    if (sortKey) {
+      rows.sort(function (a, b) {
+        if (sortKey === "unit_price") return sortDir * (Number(a.unit_price) - Number(b.unit_price));
+        var x = String(columnValue(a, sortKey));
+        var y = String(columnValue(b, sortKey));
+        return sortDir * x.localeCompare(y, undefined, { numeric: true, sensitivity: "base" });
+      });
+    }
+    return rows;
   }
 
-  function createMenu($anchor) {
-    F.menu($anchor, [
-      { label: "Service", fn: function () { itemForm("create", "Service"); } },
-      { label: "Parts", fn: function () { itemForm("create", "Goods"); } }
-    ], { align: "right" });
+  function selectedIds() { return Object.keys(selected); }
+
+  function drawList() {
+    var rows = visibleItems();
+    var pages = Math.max(1, Math.ceil(rows.length / perPage));
+    if (pageNo > pages) pageNo = pages;
+    var pageRows = rows.slice((pageNo - 1) * perPage, pageNo * perPage);
+
+    // table body: one copy of the row template per item
+    var $body = $("#item_rows").empty();
+    $.each(pageRows, function (i, r) {
+      var $tr = $($.trim($("#row_template").html()));
+      var $cells = $tr.children("td");
+      $cells.eq(1).text(r.name).attr("title", r.name);
+      $cells.eq(2).text(r.type);
+      $cells.eq(3).text(r.description || "").attr("title", r.description || "");
+      $cells.eq(4).text(r.unit || "");
+      $cells.eq(5).text(money(r.unit_price));
+      $cells.eq(6).text(r.sku || "");
+      $cells.eq(8).text(formatDate(r.created_at));
+      $tr.find(".row_chk").prop("checked", !!selected[r.item_id]);
+      $tr.toggleClass("selected", !!selected[r.item_id]);
+      $tr.data("id", r.item_id);
+      $body.append($tr);
+    });
+    showUserEverywhere();
+    $("#no_rows").prop("hidden", pageRows.length > 0);
+
+    // sort arrows in the header
+    $("#item_table th.sortable").each(function () {
+      var key = $(this).data("sort");
+      var icon = sortKey === key ? (sortDir > 0 ? "bi-arrow-up" : "bi-arrow-down") : "";
+      $(this).find(".sort_icon").attr("class", "sort_icon bi " + icon);
+    });
+
+    // "select all" box is ticked when every row on this page is ticked
+    var allTicked = pageRows.length > 0 && pageRows.every(function (r) { return selected[r.item_id]; });
+    $("#chk_all").prop("checked", allTicked);
+
+    // footer
+    $("#view_label").text(viewName);
+    $("#total_count").text(showTotal ? rows.length : "###");
+    $("#page_number").text(pageNo);
+    $("#btn_prev").prop("disabled", pageNo <= 1);
+    $("#btn_next").prop("disabled", pageNo >= pages);
+    $("#per_page").val(perPage);
+
+    // toolbar: normal one, or the "n Records Selected" one
+    var count = selectedIds().length;
+    $("#top_normal").prop("hidden", count > 0);
+    $("#top_selected").prop("hidden", count === 0);
+    $("#sel_count").text(count + " Records Selected");
   }
 
-  function showList() {
-    current = null;
-    F.crumb(TITLE);
-    document.title = TITLE + " - Zoho FSM";
-    if (!data.items.length && !data.views.length) {
-      listApi = null;
-      $page.html('<div class="empty"><button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button><div class="empty_box"><img src="../../../Assets/CataloguePricing/services-and-parts-empty.svg" alt=""><div class="empty_text"><h1>Services And Parts</h1><p>Define the various services your business offers and maintain an inventory of parts and materials required for field service jobs. The module also helps manage their pricing, SKUs, and provides insights into the popularity of specific services based on service history.</p><div class="empty_actions"><span class="split"><button type="button" class="btn green e_create">Create Service And Part</button><button type="button" class="btn green e_caret" aria-label="More create options"><i class="bi bi-caret-down-fill"></i></button></span><button type="button" class="btn e_import">Import Data</button></div></div></div></div>');
-      $page.find(".e_create, .e_caret").on("click", function () { createMenu($(this).closest(".split")); });
-      $page.find(".e_import").on("click", function () { location.hash = "#/import"; });
-      $page.find(".help_link").on("click", F.help);
+  // ---- list events ----
+  $("#f_name").on("input", function () { filters.name = $.trim(this.value); afterFilter(); });
+  $("#f_sku").on("input", function () { filters.sku = $.trim(this.value); afterFilter(); });
+  $("#f_type").on("change", function () { filters.type = this.value; afterFilter(); });
+  function afterFilter() {
+    pageNo = 1;
+    selected = {};
+    drawList();
+  }
+  $("#btn_filter_toggle").on("click", function () { $("#filter").toggleClass("closed"); });
+
+  // clicking a column title sorts it: first ascending, then descending
+  $("#item_table").on("click", "th.sortable", function () {
+    var key = $(this).data("sort");
+    if (sortKey === key) sortDir = -sortDir; else { sortKey = key; sortDir = 1; }
+    drawList();
+  });
+
+  // ticking rows
+  $("#item_rows").on("click", ".chk", function (e) {
+    e.stopPropagation();
+    var id = $(this).closest("tr").data("id");
+    if (selected[id]) delete selected[id]; else selected[id] = true;
+    drawList();
+  });
+  $("#chk_all").on("change", function () {
+    var tick = this.checked;
+    var rows = visibleItems().slice((pageNo - 1) * perPage, pageNo * perPage);
+    $.each(rows, function (i, r) { if (tick) selected[r.item_id] = true; else delete selected[r.item_id]; });
+    drawList();
+  });
+  $("#btn_clear_selection").on("click", function () { selected = {}; drawList(); });
+
+  // clicking a row opens the record
+  $("#item_rows").on("click", "tr", function () { location.hash = "#/view/" + $(this).data("id"); });
+
+  // footer
+  $("#total_count").on("click", function () { showTotal = true; drawList(); });
+  $("#btn_prev").on("click", function () { pageNo--; drawList(); });
+  $("#btn_next").on("click", function () { pageNo++; drawList(); });
+  $("#per_page").on("change", function () { perPage = parseInt(this.value, 10); pageNo = 1; drawList(); });
+
+  // the view menu ("All Services And Parts" button)
+  $("#btn_view").on("click", function () { openPopup($("#pop_view"), $(this), false); });
+  $("#pop_view").on("click", ".pop_item", function () {
+    viewName = $(this).data("view");
+    pageNo = 1;
+    selected = {};
+    closePopups();
+    drawList();
+  });
+
+  // mass update the ticked rows
+  $("#btn_mass_update").on("click", function () {
+    if (!selectedIds().length) return;
+    $("#mu_field").val("");
+    $("#mu_val_box").empty();
+    $("#mu_val_wrap").prop("hidden", true);
+    $("#mu_err").prop("hidden", true).text("");
+    $("#mass_update_modal").prop("hidden", false);
+  });
+
+  $("#mu_field").on("change", function () {
+    var field = this.value;
+    var $box = $("#mu_val_box").empty();
+    $("#mu_err").prop("hidden", true).text("");
+    if (!field) { $("#mu_val_wrap").prop("hidden", true); return; }
+
+    var $inp;
+    if (field === "description") {
+      $inp = $("<textarea class='inp' id='mu_val'></textarea>");
+    } else if (field === "unit") {
+      $inp = $("<select class='inp' id='mu_val'></select>").append($("<option></option>").val("").text("Select"));
+      $.each(UNITS, function (i, u) { $inp.append($("<option></option>").val(u).text(u)); });
+    } else if (field === "qty_mode") {
+      $inp = $("<select class='inp' id='mu_val'></select>").append(
+        $("<option></option>").val("").text("Select"),
+        $("<option></option>").val("Manual").text("Manual"),
+        $("<option></option>").val("Auto (Timesheet based)").text("Auto (Timesheet based)")
+      );
+    } else if (field === "unit_price") {
+      $inp = $("<input type='text' class='inp' id='mu_val' inputmode='decimal'>");
+    } else {
+      $inp = $("<input type='text' class='inp' id='mu_val' maxlength='255'>");
+    }
+    $box.append($inp);
+    $("#mu_val_wrap").prop("hidden", false);
+    $inp.trigger("focus");
+  });
+
+  $("#mu_cancel").on("click", function () { $("#mass_update_modal").prop("hidden", true); });
+
+  $("#mu_save").on("click", function () {
+    var ids = selectedIds();
+    var field = $("#mu_field").val();
+    var val = $.trim($("#mu_val").val() || "");
+    if (!field) { showToast("Please select a field"); return; }
+    if (!val) {
+      $("#mu_err").text("Please enter valid value").prop("hidden", false);
+      $("#mu_val").trigger("focus");
       return;
     }
-    listApi = F.list($page, {
-      key: "items", title: TITLE, id: "item_id", columns: COLUMNS, view: "All Services And Parts",
-      rows: function () { return data.items; }, views: views,
-      simple: ["name", "type", "sku"],
-      filterFields: ["name", "type", "sku", "created_by", "created_at", "modified_by", "modified_at", "owner", "unit", "unit_price", "zbilling"],
-      createHtml: '<span class="split"><button type="button" class="btn green l_create">Create</button><button type="button" class="btn green l_caret" aria-label="More create options"><i class="bi bi-caret-down-fill"></i></button></span><button type="button" class="icon_btn l_more" aria-label="More"><i class="bi bi-three-dots-vertical"></i></button>',
-      bindCreate: function ($top) {
-        $top.find(".l_create, .l_caret").on("click", function () { createMenu($(this).closest(".split")); });
-        $top.find(".l_more").on("click", function () {
-          F.menu($(this), [{ label: "Import Data", fn: function () { location.hash = "#/import"; } }], { align: "right" });
-        });
-      },
-      open: function (r) { location.hash = "#/view/" + r.item_id; },
-      remove: function (ids) {
-        return F.api("item_delete", { ids: ids }).then(function () {
-          return load().then(function () {
-            F.toast(ids.length > 1 ? "Records deleted successfully." : "Record deleted successfully.");
-            if (!data.items.length && !data.views.length) showList();
-          });
-        });
-      },
-      createView: customViewChooser,
-      removeView: function (id) {
-        F.api("view_delete", { view_id: id }).then(load).then(function () { F.toast("Custom view deleted successfully."); showList(); });
-      }
+    if (field === "unit_price" && (isNaN(Number(val)) || Number(val) < 0)) {
+      $("#mu_err").text("Please enter a valid amount").prop("hidden", false);
+      $("#mu_val").trigger("focus");
+      return;
+    }
+    $("#mu_err").prop("hidden", true).text("");
+    callApi("item_mass_update", { ids: ids, field: field, value: val }, "POST").then(function () {
+      $("#mass_update_modal").prop("hidden", true);
+      selected = {};
+      return loadItems();
+    }).then(function () {
+      showToast("Updated Successfully");
+      showListPage();
     });
-  }
+  });
 
-  /* ---------- custom views ---------- */
-  function customViewChooser() {
-    var m = F.modal('<h3>Create Custom View</h3><p>Choose the below option to create the custom view</p>' +
-      '<label class="f_check"><input type="radio" name="cv" value="scratch" checked> Create from Scratch</label>' +
-      '<label class="f_check"><input type="radio" name="cv" value="clone"> Clone from Existing</label><div class="cv_from" hidden></div>', "Create");
-    var from = "All Services And Parts";
-    F.select(m.$el.find(".cv_from"), { options: views().map(function (v) { return v.label; }), value: from, search: true, onChange: function (v) { from = v; } });
-    m.$el.on("change", "input[name=cv]", function () { m.$el.find(".cv_from").prop("hidden", this.value !== "clone"); });
-    m.ok(function () {
-      var clone = m.$el.find("input[name=cv]:checked").val() === "clone";
-      m.close();
-      customViewForm(clone ? views().filter(function (v) { return v.label === from; })[0] : null);
-    });
-  }
-
-  function customViewForm(src) {
-    var d = F.drawer("Create Custom View");
-    var saved = src && src.id ? data.views.filter(function (v) { return v.view_id === src.id; })[0] : null;
-    var crit = saved ? JSON.parse(saved.criteria) : [];
-    if (src && !saved) {
-      if (/Parts$/.test(src.label) && !/Services And Parts/.test(src.label)) crit = [{ key: "type", op: "is", value: "Goods" }];
-      else if (/Services$/.test(src.label)) crit = [{ key: "type", op: "is", value: "Service" }];
-    }
-    if (!crit.length) crit = [{ key: "", op: "contains", value: "" }];
-    var chosen = saved && JSON.parse(saved.columns_json).length ? JSON.parse(saved.columns_json) : ["name"];
-    d.$body.html('<div class="row"><label>Name</label><div class="field"><input class="inp req cv_name" placeholder="Type here" maxlength="150"><div class="err" hidden></div></div></div>' +
-      '<div class="sec_title">Criteria</div><div class="cv_crit"></div>' +
-      '<div class="sec_title">Choose Columns <i class="bi bi-info-circle" title="Select the columns to be shown in this view"></i></div>' +
-      '<div style="display:flex;gap:16px"><div class="box" style="flex:1"><b style="font-weight:500">Available Columns</b><div class="pop_search" style="margin-top:8px"><i class="bi bi-search"></i><input type="text" placeholder="Search"></div><div class="cv_avail" style="max-height:240px;overflow:auto"></div></div><div class="box" style="flex:1"><b style="font-weight:500">Selected Columns</b><div class="cv_sel" style="margin-top:8px;max-height:280px;overflow:auto"></div></div></div>');
-    if (saved) d.$body.find(".cv_name").val(saved.name + " Copy");
-    var fields = COLUMNS.map(function (c) { return c.label; });
-    function drawCrit() {
-      var $c = d.$body.find(".cv_crit").empty();
-      crit.forEach(function (c, i) {
-        var $r = $('<div style="display:flex;gap:8px;align-items:center;margin-bottom:10px"><span style="width:18px;color:var(--muted)"></span><div class="a"></div><div class="b"></div><div class="c" style="flex:1"></div><button type="button" class="icon_btn add" aria-label="Add criteria"><i class="bi bi-plus-lg"></i></button><button type="button" class="icon_btn del" aria-label="Remove criteria"><i class="bi bi-dash-lg"></i></button></div>');
-        $r.children("span").text(i + 1);
-        var cc = COLUMNS.filter(function (x) { return x.key === c.key; })[0];
-        F.select($r.find(".a"), { options: fields, value: cc ? cc.label : null, placeholder: "Select a field", search: true, onChange: function (v) { c.key = colByLabel(v).key; drawCrit(); } }).$el.css("width", 230);
-        if (c.key) {
-          F.select($r.find(".b"), { options: F.OPERATORS, value: c.op, onChange: function (v) { c.op = v; drawCrit(); } }).$el.css("width", 160);
-          if (c.op.indexOf("empty") < 0) $('<input class="inp" placeholder="Type here" style="width:100%;height:34px">').val(c.value).on("input", function () { c.value = this.value; }).appendTo($r.find(".c"));
-        }
-        $r.find(".add").on("click", function () { crit.splice(i + 1, 0, { key: "", op: "contains", value: "" }); drawCrit(); });
-        $r.find(".del").prop("hidden", crit.length < 2).on("click", function () { crit.splice(i, 1); drawCrit(); });
-        $c.append($r);
-      });
-    }
-    function drawCols() {
-      var term = (d.$body.find(".pop_search input").val() || "").toLowerCase();
-      var $a = d.$body.find(".cv_avail").empty(), $s = d.$body.find(".cv_sel").empty();
-      COLUMNS.forEach(function (c) {
-        if (chosen.indexOf(c.key) >= 0 || c.label.toLowerCase().indexOf(term) < 0) return;
-        $('<div class="pop_item"></div>').text(c.label).appendTo($a).on("click", function () { chosen.push(c.key); drawCols(); });
-      });
-      chosen.forEach(function (k) {
-        var c = COLUMNS.filter(function (x) { return x.key === k; })[0];
-        if (!c) return;
-        var $i = $('<div class="pop_item"><span></span></div>');
-        $i.find("span").text(c.label);
-        if (k !== "name") $('<i class="del bi bi-x-lg" style="visibility:visible"></i>').appendTo($i).on("click", function () { chosen.splice(chosen.indexOf(k), 1); drawCols(); });
-        $s.append($i);
-      });
-    }
-    d.$body.find(".pop_search input").on("input", drawCols);
-    drawCrit(); drawCols();
-    d.$save.on("click", function () {
-      var name = d.$body.find(".cv_name").val().trim(), $e = d.$body.find(".err").prop("hidden", true);
-      if (!name) { $e.text("Name is mandatory").prop("hidden", false); return; }
-      if (views().some(function (v) { return v.label.toLowerCase() === name.toLowerCase(); })) { $e.text("A view with this name already exists").prop("hidden", false); return; }
-      var clean = crit.filter(function (c) { return c.key; });
-      if (clean.some(function (c) { return c.op.indexOf("empty") < 0 && !String(c.value).trim(); })) { F.toast("Please enter a value for each criteria", true); return; }
-      F.api("view_save", { name: name, criteria: clean, columns: chosen }).then(load).then(function () {
-        d.close();
-        F.toast("Custom view created successfully.");
-        showList();
-        listApi.setView(name);
+  // delete the ticked rows
+  $("#btn_bulk_delete").on("click", function () {
+    var ids = selectedIds();
+    var text = ids.length > 1 ? "Are you sure to delete these records?" : "Are you sure to delete this record?";
+    askConfirm("Confirm Delete", text, "Delete", function () {
+      callApi("item_delete", { ids: ids }, "POST").then(function () {
+        selected = {};
+        return loadItems();
+      }).then(function () {
+        showToast(ids.length > 1 ? "Records deleted successfully." : "Record deleted successfully.");
+        showListPage();
       });
     });
-  }
+  });
 
-  /* ---------- create / edit / clone ---------- */
-  function durationField($host, minutes) {
-    $host.html('<div class="dur"><div class="part"><div class="h"></div><em>Hr</em></div><div class="part"><div class="m"></div><em>Min</em></div></div>');
-    function range(n) { var a = []; for (var i = 0; i < n; i++) a.push(String(i)); return a; }
-    var h = F.select($host.find(".h"), { options: range(24), value: minutes ? String(Math.floor(minutes / 60)) : null, placeholder: " " });
-    var m = F.select($host.find(".m"), { options: range(60), value: minutes ? String(minutes % 60) : null, placeholder: " " });
-    return function () { return (Number(h.get()) || 0) * 60 + (Number(m.get()) || 0); };
-  }
+  // create buttons (empty page and list page): the main part and the arrow both open the menu
+  $(".create_main, .create_caret").on("click", function () { openPopup($("#pop_create"), $(this).closest(".split"), true); });
+  $("#pop_create, #pop_quick").on("click", ".pop_item", function () {
+    var type = $(this).data("create");
+    closePopups();
+    openForm("create", type);
+  });
 
-  function itemForm(mode, type, src) {
-    var titles = { create: "Create Service And Part", edit: "Edit Service And Part", clone: "Clone Service And Part" };
-    var d = F.drawer(titles[mode]);
+  // the three dots on the list, and the Import button on the empty page
+  $("#btn_list_more").on("click", function () { openPopup($("#pop_list_more"), $(this), true); });
+  $("#more_import, #btn_import_empty").on("click", function () { closePopups(); location.hash = "#/import"; });
+
+
+  /* ==========================================================
+     5. CREATE / EDIT / CLONE FORM
+     ========================================================== */
+
+  // fills the unit list, the hours and minutes once
+  $("#f_unit").append("<option value=''>-None-</option>");
+  $.each(UNITS, function (i, u) { $("#f_unit").append($("<option></option>").val(u).text(u)); });
+  fillNumberSelect($("#f_hours, #t_hours"), 24);
+  fillNumberSelect($("#f_minutes, #t_minutes"), 60);
+
+  // mode: "create", "edit" or "clone"; src = the opened record (edit / clone)
+  function openForm(mode, type, src) {
     var v = src ? src.item : {};
     if (src) type = v.type;
-    var vals = { name: v.name || "", description: v.description || "", unit: v.unit || "", qty_mode: v.qty_mode || "Manual", unit_price: src ? Number(v.unit_price) : 0, sku: v.sku || "", duration_min: Number(v.duration_min) || 0 };
-    var tasks = src ? src.tasks.map(function (t) { return { name: t.name, description: t.description || "", duration_min: Number(t.duration_min) }; }) : [];
-    var sheets = src ? src.jobSheets.map(function (j) { return { id: j.job_sheet_id, name: j.name }; }) : [];
-    var getters = {};
+    form = {
+      mode: mode,
+      type: type,
+      id: mode === "edit" ? v.item_id : 0,
+      tasks: src ? $.map(src.tasks, function (t) { return { name: t.name, description: t.description || "", minutes: Number(t.duration_min) || 0 }; }) : [],
+      sheets: src ? $.map(src.jobSheets, function (j) { return String(j.job_sheet_id); }) : [],
+      saving: false
+    };
+    var titles = { create: "Create Service And Part", edit: "Edit Service And Part", clone: "Clone Service And Part" };
+    $("#drawer_title").text(titles[mode]);
+    $("#f_kind").val(type).prop("disabled", mode !== "create");
+    $("#f_item_name").val(v.name || "");
+    $("#f_item_desc").val(v.description || "");
+    $("#f_unit").val(v.unit || "");
+    $("#f_mode").val(src ? (v.qty_mode || "") : "Manual");
+    $("#f_price").val(src ? Number(v.unit_price) : 0);
+    $("#f_sku_input").val(v.sku || "");
+    writeMinutes($("#f_hours"), $("#f_minutes"), Number(v.duration_min) || 0);
+    clearFormErrors();
+    showFormType();
+    drawFormTasks();
+    drawFormSheets();
+    $("#item_drawer").prop("hidden", false);
+    $("#f_item_name").trigger("focus");
+    form.snapshot = JSON.stringify(readForm());
+  }
 
-    F.select(d.$extra, { options: ["Services", "Parts"], value: type === "Service" ? "Services" : "Parts", disabled: mode !== "create", onChange: function (t) {
-      collect(); type = t === "Services" ? "Service" : "Goods"; draw();
-    } });
+  // services show extra rows (mode, duration, tasks, job sheets)
+  function showFormType() {
+    var service = form.type === "Service";
+    $("#item_drawer .service_only").prop("hidden", !service);
+    $("#details_title").text(service ? "Service" : "Part");
+  }
+  $("#f_kind").on("change", function () { form.type = this.value; showFormType(); });
 
-    function collect() {
-      var $b = d.$body;
-      vals.name = $b.find(".f_name").val();
-      vals.description = $b.find(".f_desc").val();
-      vals.unit_price = $b.find(".f_price").val();
-      vals.sku = $b.find(".f_sku").val();
-      if (getters.unit) vals.unit = getters.unit.get();
-      if (getters.mode) vals.qty_mode = getters.mode.get();
-      if (getters.duration) vals.duration_min = getters.duration();
-      tasks.forEach(function (t) { t.duration_min = t.get ? t.get() : t.duration_min; });
-    }
-    function row(label, cls, inner) {
-      return '<div class="row"><label>' + label + '</label><div class="field"><div class="' + cls + '">' + (inner || "") + '</div><div class="err" hidden></div></div></div>';
-    }
-    function draw() {
-      var service = type === "Service";
-      var html = "";
-      html += '<div class="sec_title">' + (service ? "Service" : "Part") + " Details</div>";
-      html += row("Name", "w_name", '<input class="inp req f_name" maxlength="255">');
-      html += row("Description", "w_desc", '<textarea class="inp f_desc"></textarea>');
-      html += row("Unit", "w_unit");
-      if (service) html += row("Quantity Calculation Mode", "w_mode");
-      html += row("Unit Price", "w_price", '<input class="inp req f_price" inputmode="decimal">');
-      html += row("SKU", "w_sku", '<input class="inp f_sku" maxlength="100">');
-      if (service) {
-        html += row("Duration", "w_dur");
-        html += '<div class="sec_title">Service Tasks <i class="q bi bi-question-circle" title="Service Tasks are subtasks or steps that needs to be done by the field technician or crew in order to complete the service successfully."></i></div><div class="box tasks"></div>';
-        html += '<div class="sec_title">Job Sheets <i class="q bi bi-question-circle" title="Job sheets are custom forms designed to capture data in the field."></i></div><div class="box sheets"></div>';
-      }
-      d.$body.html(html);
-      var $b = d.$body;
-      $b.find(".f_name").val(vals.name);
-      $b.find(".f_desc").val(vals.description);
-      $b.find(".f_price").val(vals.unit_price);
-      $b.find(".f_sku").val(vals.sku);
-      getters = {};
-      getters.unit = F.select($b.find(".w_unit"), { options: F.UNITS, value: vals.unit || null, search: true });
-      if (service) {
-        getters.mode = F.select($b.find(".w_mode"), { options: ["-None-", "Manual", "Auto (Timesheet based)"], value: vals.qty_mode, required: true });
-        getters.duration = durationField($b.find(".w_dur"), vals.duration_min);
-        drawTasks(); drawSheets();
-      }
-    }
-    function drawTasks() {
-      var $t = d.$body.find(".tasks").empty();
-      if (tasks.length) {
-        var $tbl = $('<table class="task_tbl"><thead><tr><th>Service Task Name</th><th>Description</th><th>Duration</th><th></th></tr></thead><tbody></tbody></table>');
-        tasks.forEach(function (t, i) {
-          var $tr = $('<tr><td><input class="inp req tn" maxlength="255"></td><td><input class="inp td"></td><td class="tt"></td><td><button type="button" class="rm" aria-label="Remove line"><i class="bi bi-dash-circle"></i></button></td></tr>');
-          $tr.find(".tn").val(t.name).toggleClass("bad", !!t.bad).on("input", function () { t.name = this.value; t.bad = false; $(this).removeClass("bad"); });
-          $tr.find(".td").val(t.description).on("input", function () { t.description = this.value; });
-          t.get = durationField($tr.find(".tt"), t.duration_min);
-          $tr.find(".rm").on("click", function () { keep(); tasks.splice(i, 1); drawTasks(); });
-          $tbl.find("tbody").append($tr);
-        });
-        $t.append($tbl);
-      }
-      $('<button type="button" class="link"><i class="bi bi-plus-lg"></i> New Line</button>').appendTo($t).on("click", function () {
-        keep(); tasks.push({ name: "", description: "", duration_min: 0 }); drawTasks();
-      });
-    }
-    function keep() { tasks.forEach(function (t) { if (t.get) t.duration_min = t.get(); }); }
-    function drawSheets() {
-      var $s = d.$body.find(".sheets").empty();
-      sheets.forEach(function (s, i) {
-        var $l = $('<div class="js_line"><div></div><button type="button" class="rm" aria-label="Remove job sheet"><i class="bi bi-dash-circle"></i></button></div>');
-        F.select($l.children("div"), {
-          options: function () { return data.jobSheets.map(function (j) { return j.name; }); },
-          value: s.name || null, placeholder: "Select Job Sheet", search: true,
-          foot: { label: "+ New", fn: function () { newJobSheet(function (j) { s.id = j.job_sheet_id; s.name = j.name; drawSheets(); }); } },
-          onChange: function (n) { s.name = n; s.id = data.jobSheets.filter(function (j) { return j.name === n; })[0].job_sheet_id; }
-        });
-        $l.find(".rm").on("click", function () { sheets.splice(i, 1); drawSheets(); });
-        $s.append($l);
-      });
-      $('<button type="button" class="link"><i class="bi bi-plus-lg"></i> New Line</button>').appendTo($s).on("click", function () {
-        sheets.push({ id: null, name: "" }); drawSheets();
-      });
-    }
-    draw();
+  // the values currently typed in the form
+  function readForm() {
+    readFormTasks();
+    return {
+      type: form.type,
+      name: $.trim($("#f_item_name").val()),
+      description: $.trim($("#f_item_desc").val()),
+      unit: $("#f_unit").val(),
+      qty_mode: $("#f_mode").val(),
+      unit_price: $.trim($("#f_price").val()),
+      sku: $.trim($("#f_sku_input").val()),
+      duration_min: readMinutes($("#f_hours"), $("#f_minutes")),
+      tasks: form.tasks,
+      sheets: form.sheets
+    };
+  }
 
-    d.$save.on("click", function () {
-      collect();
-      var service = type === "Service", ok = true, $b = d.$body;
-      $b.find(".err").prop("hidden", true);
-      function bad(cls, msg) { $b.find(cls).next(".err").text(msg).prop("hidden", false); if (ok) $b.find(cls)[0].scrollIntoView({ block: "center" }); ok = false; }
-      if (!vals.name.trim()) bad(".w_name", "Name is mandatory");
-      if (service && !vals.qty_mode) bad(".w_mode", "Quantity Calculation Mode is mandatory");
-      var price = String(vals.unit_price).trim();
-      if (price === "") bad(".w_price", "Unit Price is mandatory");
-      else if (isNaN(price) || Number(price) < 0) bad(".w_price", "Please enter a valid amount");
-      if (service) {
-        var emptyTask = false;
-        tasks.forEach(function (t) { t.bad = !t.name.trim(); emptyTask = emptyTask || t.bad; });
-        if (emptyTask) { keep(); drawTasks(); ok = false; }
-      }
-      if (!ok) return;
-      var payload = { id: mode === "edit" ? v.item_id : 0, type: type, name: vals.name, description: vals.description, unit: vals.unit, qty_mode: vals.qty_mode, unit_price: price, sku: vals.sku, duration_min: vals.duration_min,
-        tasks: tasks.map(function (t) { return { name: t.name, description: t.description, duration_min: t.duration_min }; }),
-        job_sheets: sheets.filter(function (s) { return s.id; }).map(function (s) { return s.id; }) };
-      d.$save.prop("disabled", true);
-      F.api("item_save", payload).then(function (res) {
-        d.close();
-        var word = typeLabel(type);
-        F.toast(word + (mode === "edit" ? " updated successfully." : " created successfully."));
-        load().then(function () {
-          if (location.hash === "#/view/" + res.id) route(); else { tab = "Timeline"; location.hash = "#/view/" + res.id; }
-        });
-      }, function () { d.$save.prop("disabled", false); });
+  // ---- service task lines ----
+  function drawFormTasks() {
+    var $body = $("#form_tasks").empty();
+    $.each(form.tasks, function (i, t) {
+      var $tr = $($.trim($("#task_line_template").html()));
+      fillNumberSelect($tr.find(".th_sel"), 24);
+      fillNumberSelect($tr.find(".tm_sel"), 60);
+      $tr.find(".tn").val(t.name);
+      $tr.find(".td").val(t.description);
+      writeMinutes($tr.find(".th_sel"), $tr.find(".tm_sel"), t.minutes);
+      $body.append($tr);
+    });
+    $("#form_task_table").prop("hidden", form.tasks.length === 0);
+  }
+  // copies what is typed in the task lines back into form.tasks
+  function readFormTasks() {
+    $("#form_tasks tr").each(function (i) {
+      var $tr = $(this);
+      form.tasks[i].name = $tr.find(".tn").val();
+      form.tasks[i].description = $tr.find(".td").val();
+      form.tasks[i].minutes = readMinutes($tr.find(".th_sel"), $tr.find(".tm_sel"));
     });
   }
+  $("#btn_new_task").on("click", function () {
+    readFormTasks();
+    form.tasks.push({ name: "", description: "", minutes: 0 });
+    drawFormTasks();
+    $("#form_tasks tr:last .tn").trigger("focus");
+  });
+  $("#form_tasks").on("click", ".rm", function () {
+    readFormTasks();
+    form.tasks.splice($(this).closest("tr").index(), 1);
+    drawFormTasks();
+  });
+  $("#form_tasks").on("input", ".tn", function () { $(this).removeClass("bad"); });
 
-  function newJobSheet(done) {
-    var m = F.modal('<h3>New Job Sheet</h3><input class="inp req" placeholder="Job Sheet Name" maxlength="150">', "Save");
-    m.$el.find("input").trigger("focus");
-    m.ok(function () {
-      var name = m.$el.find("input").val().trim();
-      if (!name) { m.$el.find("input").addClass("bad"); return; }
-      F.api("jobsheet_create", { name: name }).then(function (res) {
-        data.jobSheets.push({ job_sheet_id: res.job_sheet_id, name: res.name });
-        m.close();
-        done(res);
-      });
+  // ---- job sheet lines ----
+  function drawFormSheets() {
+    var $box = $("#form_sheets").empty();
+    $.each(form.sheets, function (i, id) {
+      var $line = $($.trim($("#sheet_line_template").html()));
+      var $select = $line.find(".sheet_select");
+      $select.append("<option value=''>Select Job Sheet</option>");
+      $.each(jobSheets, function (k, j) { $select.append($("<option></option>").val(j.job_sheet_id).text(j.name)); });
+      $select.val(id);
+      $box.append($line);
     });
   }
+  $("#form_sheets").on("change", ".sheet_select", function () {
+    form.sheets[$(this).closest(".js_line").index()] = this.value;
+  });
+  $("#form_sheets").on("click", ".rm", function () {
+    form.sheets.splice($(this).closest(".js_line").index(), 1);
+    drawFormSheets();
+  });
+  $("#btn_new_sheet_line").on("click", function () { form.sheets.push(""); drawFormSheets(); });
 
-  /* ---------- detail page ---------- */
-  function kv(icon, label, value) {
-    return '<div class="kv"><div class="k"><i class="bi ' + icon + '"></i>' + label + '</div><div class="v">' + value + "</div></div>";
+  // ---- errors ----
+  function clearFormErrors() {
+    $("#item_drawer .err").prop("hidden", true).text("");
+    $("#item_drawer .inp").removeClass("bad");
   }
-  function card(title, inner) {
-    return '<div class="card">' + (title ? "<h4>" + title + '<i class="bi bi-caret-down-fill"></i></h4>' : "") + '<div class="card_in">' + inner + "</div></div>";
+  function showFieldError(errorId, inputId, message) {
+    $("#" + errorId).text(message).prop("hidden", false);
+    $("#" + inputId).addClass("bad");
   }
-  function showDetail() {
-    var it = current.item, service = it.type === "Service", u = F.user();
-    F.crumb(TITLE, "#/");
-    document.title = it.name + " - Zoho FSM";
-    var who = function (when) { return '<span class="nm">' + esc(u.full_name) + "</span><small>on " + F.fmtDate(when) + "</small>"; };
-    var left = "";
-    if (service) left += card("Duration", kv("bi-clock", "Duration", F.duration(it.duration_min)) + (it.description ? kv("bi-text-left", "Description", esc(it.description)) : ""));
-    var price = kv("bi-tag", "Unit Price", esc(F.money(it.unit_price)));
-    if (service) price += kv("bi-calculator", "Quantity Calculation Mode", esc(it.qty_mode));
-    if (it.unit) price += kv("bi-box", "Unit", esc(it.unit));
-    if (it.sku) price += kv("bi-upc", "SKU", esc(it.sku));
-    if (!service && it.description) price += kv("bi-text-left", "Description", esc(it.description));
-    left += card("Pricing Information", price);
-    left += card("Invoice Information", '<div class="unlinked">Record not linked yet</div>');
-    left += card("", kv("bi-person", "Owner", '<span class="nm">' + esc(u.full_name) + "</span><small>" + esc(u.email) + "</small>") + kv("bi-person-plus", "Created By", who(it.created_at)) + kv("bi-person-gear", "Modified By", who(it.modified_at)));
+  $("#item_drawer").on("input change", ".inp", function () {
+    $(this).removeClass("bad");
+    $(this).closest(".field").find(".err").prop("hidden", true);
+  });
 
-    $page.html('<div class="det"><div class="det_head"><div style="min-width:0"><div class="det_name"></div><div class="det_chips"><span><i class="bi ' + (service ? "bi-tools" : "bi-box-seam") + '"></i>' + it.type + "</span><span>" + esc(F.money(it.unit_price)) + '</span><span><i class="bi bi-award"></i>' + esc(u.full_name) + '</span></div></div><span class="split"><button type="button" class="btn green d_edit">Edit</button><button type="button" class="btn green d_more" aria-label="More actions"><i class="bi bi-caret-down-fill"></i></button></span></div>' +
-      '<div class="det_body"><div class="det_left">' + left + '</div><div class="det_right"><div class="tabs"></div><div class="tab_body"></div></div></div></div>');
-    $page.find(".det_name").text(it.name);
-    $page.find(".card h4").on("click", function () { $(this).parent().toggleClass("shut"); });
-    $page.find(".d_edit").on("click", function () { itemForm("edit", it.type, current); });
-    $page.find(".d_more").on("click", function () {
-      F.menu($(this).parent(), [
-        { label: "Change Owner", fn: changeOwner },
-        { label: "Clone", fn: function () { itemForm("clone", it.type, current); } },
-        { label: "Delete", fn: function () {
-          F.confirm("Confirm Delete", "Are you sure to delete this record?", "Delete", function () {
-            F.api("item_delete", { ids: [it.item_id] }).then(load).then(function () {
-              F.toast(typeLabel(it.type) + " deleted successfully.");
-              location.hash = "#/";
-            });
-          });
-        } },
-        { label: "Merge Service And Part", fn: function () { location.hash = "#/merge/" + it.item_id; } }
-      ], { align: "right" });
-    });
-    drawTabs();
-  }
-
-  function changeOwner() {
-    var val = owner();
-    var m = F.modal('<h3><i class="bi bi-person-gear" style="color:var(--green);margin-right:8px"></i>Change Owner</h3><div class="co"></div>', "Change");
-    var s = F.select(m.$el.find(".co"), { options: [val], value: val, required: true, search: true });
-    m.ok(function () {
-      if (!s.get()) { F.toast("Owner is mandatory", true); return; }
-      m.close();
-      F.toast(s.get() + " is already the owner of this record.");
-    });
-  }
-
-  function refresh() {
-    return loadItem(current.item.item_id).then(function () { drawTabs(); });
-  }
-  function drawTabs() {
-    var service = current.item.type === "Service";
-    var names = service ? ["Timeline", "Notes", "Attachments", overflowTab === "Job Sheets" ? "Service tasks" : (tab === "Service tasks" ? "Service tasks" : overflowTab)] : ["Timeline", "Notes", "Attachments", "Related list"];
-    var rest = service ? ["Service tasks", "Job Sheets", "Related List"].filter(function (n) { return n !== names[3]; }) : [];
-    if (names.indexOf(tab) < 0 && rest.indexOf(tab) < 0) tab = "Timeline";
-    if (rest.indexOf(tab) >= 0) { names[3] = tab; rest = ["Service tasks", "Job Sheets", "Related List"].filter(function (n) { return n !== tab; }); }
-    var $t = $page.find(".tabs").empty();
-    names.forEach(function (n) {
-      $('<button type="button" class="tab"></button>').text(n).toggleClass("on", n === tab).appendTo($t).on("click", function () { tab = n; drawTabs(); });
-    });
-    if (rest.length) {
-      $('<button type="button" class="tab" aria-label="More tabs"><i class="bi bi-three-dots"></i></button>').appendTo($t).on("click", function () {
-        F.menu($(this), rest.map(function (n) { return { label: n, fn: function () { tab = n; drawTabs(); } }; }));
-      });
+  // returns true when everything is fine
+  function checkForm(v) {
+    clearFormErrors();
+    var firstBad = "";
+    function bad(errorId, inputId, message) {
+      showFieldError(errorId, inputId, message);
+      if (!firstBad) firstBad = inputId;
     }
-    var $b = $page.find(".tab_body").empty().removeClass("tl");
-    ({ "Timeline": timelineTab, "Notes": notesTab, "Attachments": attachmentsTab, "Service tasks": tasksTab, "Job Sheets": sheetsTab, "Related list": relatedTab, "Related List": relatedTab })[tab]($b);
-  }
-
-  var tlRange = "All Time";
-  function timelineTab($b) {
-    var service = current.item.type === "Service";
-    $b.addClass("tl").html('<div class="tab_top"><p class="desc">All the actions and events related to this ' + typeLabel(current.item.type) + ' are recorded in a chronological order.</p><div class="right"><button type="button" class="dd g upd">Show all updates <i class="bi bi-caret-down-fill"></i></button><button type="button" class="dd rng"><span></span> <i class="bi bi-caret-down-fill"></i></button></div></div><div class="tl_list"></div>');
-    function draw() {
-      $b.find(".rng span").text(tlRange);
-      var days = { "Last 7 days": 7, "Last 30 days": 30, "Last 4 months": 122, "Last 12 months": 365 }[tlRange];
-      var events = current.timeline.filter(function (e) { return !days || Date.now() - F.parseDate(e.created_at) <= days * 864e5; });
-      var $l = $b.find(".tl_list").empty(), last = null;
-      if (!events.length) $l.append('<div class="none">No Records Found</div>');
-      events.forEach(function (e) {
-        var day = F.fmtDay(e.created_at);
-        if (day !== last) {
-          $('<div class="tl_day"></div>').text((day === F.fmtDay(nowString()) ? "Today - " : "") + day).appendTo($l);
-          last = day;
+    var service = v.type === "Service";
+    if (!v.name) bad("e_name", "f_item_name", "Name is mandatory");
+    if (service && !v.qty_mode) bad("e_mode", "f_mode", "Quantity Calculation Mode is mandatory");
+    if (v.unit_price === "") bad("e_price", "f_price", "Unit Price is mandatory");
+    else if (isNaN(v.unit_price) || Number(v.unit_price) < 0) bad("e_price", "f_price", "Please enter a valid amount");
+    if (service) {
+      $("#form_tasks tr").each(function (i) {
+        if (!$.trim(v.tasks[i].name)) {
+          $(this).find(".tn").addClass("bad");
+          if (!firstBad) firstBad = "form_tasks";
         }
-        var $r = $('<div class="tl_row"><i class="bi"></i><div><div class="m"></div><div class="w"></div></div></div>');
-        $r.find("i").addClass(/created/.test(e.message) ? "bi-plus-lg" : "bi-pencil");
-        $r.find(".m").text(e.message);
-        $r.find(".w").text(F.fmtTime(e.created_at) + " . " + owner());
-        $l.append($r);
       });
     }
-    $b.find(".upd").on("click", function () {
-      F.menu($(this), [{ label: "Show all updates", on: true, html: '<input type="radio" checked> Show all updates' }], { title: "Filter" });
-    });
-    $b.find(".rng").on("click", function () {
-      F.menu($(this), ["All Time", "Last 7 days", "Last 30 days", "Last 4 months", "Last 12 months"].map(function (r) {
-        return { label: r, on: r === tlRange, fn: function () { tlRange = r; draw(); } };
-      }), { align: "right" });
-    });
-    draw();
-  }
-  function nowString() {
-    var d = new Date();
-    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    if (firstBad === "form_tasks") $("#form_tasks .bad").first().trigger("focus");
+    else if (firstBad) $("#" + firstBad).trigger("focus");
+    return !firstBad;
   }
 
-  function downloadLink(f) {
-    return $('<a class="file_chip"><i class="bi bi-paperclip"></i><span></span></a>').attr("href", "services_and_parts.php?action=download&id=" + f.attachment_id).find("span").text(f.file_name).end();
+  // ---- closing the drawer ----
+  function closeDrawer() { $("#item_drawer").prop("hidden", true); }
+  function tryCloseDrawer() {
+    if (form.saving) return;
+    if (JSON.stringify(readForm()) === form.snapshot) { closeDrawer(); return; }
+    askConfirm("Discard changes?", "The changes you made to this record have not been saved.", "Discard", closeDrawer);
   }
-  function blank($b, title, text, label, fn) {
-    $('<div class="blank"><div class="art"></div><h3></h3><p></p><button type="button" class="btn green"></button></div>')
-      .find("h3").text(title).end().find("p").text(text).end().find("button").text(label).on("click", fn).end().appendTo($b);
+  $("#drawer_close, #drawer_cancel").on("click", tryCloseDrawer);
+
+  // ---- saving ----
+  $("#drawer_save").on("click", function () {
+    var v = readForm();
+    if (!checkForm(v)) return;
+    var service = v.type === "Service";
+    var payload = {
+      id: form.id, type: v.type, name: v.name, description: v.description, unit: v.unit,
+      qty_mode: service ? v.qty_mode : "", unit_price: v.unit_price, sku: v.sku,
+      duration_min: service ? v.duration_min : 0,
+      tasks: service ? $.map(v.tasks, function (t) { return { name: t.name, description: t.description, duration_min: t.minutes }; }) : [],
+      job_sheets: service ? $.grep(v.sheets, function (id) { return id; }) : []
+    };
+    form.saving = true;
+    $("#drawer_save").prop("disabled", true).text("Saving…");
+    callApi("item_save", payload, "POST").then(function (res) {
+      closeDrawer();
+      showToast(typeWord(v.type) + (form.mode === "edit" ? " updated successfully." : " created successfully."));
+      return loadItems().then(function () {
+        if (location.hash === "#/view/" + res.id) route();
+        else { currentTab = "timeline"; location.hash = "#/view/" + res.id; }
+      });
+    }).always(function () {
+      form.saving = false;
+      $("#drawer_save").prop("disabled", false).text("Save");
+    });
+  });
+
+  // ---- New Job Sheet window (used by the form and the Job Sheets tab) ----
+  var afterSheetSaved = null;
+  function openSheetModal(done) {
+    afterSheetSaved = done;
+    $("#sheet_name").val("").removeClass("bad");
+    $("#sheet_modal").prop("hidden", false);
+    $("#sheet_name").trigger("focus");
+  }
+  $("#sheet_cancel").on("click", function () { $("#sheet_modal").prop("hidden", true); });
+  $("#sheet_name").on("input", function () { $(this).removeClass("bad"); });
+  $("#sheet_save").on("click", function () {
+    var name = $.trim($("#sheet_name").val());
+    if (!name) { $("#sheet_name").addClass("bad"); return; }
+    callApi("jobsheet_create", { name: name }, "POST").then(function (res) {
+      jobSheets.push({ job_sheet_id: res.job_sheet_id, name: res.name });
+      $("#sheet_modal").prop("hidden", true);
+      if (afterSheetSaved) afterSheetSaved(res);
+    });
+  });
+  $("#btn_new_sheet").on("click", function () {
+    openSheetModal(function (sheet) {
+      form.sheets.push(String(sheet.job_sheet_id));
+      drawFormSheets();
+    });
+  });
+
+
+  /* ==========================================================
+     6. DETAIL PAGE AND ITS TABS
+     ========================================================== */
+
+  function showDetail() {
+    var it = current.item;
+    var service = it.type === "Service";
+    document.title = it.name + " - Zoho FSM";
+
+    // header
+    $("#d_name").text(it.name);
+    $("#d_type_icon").attr("class", "bi " + (service ? "bi-tools" : "bi-box-seam"));
+    $("#d_type").text(it.type);
+    $("#d_price").text(money(it.unit_price));
+    $("#type_word").text(typeWord(it.type).toLowerCase());
+
+    // cards on the left (rows that only make sense for a service or have no value are hidden)
+    $("#detail_page .service_only").prop("hidden", !service);
+    $("#detail_page .part_only").prop("hidden", service);
+    $("#d_duration").text(durationText(it.duration_min));
+    $("#d_desc_service").text(it.description || "");
+    $("#d_desc_service_row").prop("hidden", !service || !it.description);
+    $("#d_unit_price").text(money(it.unit_price));
+    $("#d_mode").text(it.qty_mode || "");
+    $("#d_unit").text(it.unit || "");
+    $("#d_unit_row").prop("hidden", !it.unit);
+    $("#d_sku").text(it.sku || "");
+    $("#d_sku_row").prop("hidden", !it.sku);
+    $("#d_desc_part").text(it.description || "");
+    $("#d_desc_part_row").prop("hidden", service || !it.description);
+    $("#d_created").text("on " + formatDate(it.created_at));
+    $("#d_modified").text("on " + formatDate(it.modified_at));
+    showUserEverywhere();
+
+    // the tab that was open stays open when it still exists for this type
+    if (!service && (currentTab === "tasks" || currentTab === "sheets")) currentTab = "timeline";
+    layoutTabs();
+    drawTab();
   }
 
-  function notesTab($b) {
-    var id = current.item.item_id;
-    if (!current.notes.length) {
-      blank($b, "Notes", "Add additional information you want to include regarding the task at hand. Include attachments that provide context for understanding the specifics of the service request. Document decisions, changes, and communications ensuring everyone is on the same page.", "Add Notes", function () { noteModal(); });
-      return;
-    }
-    var term = "", date = "All", users = "All";
-    $b.html('<div class="note_tools"><button type="button" class="icon_btn s" aria-label="Search notes"><i class="bi bi-search"></i></button><input class="inp" placeholder="Search" hidden><button type="button" class="dd dt"><span>Date</span> <i class="bi bi-caret-down-fill"></i></button><button type="button" class="dd us"><span>Users</span> <i class="bi bi-caret-down-fill"></i></button><button type="button" class="btn green add">Add Note</button></div><div class="notes"></div>');
-    function draw() {
-      var days = { "Today": 1, "Last 7 days": 7, "Last 30 days": 30 }[date];
-      var $l = $b.find(".notes").empty();
-      var list = current.notes.filter(function (n) {
-        if (term && (n.title + " " + n.body).toLowerCase().indexOf(term) < 0) return false;
-        return !days || Date.now() - F.parseDate(n.created_at) <= days * 864e5;
-      });
-      if (!list.length) $l.append('<div class="none">No Records Found</div>');
-      list.forEach(function (n) {
-        var $n = $('<div class="note">' + F.avatar() + '<div class="body"><div class="t"></div><div class="b"></div><div class="note_files"></div><div class="meta"><span><i class="bi bi-person"></i>' + esc(owner()) + '</span><span><i class="bi bi-calendar3"></i>' + F.fmtDate(n.created_at) + '</span><span>Services And Parts</span></div></div><div class="acts"><button type="button" class="ed" aria-label="Edit note"><i class="bi bi-pencil"></i></button><button type="button" class="rmv" aria-label="Delete note"><i class="bi bi-trash"></i></button><button type="button" class="pin" aria-label="Pin note"><i class="bi bi-pin-angle"></i></button></div></div>');
-        $n.toggleClass("pinned", n.pinned == 1);
-        $n.find(".t").text(n.title).toggle(!!n.title);
-        $n.find(".b").text(n.body);
-        current.files.filter(function (f) { return f.note_id == n.note_id; }).forEach(function (f) { $n.find(".note_files").append(downloadLink(f)); });
-        $n.find(".ed").on("click", function () { noteModal(n); });
-        $n.find(".rmv").on("click", function () {
-          F.confirm("Confirm Delete", "Are you sure to delete this note?", "Delete", function () {
-            F.api("note_delete", { note_id: n.note_id }).then(function () { F.toast("Note deleted successfully."); refresh(); });
-          });
-        });
-        $n.find(".pin").on("click", function () { F.api("note_pin", { note_id: n.note_id }).then(refresh); });
-        $l.append($n);
-      });
-    }
-    $b.find(".s").on("click", function () { $(this).hide(); $b.find(".note_tools .inp").prop("hidden", false).trigger("focus"); });
-    $b.find(".note_tools .inp").on("input", function () { term = this.value.trim().toLowerCase(); draw(); });
-    $b.find(".dt").on("click", function () {
-      var $d = $(this);
-      F.menu($d, ["All", "Today", "Last 7 days", "Last 30 days"].map(function (o) {
-        return { label: o, on: o === date, fn: function () { date = o; $d.find("span").text(o === "All" ? "Date" : o); draw(); } };
-      }));
-    });
-    $b.find(".us").on("click", function () {
-      var $d = $(this);
-      F.menu($d, ["All", owner()].map(function (o) {
-        return { label: o, on: o === users, fn: function () { users = o; $d.find("span").text(o === "All" ? "Users" : o); draw(); } };
-      }), { search: true });
-    });
-    $b.find(".add").on("click", function () { noteModal(); });
-    draw();
-  }
-
-  function noteModal(note) {
-    var files = [], recorder = null;
-    var m = F.modal('<h3>' + (note ? "Edit Note" : "Add Note") + '</h3><div class="note_form"><input class="inp title" placeholder="Title" maxlength="255" hidden style="width:100%"><textarea placeholder="Add a note..."></textarea><button type="button" class="link add_title"><i class="bi bi-plus-lg"></i> Add Title</button><h5>Attachments</h5><div class="drop">Drag file here or <button type="button" class="link browse">browse</button> to upload<input type="file" multiple hidden></div><button type="button" class="rec"><i class="bi bi-mic"></i><span>Record</span></button><div class="pending_files"></div></div>', "Save", { wide: true });
-    var $f = m.$el.find(".note_form");
-    if (note) {
-      $f.find("textarea").val(note.body);
-      if (note.title) { $f.find(".title").val(note.title).prop("hidden", false); $f.find(".add_title").hide(); }
-    }
-    $f.find("textarea").trigger("focus");
-    function drawFiles() {
-      var $p = $f.find(".pending_files").empty();
-      files.forEach(function (file, i) {
-        var $c = $('<span class="file_chip"><i class="bi bi-paperclip"></i><span></span><button type="button" aria-label="Remove file"><i class="bi bi-x"></i></button></span>');
-        $c.find("span").text(file.name);
-        $c.find("button").on("click", function () { files.splice(i, 1); drawFiles(); });
-        $p.append($c);
-      });
-    }
-    function add(list) { files = files.concat(Array.prototype.slice.call(list)); drawFiles(); }
-    function stopRec() { if (recorder && recorder.state !== "inactive") recorder.stop(); }
-    $f.find(".add_title").on("click", function () { $(this).hide(); $f.find(".title").prop("hidden", false).trigger("focus"); });
-    $f.find(".browse").on("click", function () { $f.find("input[type=file]")[0].click(); });
-    $f.find("input[type=file]").on("change", function () { add(this.files); this.value = ""; });
-    $f.find(".drop").on("dragover", function (e) { e.preventDefault(); $(this).addClass("over"); })
-      .on("dragleave", function () { $(this).removeClass("over"); })
-      .on("drop", function (e) { e.preventDefault(); $(this).removeClass("over"); add(e.originalEvent.dataTransfer.files); });
-    $f.find(".rec").on("click", function () {
-      var $r = $(this);
-      if (recorder && recorder.state === "recording") { stopRec(); return; }
-      if (!navigator.mediaDevices || !window.MediaRecorder) { F.toast("Recording is not supported in this browser", true); return; }
-      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
-        var chunks = [];
-        recorder = new MediaRecorder(stream);
-        recorder.ondataavailable = function (e) { chunks.push(e.data); };
-        recorder.onstop = function () {
-          stream.getTracks().forEach(function (t) { t.stop(); });
-          files.push(new File(chunks, "Recording " + (files.length + 1) + ".webm", { type: "audio/webm" }));
-          drawFiles();
-          $r.removeClass("on").find("span").text("Record");
-        };
-        recorder.start();
-        $r.addClass("on").find("span").text("Stop recording");
-      }, function () { F.toast("Microphone access was not allowed", true); });
-    });
-    m.$el.find(".m_cancel").on("click", stopRec);
-    m.ok(function () {
-      if (recorder && recorder.state === "recording") { F.toast("Stop the recording before saving", true); return; }
-      var body = $f.find("textarea").val().trim();
-      if (!body && !files.length) { F.toast("Note cannot be empty", true); return; }
-      F.api("note_save", { id: current.item.item_id, note_id: note ? note.note_id : 0, title: $f.find(".title").val(), body: body }, { files: files }).then(function () {
-        m.close();
-        F.toast(note ? "Note updated successfully." : "Note created successfully.");
-        refresh();
-      });
+  // A service has six tabs, which do not fit next to each other. Four are shown and the
+  // others wait behind the "..." button. Choosing one moves it into the fourth place.
+  var fourthTab = "tasks";
+  function layoutTabs() {
+    var service = current.item.type === "Service";
+    var spare = ["tasks", "sheets", "related"];
+    if (spare.indexOf(currentTab) >= 0) fourthTab = currentTab;
+    $("#detail_tabs .tab").removeClass("tab_off");
+    $("#btn_more_tabs").prop("hidden", !service);
+    if (!service) return;
+    $.each(spare, function (i, name) {
+      if (name !== fourthTab) $("#detail_tabs .tab[data-tab='" + name + "']").addClass("tab_off");
     });
   }
+  $("#btn_more_tabs").on("click", function () {
+    var $pop = $("#pop_tabs").empty();
+    $("#detail_tabs .tab_off").each(function () {
+      $("<div class='pop_item'></div>").text($(this).text()).data("tab", $(this).data("tab")).appendTo($pop);
+    });
+    openPopup($pop, $(this), true);
+  });
+  $("#pop_tabs").on("click", ".pop_item", function () {
+    currentTab = $(this).data("tab");
+    closePopups();
+    layoutTabs();
+    drawTab();
+  });
 
-  function upload(list) {
+  // the small cards fold up when their title is clicked
+  $(".det_left").on("click", ".card h4", function () { $(this).parent().toggleClass("shut"); });
+
+  // header buttons
+  $("#d_edit").on("click", function () { openForm("edit", current.item.type, current); });
+  $("#d_more").on("click", function () { openPopup($("#pop_detail_more"), $(this).parent(), true); });
+  $("#more_clone").on("click", function () { closePopups(); openForm("clone", current.item.type, current); });
+  $("#more_merge").on("click", function () { closePopups(); location.hash = "#/merge/" + current.item.item_id; });
+  $("#more_delete").on("click", function () {
+    closePopups();
+    var it = current.item;
+    askConfirm("Confirm Delete", "Are you sure to delete this record?", "Delete", function () {
+      callApi("item_delete", { ids: [it.item_id] }, "POST").then(loadItems).then(function () {
+        showToast(typeWord(it.type) + " deleted successfully.");
+        location.hash = "#/";
+      });
+    });
+  });
+
+  // ---- change owner (the account has only one user, so nothing really changes) ----
+  $("#more_owner").on("click", function () {
+    closePopups();
+    $("#owner_select").empty().append($("<option></option>").val(user.full_name).text(user.full_name));
+    $("#owner_modal").prop("hidden", false);
+  });
+  $("#owner_cancel").on("click", function () { $("#owner_modal").prop("hidden", true); });
+  $("#owner_save").on("click", function () {
+    $("#owner_modal").prop("hidden", true);
+    showToast(user.full_name + " is already the owner of this record.");
+  });
+
+  // ---- tabs ----
+  $("#detail_tabs").on("click", ".tab", function () {
+    currentTab = $(this).data("tab");
+    drawTab();
+  });
+  function drawTab() {
+    $("#detail_tabs .tab").each(function () { $(this).toggleClass("on", $(this).data("tab") === currentTab); });
+    $(".tab_body > div").prop("hidden", true);
+    $("#tab_" + currentTab).prop("hidden", false);
+    if (currentTab === "timeline") drawTimeline();
+    if (currentTab === "notes") drawNotes();
+    if (currentTab === "attachments") drawFiles();
+    if (currentTab === "tasks") drawTasks();
+    if (currentTab === "sheets") drawSheets();
+    showUserEverywhere();
+  }
+  // reloads the record from the server and redraws the open tab
+  function refreshDetail() {
+    return loadItem(current.item.item_id).then(function () { drawTab(); });
+  }
+
+  // ---- timeline ----
+  function drawTimeline() {
+    var range = $("#tl_range").val();
+    var days = { "Last 7 days": 7, "Last 30 days": 30, "Last 4 months": 122, "Last 12 months": 365 }[range];
+    var $list = $("#tl_list").empty();
+    var lastDay = "";
+    var today = formatDay(new Date().getFullYear() + "-" + (new Date().getMonth() + 1) + "-" + new Date().getDate());
+    var shown = 0;
+    $.each(current.timeline, function (i, e) {
+      if (days && Date.now() - parseDate(e.created_at) > days * 864e5) return;
+      shown++;
+      var day = formatDay(e.created_at);
+      if (day !== lastDay) {
+        $("<div class='tl_day'></div>").text((day === today ? "Today - " : "") + day).appendTo($list);
+        lastDay = day;
+      }
+      var $row = $($.trim($("#timeline_row_template").html()));
+      $row.find("i").addClass(/created/.test(e.message) ? "bi-plus-lg" : "bi-pencil");
+      $row.find(".m").text(e.message);
+      $row.find(".w").text(formatTime(e.created_at) + " . " + user.full_name);
+      $list.append($row);
+    });
+    if (!shown) $list.append("<div class='none'>No Records Found</div>");
+  }
+  $("#tl_range").on("change", drawTimeline);
+
+  // ---- notes ----
+  function drawNotes() {
+    var has = current.notes.length > 0;
+    $("#notes_blank").prop("hidden", has);
+    $("#notes_box").prop("hidden", !has);
+    if (!has) return;
+
+    var term = $.trim($("#note_search").val()).toLowerCase();
+    var range = $("#note_date").val();
+    var days = { "Today": 1, "Last 7 days": 7, "Last 30 days": 30 }[range];
+    var $list = $("#note_list").empty();
+    var shown = 0;
+    $.each(current.notes, function (i, n) {
+      if (term && (n.title + " " + n.body).toLowerCase().indexOf(term) < 0) return;
+      if (days && Date.now() - parseDate(n.created_at) > days * 864e5) return;
+      shown++;
+      var $n = $($.trim($("#note_template").html()));
+      $n.toggleClass("pinned", n.pinned == 1);
+      $n.find(".t").text(n.title).toggle(!!n.title);
+      $n.find(".b").text(n.body);
+      $n.find(".n_date").text(formatDate(n.created_at));
+      $.each(current.files, function (k, f) {
+        if (String(f.note_id) === String(n.note_id)) $n.find(".note_files").append(fileChip(f));
+      });
+      $n.data("note", n);
+      $list.append($n);
+    });
+    if (!shown) $list.append("<div class='none'>No Records Found</div>");
+  }
+  function fileChip(f) {
+    var $a = $("<a class='file_chip'><i class='bi bi-paperclip'></i><span></span></a>");
+    $a.attr("href", API + "?action=download&id=" + f.attachment_id);
+    $a.find("span").text(f.file_name);
+    return $a;
+  }
+  $("#btn_note_search").on("click", function () { $(this).hide(); $("#note_search").prop("hidden", false).trigger("focus"); });
+  $("#note_search").on("input", drawNotes);
+  $("#note_date").on("change", drawNotes);
+  $("#note_list").on("click", ".ed", function () { openNoteModal($(this).closest(".note").data("note")); });
+  $("#note_list").on("click", ".pin", function () {
+    var n = $(this).closest(".note").data("note");
+    callApi("note_pin", { note_id: n.note_id }, "POST").then(refreshDetail);
+  });
+  $("#note_list").on("click", ".rmv", function () {
+    var n = $(this).closest(".note").data("note");
+    askConfirm("Confirm Delete", "Are you sure to delete this note?", "Delete", function () {
+      callApi("note_delete", { note_id: n.note_id }, "POST").then(function () {
+        showToast("Note deleted successfully.");
+        refreshDetail();
+      });
+    });
+  });
+  $(".add_note").on("click", function () { openNoteModal(null); });
+
+  // ---- the note window (title, text, files, voice recording) ----
+  function openNoteModal(note) {
+    noteState = { note: note, files: [], recorder: null };
+    $("#note_title_text").text(note ? "Edit Note" : "Add Note");
+    $("#n_body").val(note ? note.body : "");
+    $("#n_title").val(note ? note.title : "").prop("hidden", !(note && note.title));
+    $("#btn_add_title").toggle(!(note && note.title));
+    $("#btn_record").removeClass("on").find("span").text("Record");
+    drawPendingFiles();
+    $("#note_modal").prop("hidden", false);
+    $("#n_body").trigger("focus");
+  }
+  function drawPendingFiles() {
+    var $box = $("#n_pending").empty();
+    $.each(noteState.files, function (i, f) {
+      var $chip = $("<span class='file_chip'><i class='bi bi-paperclip'></i><span></span><button type='button' aria-label='Remove file'><i class='bi bi-x'></i></button></span>");
+      $chip.find("span").text(f.name);
+      $chip.find("button").data("index", i);
+      $box.append($chip);
+    });
+  }
+  function addNoteFiles(list) {
+    noteState.files = noteState.files.concat(Array.prototype.slice.call(list));
+    drawPendingFiles();
+  }
+  $("#n_pending").on("click", "button", function () {
+    noteState.files.splice($(this).data("index"), 1);
+    drawPendingFiles();
+  });
+  $("#btn_add_title").on("click", function () { $(this).hide(); $("#n_title").prop("hidden", false).trigger("focus"); });
+  $("#btn_browse").on("click", function () { $("#n_files")[0].click(); });
+  $("#n_files").on("change", function () { addNoteFiles(this.files); this.value = ""; });
+  $("#n_drop").on("dragover", function (e) { e.preventDefault(); $(this).addClass("over"); })
+    .on("dragleave", function () { $(this).removeClass("over"); })
+    .on("drop", function (e) { e.preventDefault(); $(this).removeClass("over"); addNoteFiles(e.originalEvent.dataTransfer.files); });
+
+  function stopRecording() {
+    var r = noteState.recorder;
+    if (r && r.state !== "inactive") r.stop();
+  }
+  $("#btn_record").on("click", function () {
+    var $btn = $(this);
+    var r = noteState.recorder;
+    if (r && r.state === "recording") { stopRecording(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { showToast("Recording is not supported in this browser", true); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      var chunks = [];
+      noteState.recorder = new MediaRecorder(stream);
+      noteState.recorder.ondataavailable = function (e) { chunks.push(e.data); };
+      noteState.recorder.onstop = function () {
+        $.each(stream.getTracks(), function (i, t) { t.stop(); });
+        noteState.files.push(new File(chunks, "Recording " + (noteState.files.length + 1) + ".webm", { type: "audio/webm" }));
+        drawPendingFiles();
+        $btn.removeClass("on").find("span").text("Record");
+      };
+      noteState.recorder.start();
+      $btn.addClass("on").find("span").text("Stop recording");
+    }, function () { showToast("Microphone access was not allowed", true); });
+  });
+  $("#note_cancel").on("click", function () { stopRecording(); $("#note_modal").prop("hidden", true); });
+  $("#note_save").on("click", function () {
+    var r = noteState.recorder;
+    if (r && r.state === "recording") { showToast("Stop the recording before saving", true); return; }
+    var body = $.trim($("#n_body").val());
+    if (!body && !noteState.files.length) { showToast("Note cannot be empty", true); return; }
+    var note = noteState.note;
+    var data = { id: current.item.item_id, note_id: note ? note.note_id : 0, title: $("#n_title").val(), body: body };
+    callApi("note_save", data, "POST", noteState.files).then(function () {
+      $("#note_modal").prop("hidden", true);
+      showToast(note ? "Note updated successfully." : "Note created successfully.");
+      refreshDetail();
+    });
+  });
+
+  // ---- attachments ----
+  function drawFiles() {
+    var has = current.files.length > 0;
+    $("#files_blank").prop("hidden", has);
+    $("#files_box").prop("hidden", !has);
+    var $body = $("#file_rows").empty();
+    $.each(current.files, function (i, f) {
+      var $tr = $($.trim($("#file_row_template").html()));
+      var $cells = $tr.children("td");
+      $cells.eq(0).find("a").attr("href", API + "?action=download&id=" + f.attachment_id).find("span").text(f.file_name);
+      $cells.eq(1).text(f.size < 1024 ? f.size + " B" : f.size < 1048576 ? (f.size / 1024).toFixed(1) + " KB" : (f.size / 1048576).toFixed(1) + " MB");
+      $cells.eq(2).text(formatDate(f.created_at));
+      $tr.find(".acts button").data("id", f.attachment_id);
+      $body.append($tr);
+    });
+  }
+  $(".add_file").on("click", function () { $("#file_picker")[0].click(); });
+  $("#file_picker").on("change", function () {
+    var list = Array.prototype.slice.call(this.files);
+    this.value = "";
     if (!list.length) return;
-    F.api("file_upload", { id: current.item.item_id }, { files: Array.prototype.slice.call(list) }).then(function () {
-      F.toast("Attachment added successfully.");
-      refresh();
+    callApi("file_upload", { id: current.item.item_id }, "POST", list).then(function () {
+      showToast("Attachment added successfully.");
+      refreshDetail();
+    });
+  });
+  $("#file_rows").on("click", ".acts button", function () {
+    var id = $(this).data("id");
+    askConfirm("Confirm Delete", "Are you sure to delete this attachment?", "Delete", function () {
+      callApi("file_delete", { attachment_id: id }, "POST").then(function () {
+        showToast("Attachment deleted successfully.");
+        refreshDetail();
+      });
+    });
+  });
+
+  // ---- service tasks tab ----
+  function drawTasks() {
+    var $body = $("#task_rows").empty();
+    $.each(current.tasks, function (i, t) {
+      var $tr = $("<tr><td></td><td></td><td></td></tr>");
+      $tr.children().eq(0).text(t.name);
+      $tr.children().eq(1).text(t.description || "");
+      $tr.children().eq(2).text(durationText(t.duration_min));
+      $body.append($tr);
+    });
+    $("#tasks_none").prop("hidden", current.tasks.length > 0);
+    $("#tasks_table").prop("hidden", current.tasks.length === 0);
+  }
+  $("#btn_add_task").on("click", function () {
+    $("#t_name").val("").removeClass("bad");
+    $("#t_desc").val("");
+    writeMinutes($("#t_hours"), $("#t_minutes"), 0);
+    $("#task_modal").prop("hidden", false);
+    $("#t_name").trigger("focus");
+  });
+  $("#t_name").on("input", function () { $(this).removeClass("bad"); });
+  $("#task_cancel").on("click", function () { $("#task_modal").prop("hidden", true); });
+  $("#task_save").on("click", function () {
+    var name = $.trim($("#t_name").val());
+    if (!name) { $("#t_name").addClass("bad"); return; }
+    var data = { id: current.item.item_id, name: name, description: $("#t_desc").val(), duration_min: readMinutes($("#t_hours"), $("#t_minutes")) };
+    callApi("task_add", data, "POST").then(function () {
+      $("#task_modal").prop("hidden", true);
+      showToast("Service Task added successfully.");
+      refreshDetail();
+    });
+  });
+
+  // ---- job sheets tab ----
+  function drawSheets() {
+    var $body = $("#sheet_rows").empty();
+    $.each(current.jobSheets, function (i, j) {
+      var $tr = $($.trim($("#sheet_row_template").html()));
+      $tr.children().eq(0).text(j.name);
+      $tr.find("button").data("id", j.job_sheet_id);
+      $body.append($tr);
+    });
+    $("#sheets_none").prop("hidden", current.jobSheets.length > 0);
+    $("#sheets_table").prop("hidden", current.jobSheets.length === 0);
+  }
+  $("#sheet_rows").on("click", "button", function () {
+    var id = $(this).data("id");
+    callApi("jobsheet_unlink", { id: current.item.item_id, job_sheet_id: id }, "POST").then(function () {
+      showToast("Job sheet dissociated.");
+      refreshDetail();
+    });
+  });
+  function linkSheet(id) {
+    callApi("jobsheet_link", { id: current.item.item_id, job_sheet_id: id }, "POST").then(function () {
+      showToast("Job sheet associated successfully.");
+      refreshDetail();
     });
   }
-  function pickFiles() {
-    $('<input type="file" multiple>').on("change", function () { upload(this.files); }).trigger("click");
+  $("#btn_assoc_sheet").on("click", function () {
+    // the pop-up lists the job sheets that are not linked yet, and "+ New" at the end
+    var linked = $.map(current.jobSheets, function (j) { return String(j.job_sheet_id); });
+    var $pop = $("#pop_sheets").empty();
+    $.each(jobSheets, function (i, j) {
+      if (linked.indexOf(String(j.job_sheet_id)) >= 0) return;
+      $("<div class='pop_item'></div>").text(j.name).data("id", j.job_sheet_id).appendTo($pop);
+    });
+    $pop.append("<div class='pop_item pop_new'>+ New</div>");
+    openPopup($pop, $(this), true);
+  });
+  $("#pop_sheets").on("click", ".pop_item", function () {
+    var $item = $(this);
+    closePopups();
+    if ($item.hasClass("pop_new")) openSheetModal(function (sheet) { linkSheet(sheet.job_sheet_id); });
+    else linkSheet($item.data("id"));
+  });
+
+
+  /* ==========================================================
+     7. MERGE PAGE
+     ========================================================== */
+
+  var MERGE_FIELDS = [["name", "Name"], ["type", "Type"], ["description", "Description"], ["unit", "Unit"], ["unit_price", "Unit Price"], ["sku", "SKU"], ["owner", "Product Owner"], ["created_at", "Created Time"]];
+  var MERGE_PICK = ["name", "description", "unit", "unit_price", "sku"];
+
+  function mergeCell(r, key) {
+    if (key === "owner") return user.full_name;
+    if (key === "unit_price") return money(r.unit_price);
+    if (key === "created_at") return formatDate(r.created_at);
+    return r[key] || "";
   }
-  function attachmentsTab($b) {
-    if (!current.files.length) {
-      blank($b, "Attachments", "View, upload, and manage all attachments related to this record in one place. Collaborate by adding notes and reviewing all attached files directly within this Record.", "Add Attachment", pickFiles);
+  // one <tr> of the merge tables, with an optional first cell
+  function mergeRowHtml(r, firstCell) {
+    var $tr = $("<tr></tr>");
+    if (firstCell) $tr.append(firstCell);
+    $.each(MERGE_FIELDS, function (i, f) { $("<td></td>").text(mergeCell(r, f[0])).appendTo($tr); });
+    return $tr;
+  }
+
+  function showMerge() {
+    var master = current.item;
+    merge = { master: master, chosen: [], checked: {}, step: 1, pick: {} };
+    $("#merge_master").empty().append(mergeRowHtml(master));
+    $("#merge_search").val("");
+    $("#merge_step1").prop("hidden", false);
+    $("#merge_step2").prop("hidden", true);
+    $("#merge_next").text("Next");
+    drawMergeRows();
+  }
+  function drawMergeRows() {
+    var $body = $("#merge_rows").empty();
+    if (!merge.chosen.length) {
+      $body.append("<tr><td class='none' colspan='" + (MERGE_FIELDS.length + 1) + "'>No Records Found</td></tr>");
       return;
     }
-    $b.html('<div class="tab_top"><div class="right"><button type="button" class="btn green add">Add Attachment</button></div></div><table class="tab_tbl"><thead><tr><th>File Name</th><th>Size</th><th>Attached On</th><th></th></tr></thead><tbody></tbody></table>');
-    current.files.forEach(function (f) {
-      var $tr = $('<tr><td></td><td></td><td></td><td><div class="acts"><button type="button" aria-label="Delete file"><i class="bi bi-trash"></i></button></div></td></tr>');
-      $tr.children().eq(0).append(downloadLink(f));
-      $tr.children().eq(1).text(f.size < 1024 ? f.size + " B" : f.size < 1048576 ? (f.size / 1024).toFixed(1) + " KB" : (f.size / 1048576).toFixed(1) + " MB");
-      $tr.children().eq(2).text(F.fmtDate(f.created_at));
-      $tr.find(".acts button").on("click", function () {
-        F.confirm("Confirm Delete", "Are you sure to delete this attachment?", "Delete", function () {
-          F.api("file_delete", { attachment_id: f.attachment_id }).then(function () { F.toast("Attachment deleted successfully."); refresh(); });
-        });
-      });
-      $b.find("tbody").append($tr);
-    });
-    $b.find(".add").on("click", pickFiles);
-  }
-
-  function tasksTab($b) {
-    $b.html('<div class="tab_top"><p>Service Tasks are subtasks or steps that needs to be done by the field technician or crew in order to complete the service successfully.</p><div class="right"><button type="button" class="btn green add"><i class="bi bi-plus-lg"></i> Add Service Task</button></div></div>');
-    if (!current.tasks.length) $b.append('<div class="none">No Records Found</div>');
-    else {
-      var $t = $('<table class="tab_tbl"><thead><tr><th>Service Task Name</th><th>Description</th><th>Duration</th></tr></thead><tbody></tbody></table>');
-      current.tasks.forEach(function (t) {
-        var $tr = $("<tr><td></td><td></td><td></td></tr>");
-        $tr.children().eq(0).text(t.name);
-        $tr.children().eq(1).text(t.description || "");
-        $tr.children().eq(2).text(F.duration(t.duration_min));
-        $t.find("tbody").append($tr);
-      });
-      $b.append($t);
-    }
-    $b.find(".add").on("click", function () {
-      var m = F.modal('<h3>Add Service Task</h3><div class="f_field"><label>Service Task Name</label><input class="inp req n" maxlength="255"></div><div class="f_field"><label>Description</label><textarea class="inp d"></textarea></div><div class="f_field"><label>Duration</label><div class="t"></div></div>', "Save", { wide: true });
-      var get = durationField(m.$el.find(".t"), 0);
-      m.$el.find(".dur").css("width", "100%");
-      m.$el.find(".n").trigger("focus");
-      m.ok(function () {
-        var name = m.$el.find(".n").val().trim();
-        if (!name) { m.$el.find(".n").addClass("bad"); return; }
-        F.api("task_add", { id: current.item.item_id, name: name, description: m.$el.find(".d").val(), duration_min: get() }).then(function () {
-          m.close(); F.toast("Service Task added successfully."); refresh();
-        });
-      });
+    $.each(merge.chosen, function (i, r) {
+      var $box = $("<td class='c'><input type='checkbox'></td>");
+      $box.find("input").prop("checked", !!merge.checked[r.item_id]).data("id", r.item_id);
+      $body.append(mergeRowHtml(r, $box));
     });
   }
+  $("#merge_rows").on("change", "input", function () { merge.checked[$(this).data("id")] = this.checked; });
 
-  function sheetsTab($b) {
-    $b.html('<div class="tab_top"><p>Job sheets are custom forms designed to capture data in the field. By associating a job sheet with a service, an instance of the job sheet will be automatically linked to the appointment when the service is added to it.</p><div class="right"><button type="button" class="btn green add"><i class="bi bi-plus-lg"></i> Associate Job Sheet</button></div></div>');
-    if (!current.jobSheets.length) $b.append('<div class="none">No Records Found</div>');
-    else {
-      var $t = $('<table class="tab_tbl"><thead><tr><th>Job Sheet Name</th><th></th></tr></thead><tbody></tbody></table>');
-      current.jobSheets.forEach(function (j) {
-        var $tr = $('<tr><td></td><td><div class="acts"><button type="button" aria-label="Dissociate job sheet"><i class="bi bi-x-lg"></i></button></div></td></tr>');
-        $tr.children().eq(0).text(j.name);
-        $tr.find("button").on("click", function () {
-          F.api("jobsheet_unlink", { id: current.item.item_id, job_sheet_id: j.job_sheet_id }).then(function () { F.toast("Job sheet dissociated."); refresh(); });
-        });
-        $t.find("tbody").append($tr);
-      });
-      $b.append($t);
-    }
-    $b.find(".add").on("click", function () {
-      function link(id) {
-        F.api("jobsheet_link", { id: current.item.item_id, job_sheet_id: id }).then(function () { F.toast("Job sheet associated successfully."); refresh(); });
-      }
-      var linked = current.jobSheets.map(function (j) { return String(j.job_sheet_id); });
-      F.menu($(this), data.jobSheets.filter(function (j) { return linked.indexOf(String(j.job_sheet_id)) < 0; }).map(function (j) {
-        return { label: j.name, fn: function () { link(j.job_sheet_id); } };
-      }), { search: true, align: "right", width: 250, foot: { label: "+ New", fn: function () { newJobSheet(function (j) { link(j.job_sheet_id); }); } } });
+  // typing in "Search By Name" lists the records of the same type
+  $("#merge_search").on("input", function () {
+    var term = $.trim(this.value).toLowerCase();
+    var $pop = $("#pop_merge_results").empty();
+    if (!term) { closePopups(); return; }
+    var ids = $.map(merge.chosen, function (c) { return c.item_id; });
+    var found = 0;
+    $.each(items, function (i, r) {
+      if (r.type !== merge.master.type || r.item_id == merge.master.item_id) return;
+      if (ids.indexOf(r.item_id) >= 0 || r.name.toLowerCase().indexOf(term) < 0) return;
+      found++;
+      $("<div class='pop_item'></div>").text(r.name).data("id", r.item_id).appendTo($pop);
     });
+    if (!found) $pop.append($("<div class='pop_item'></div>").text('No results found for "' + $.trim(this.value) + '"'));
+    openPopup($pop, $(this), false);
+    $pop.css("min-width", $(this).outerWidth());
+    $(this).trigger("focus");
+  });
+  $("#pop_merge_results").on("click", ".pop_item", function () {
+    var id = $(this).data("id");
+    if (!id) return;
+    if (merge.chosen.length >= 5) { showToast("You can merge up to five records", true); return; }
+    var r = findItem(id);
+    merge.chosen.push(r);
+    merge.checked[r.item_id] = true;
+    $("#merge_search").val("");
+    closePopups();
+    drawMergeRows();
+  });
+
+  // step 2: pick the value to keep for each field
+  function showMergeStep2(records) {
+    merge.step = 2;
+    merge.pick = {};
+    var all = [merge.master].concat(records);
+    var $head = $("#merge_pick_head").empty().append("<th>Field</th>");
+    $.each(all, function (i) { $("<th></th>").text(i ? "Record " + i : "Master Record").appendTo($head); });
+    var $body = $("#merge_pick_rows").empty();
+    $.each(MERGE_FIELDS, function (i, f) {
+      if (MERGE_PICK.indexOf(f[0]) < 0) return;
+      merge.pick[f[0]] = merge.master.item_id;
+      var $tr = $("<tr></tr>").append($("<td></td>").text(f[1]));
+      $.each(all, function (k, r) {
+        var $label = $("<label><input type='radio'> <span></span></label>");
+        $label.find("input").attr("name", "pick_" + f[0]).val(r.item_id).prop("checked", k === 0);
+        $label.find("span").text(mergeCell(r, f[0]) || "-");
+        $("<td></td>").append($label).appendTo($tr);
+      });
+      $body.append($tr);
+    });
+    $("#merge_step1").prop("hidden", true);
+    $("#merge_step2").prop("hidden", false);
+    $("#merge_next").text("Merge");
   }
+  $("#merge_pick_rows").on("change", "input", function () { merge.pick[this.name.replace("pick_", "")] = this.value; });
 
-  function relatedTab($b) {
-    var groups = current.item.type === "Service"
-      ? [["Work Orders"], ["Estimates"], ["Tasks", "Create"], ["Reminders", "Create"]]
-      : [["Assets"], ["Work Orders"], ["Estimates"], ["Tasks", "Create"]];
-    groups.forEach(function (g) {
-      var $r = $('<div class="rel"><div class="rel_head"><span></span></div><div class="none">No Records Found</div></div>');
-      $r.find("span").text(g[0]);
-      $b.append($r);
+  $("#merge_cancel").on("click", function () {
+    if (merge.step === 2) {
+      $("#merge_step1").prop("hidden", false);
+      $("#merge_step2").prop("hidden", true);
+      $("#merge_next").text("Next");
+      merge.step = 1;
+      return;
+    }
+    location.hash = "#/view/" + merge.master.item_id;
+  });
+  $("#merge_next").on("click", function () {
+    var records = $.grep(merge.chosen, function (r) { return merge.checked[r.item_id]; });
+    if (!records.length) { showToast("Choose at least one record to merge", true); return; }
+    if (merge.step === 1) { showMergeStep2(records); return; }
+    var data = { master: merge.master.item_id, ids: $.map(records, function (r) { return r.item_id; }), values: merge.pick };
+    callApi("item_merge", data, "POST").then(loadItems).then(function () {
+      showToast("Records merged successfully.");
+      location.hash = "#/view/" + merge.master.item_id;
     });
-  }
+  });
 
-  /* ---------- merge ---------- */
-  function showMerge() {
-    var master = current.item, chosen = [], checked = {};
-    F.crumb(TITLE, "#/");
-    var fields = [["name", "Name"], ["type", "Type"], ["description", "Description"], ["unit", "Unit"], ["unit_price", "Unit Price"], ["sku", "SKU"], ["owner", "Product Owner"], ["created_at", "Created Time"]];
-    function show(r, k) {
-      if (k === "owner") return owner();
-      if (k === "unit_price") return F.money(r.unit_price);
-      if (k === "created_at") return F.fmtDate(r.created_at);
-      return r[k] || "";
-    }
-    function head(extra) { return "<thead><tr>" + (extra || "") + fields.map(function (f) { return "<th>" + f[1] + "</th>"; }).join("") + "</tr></thead>"; }
-    function cells(r) { return fields.map(function (f) { return "<td>" + esc(show(r, f[0])) + "</td>"; }).join(""); }
-    $page.html('<div class="full"><div class="full_head"><h2>Merge Service And Part</h2><div class="right"><button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button></div></div><div class="full_body"></div><div class="full_foot"><button type="button" class="btn cancel">Cancel</button><button type="button" class="btn green next">Next</button></div></div>');
-    var $b = $page.find(".full_body"), step = 1, pick = {};
-    function step1() {
-      step = 1;
-      $page.find(".next").text("Next");
-      $b.html('<h3>Master Record</h3><div class="mtbl_wrap"><table class="mtbl">' + head() + "<tbody><tr>" + cells(master) + '</tr></tbody></table></div><h3>Records to be merged</h3><p class="lead">The duplicate records matching your criteria are listed below. Choose the records (up to five) that you want to merge with the master record. The addresses, notes, and other related lists of the chosen records will be transferred to the master record. The master record will retain the Created By value.</p><div class="add_rec"><span>Add Record</span><span class="search_box"><input class="inp" placeholder="Search By Name"><i class="bi bi-search"></i></span></div><div class="mtbl_wrap"><table class="mtbl rows">' + head('<th class="c"></th>') + "<tbody></tbody></table></div>");
-      var $in = $b.find(".search_box .inp");
-      function search() {
-        var term = $in.val().trim().toLowerCase();
-        if (!term) { F.closeMenu(); return; }
-        var ids = chosen.map(function (c) { return c.item_id; });
-        var found = data.items.filter(function (r) {
-          return r.type === master.type && r.item_id != master.item_id && ids.indexOf(r.item_id) < 0 && r.name.toLowerCase().indexOf(term) >= 0;
-        });
-        F.menu($in, found.map(function (r) {
-          return { label: r.name, fn: function () {
-            if (chosen.length >= 5) { F.toast("You can merge up to five records", true); return; }
-            chosen.push(r); checked[r.item_id] = true; $in.val(""); rowsDraw();
-          } };
-        }), { width: "anchor", empty: 'No results found for "' + $in.val().trim() + '"' });
-        $in.trigger("focus");
-      }
-      $in.on("input", search);
-      rowsDraw();
-    }
-    function rowsDraw() {
-      var $tb = $b.find(".rows tbody").empty();
-      if (!chosen.length) { $tb.append('<tr><td class="none" colspan="' + (fields.length + 1) + '">No Records Found</td></tr>'); return; }
-      chosen.forEach(function (r) {
-        var $tr = $('<tr><td class="c"><input type="checkbox"></td>' + cells(r) + "</tr>");
-        $tr.find("input").prop("checked", !!checked[r.item_id]).on("change", function () { checked[r.item_id] = this.checked; });
-        $tb.append($tr);
-      });
-    }
-    function step2(records) {
-      step = 2;
-      pick = {};
-      $page.find(".next").text("Merge");
-      var all = [master].concat(records);
-      var html = '<h3>Choose the values to keep</h3><p class="lead">Select the value of each field that the master record should have after the merge. The other records will be removed.</p><div class="mtbl_wrap"><table class="mtbl"><thead><tr><th>Field</th>' + all.map(function (r, i) { return "<th>" + (i ? "Record " + i : "Master Record") + "</th>"; }).join("") + "</tr></thead><tbody>";
-      fields.filter(function (f) { return ["name", "description", "unit", "unit_price", "sku"].indexOf(f[0]) >= 0; }).forEach(function (f) {
-        pick[f[0]] = master.item_id;
-        html += "<tr><td>" + f[1] + "</td>" + all.map(function (r, i) {
-          return '<td><label><input type="radio" name="' + f[0] + '" value="' + r.item_id + '"' + (i ? "" : " checked") + "> " + esc(show(r, f[0]) || "-") + "</label></td>";
-        }).join("") + "</tr>";
-      });
-      $b.html(html + "</tbody></table></div>");
-      $b.find("input[type=radio]").on("change", function () { pick[this.name] = this.value; });
-    }
-    step1();
-    $page.find(".help_link").on("click", F.help);
-    $page.find(".cancel").on("click", function () {
-      if (step === 2) { step1(); return; }
-      location.hash = "#/view/" + master.item_id;
-    });
-    $page.find(".next").on("click", function () {
-      var records = chosen.filter(function (r) { return checked[r.item_id]; });
-      if (!records.length) { F.toast("Choose at least one record to merge", true); return; }
-      if (step === 1) { step2(records); return; }
-      F.api("item_merge", { master: master.item_id, ids: records.map(function (r) { return r.item_id; }), values: pick }).then(load).then(function () {
-        F.toast("Records merged successfully.");
-        location.hash = "#/view/" + master.item_id;
-      });
-    });
-  }
 
-  /* ---------- import ---------- */
-  function parseCsv(txt) {
-    var rows = [], row = [], cell = "", q = false;
-    txt = txt.replace(/^﻿/, "");
-    for (var i = 0; i < txt.length; i++) {
-      var c = txt[i];
-      if (q) {
-        if (c === '"' && txt[i + 1] === '"') { cell += '"'; i++; }
-        else if (c === '"') q = false;
+  /* ==========================================================
+     8. IMPORT PAGE
+     ========================================================== */
+
+  // splits the text of a .csv file into rows of cells (understands "quoted, cells")
+  function parseCsv(text) {
+    var rows = [], row = [], cell = "", inQuotes = false;
+    text = text.replace(/^﻿/, "");
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inQuotes) {
+        if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+        else if (c === '"') inQuotes = false;
         else cell += c;
-      } else if (c === '"') q = true;
+      } else if (c === '"') inQuotes = true;
       else if (c === ",") { row.push(cell); cell = ""; }
       else if (c === "\n" || c === "\r") {
-        if (c === "\r" && txt[i + 1] === "\n") i++;
+        if (c === "\r" && text[i + 1] === "\n") i++;
         row.push(cell); cell = ""; rows.push(row); row = [];
       } else cell += c;
     }
     if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
-    return rows.filter(function (r) { return r.some(function (x) { return x.trim() !== ""; }); });
+    return rows.filter(function (r) { return r.join("").trim() !== ""; });
   }
 
   function showImport() {
-    current = null;
-    F.crumb(TITLE, "#/");
-    var file = null, rows = null, step = 1, map = {};
-    var FIELDS = [["name", "Name", true], ["type", "Type", true], ["description", "Description"], ["unit", "Unit"], ["unit_price", "Unit Price"], ["sku", "SKU"]];
-    $page.html('<div class="full"><div class="full_head"><h2>Import Data</h2><div class="right"><button type="button" class="btn cancel">Cancel</button><button type="button" class="btn green next" disabled>Next</button></div></div><div class="full_body"><div class="steps"><span data-s="1"><b>1</b>Upload your file</span><i class="bi bi-chevron-right"></i><span data-s="2"><b>2</b>Map Your Data</span><i class="bi bi-chevron-right"></i><span data-s="3"><b>3</b>Completed</span></div><div class="imp_body"></div></div></div>');
-    var $b = $page.find(".imp_body");
-    function mark() {
-      $page.find(".steps span").removeClass("on").filter('[data-s="' + step + '"]').addClass("on");
-      $page.find(".next").text(step === 2 ? "Import" : "Next").toggle(step < 3).prop("disabled", step === 1 && !rows);
-      $page.find(".cancel").toggle(step < 3);
+    imp = { file: null, rows: null, step: 1, map: {} };
+    $("#csv_name").text("Drag and drop your file here");
+    showImportStep(1);
+  }
+  function showImportStep(step) {
+    imp.step = step;
+    $("#import_step1").prop("hidden", step !== 1);
+    $("#import_step2").prop("hidden", step !== 2);
+    $("#import_step3").prop("hidden", step !== 3);
+    $(".steps span").removeClass("on").filter("[data-step='" + step + "']").addClass("on");
+    $("#import_next").text(step === 2 ? "Import" : "Next").toggle(step < 3).prop("disabled", step === 1 && !imp.rows);
+    $("#import_cancel").toggle(step < 3);
+  }
+
+  // a file was chosen or dropped
+  function takeCsv(file) {
+    if (!file) return;
+    if (!/\.csv$/i.test(file.name)) { showToast("Only .csv files are supported", true); return; }
+    if (file.size > 5 * 1024 * 1024) { showToast("File size should not exceed 5MB", true); return; }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var rows = parseCsv(String(reader.result));
+      if (rows.length < 2) { showToast("The file has no records to import", true); return; }
+      imp.file = file;
+      imp.rows = rows;
+      $("#csv_name").text(file.name + " (" + (rows.length - 1) + " records)");
+      showImportStep(1);
+    };
+    reader.readAsText(file);
+  }
+  $("#btn_choose_csv").on("click", function () { $("#csv_picker")[0].click(); });
+  $("#csv_picker").on("change", function () { takeCsv(this.files[0]); this.value = ""; });
+  $("#import_drop").on("dragover", function (e) { e.preventDefault(); $(this).addClass("over"); })
+    .on("dragleave", function () { $(this).removeClass("over"); })
+    .on("drop", function (e) { e.preventDefault(); $(this).removeClass("over"); takeCsv(e.originalEvent.dataTransfer.files[0]); });
+  $("#btn_sample").on("click", function () {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["Name,Type,Description,Unit,Unit Price,SKU\n"], { type: "text/csv" }));
+    a.download = "services_and_parts_sample.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  // step 2: one drop-down per field, pre-selected when a column has the same name
+  function showMapStep() {
+    var headers = $.map(imp.rows[0], function (h) { return $.trim(h); });
+    $(".map_select").each(function () {
+      var $select = $(this);
+      var field = $select.data("field");
+      var label = $select.closest("tr").children("td").first().text().replace("*", "").trim().toLowerCase();
+      $select.empty().append("<option value=''>-None-</option>");
+      $.each(headers, function (i, h) { if (h) $select.append($("<option></option>").val(h).text(h)); });
+      var same = $.grep(headers, function (h) { return h.toLowerCase() === label; })[0];
+      $select.val(same || "");
+    });
+    showImportStep(2);
+  }
+  function runImport() {
+    var missing = $(".map_select[data-required='1']").filter(function () { return !this.value; }).first();
+    if (missing.length) {
+      showToast("Map the mandatory field: " + missing.closest("tr").children("td").first().text().replace("*", "").trim(), true);
+      return;
     }
-    function take(f) {
-      if (!f) return;
-      if (!/\.csv$/i.test(f.name)) { F.toast("Only .csv files are supported", true); return; }
-      if (f.size > 5 * 1024 * 1024) { F.toast("File size should not exceed 5MB", true); return; }
-      f.text().then(function (t) {
-        var parsed = parseCsv(t);
-        if (parsed.length < 2) { F.toast("The file has no records to import", true); return; }
-        file = f; rows = parsed;
-        upload1();
+    var headers = $.map(imp.rows[0], function (h) { return $.trim(h); });
+    var picked = {};
+    $(".map_select").each(function () { picked[$(this).data("field")] = this.value; });
+    var rows = [];
+    $.each(imp.rows.slice(1), function (i, r) {
+      var o = {};
+      $.each(picked, function (field, header) {
+        o[field] = header ? $.trim(r[headers.indexOf(header)] || "") : "";
       });
-    }
-    function upload1() {
-      step = 1;
-      $b.html('<div class="imp"><div class="imp_cards"><div class="imp_card main_card"><h4>Services And Parts</h4><p>Upload the file you wish to import as Services And Parts</p><button type="button" class="btn green choose">Choose File</button><input type="file" accept=".csv" hidden><small></small></div></div><div class="imp_info"><h4>Import Data</h4>Import your Services And Parts from a file into Zoho FSM.<h4>File Format Supported</h4>.csv<h4>File Size Limit</h4>5MB. Import upto 50000 records in a single import.<h4>Sample File</h4><button type="button" class="link sample">Download sample file</button><h4>Import Tips</h4><b style="font-weight:500">Mandatory Fields</b><ul><li>Import cannot be done without mapping the mandatory field.</li><li>The records will be skipped during import if the mandatory fields are blank in the import file.</li></ul></div></div>');
-      $b.find(".main_card small").text(file ? file.name + " (" + (rows.length - 1) + " records)" : "Drag and drop your file here");
-      $b.find(".choose").on("click", function () { $b.find("input[type=file]")[0].click(); });
-      $b.find("input[type=file]").on("change", function () { take(this.files[0]); });
-      $b.find(".main_card").on("dragover", function (e) { e.preventDefault(); $(this).addClass("over"); })
-        .on("dragleave", function () { $(this).removeClass("over"); })
-        .on("drop", function (e) { e.preventDefault(); $(this).removeClass("over"); take(e.originalEvent.dataTransfer.files[0]); });
-      $b.find(".sample").on("click", function () {
-        var csv = "Name,Type,Description,Unit,Unit Price,SKU\n";
-        var a = document.createElement("a");
-        a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-        a.download = "services_and_parts_sample.csv";
-        a.click();
-        URL.revokeObjectURL(a.href);
+      rows.push(o);
+    });
+    callApi("item_import", { rows: rows }, "POST").then(function (res) {
+      return loadItems().then(function () {
+        $("#import_result").text(res.added + " record(s) imported, " + res.skipped + " skipped.");
+        showImportStep(3);
       });
-      mark();
-    }
-    function mapStep() {
-      step = 2;
-      var headers = rows[0].map(function (h) { return h.trim(); });
-      $b.html('<table class="map_tbl"><thead><tr><th>Field in Services And Parts</th><th>Column in your file</th></tr></thead><tbody></tbody></table>');
-      FIELDS.forEach(function (f) {
-        var auto = headers.filter(function (h) { return h.toLowerCase() === f[1].toLowerCase(); })[0] || null;
-        if (!(f[0] in map)) map[f[0]] = auto;
-        var $tr = $("<tr><td>" + f[1] + (f[2] ? ' <span class="star">*</span>' : "") + "</td><td></td></tr>");
-        F.select($tr.children().eq(1), { options: ["-None-"].concat(headers.filter(function (h) { return h; })), value: map[f[0]], search: true, required: !!f[2], onChange: function (v) { map[f[0]] = v; } });
-        $b.find("tbody").append($tr);
-      });
-      mark();
-    }
-    function run() {
-      var missing = FIELDS.filter(function (f) { return f[2] && !map[f[0]]; });
-      if (missing.length) { F.toast("Map the mandatory field: " + missing[0][1], true); return; }
-      var headers = rows[0].map(function (h) { return h.trim(); });
-      var payload = rows.slice(1).map(function (r) {
-        var o = {};
-        FIELDS.forEach(function (f) { o[f[0]] = map[f[0]] ? (r[headers.indexOf(map[f[0]])] || "").trim() : ""; });
-        return o;
-      });
-      F.api("item_import", { rows: payload }).then(function (res) {
-        load().then(function () {
-          step = 3;
-          $b.html('<div class="done_box"><i class="bi bi-check-circle-fill"></i><h3>Import completed</h3><p></p><button type="button" class="btn green go">View Services And Parts</button></div>');
-          $b.find("p").text(res.added + " record(s) imported, " + res.skipped + " skipped.");
-          $b.find(".go").on("click", function () { location.hash = "#/"; });
-          mark();
-        });
-      });
-    }
-    upload1();
-    $page.find(".next").on("click", function () { if (step === 1) mapStep(); else run(); });
-    $page.find(".cancel").on("click", function () {
-      F.confirm("Exit Data Import?", "Uploaded files will be permanently deleted and data import will be discarded. Do you want to exit?", "Yes, Exit", function () { location.hash = "#/"; });
     });
   }
-
-  /* ---------- routing ---------- */
-  function route() {
-    F.closeMenu();
-    $(".drawer_wrap, .modal_wrap").remove();
-    var m = /^#\/(view|merge)\/(\d+)$/.exec(location.hash);
-    if (m) {
-      loadItem(m[2]).then(function () { if (m[1] === "merge") showMerge(); else showDetail(); }, function () { location.hash = "#/"; });
-    } else if (location.hash === "#/import") showImport();
-    else showList();
-  }
-
-  F.init(TITLE, function () {
-    load().then(function () {
-      $(window).on("hashchange", route);
-      route();
-      F.createItem = function (type) { itemForm("create", type); };
-      var pending = sessionStorage.getItem("fsm_create");
-      if (pending) { sessionStorage.removeItem("fsm_create"); itemForm("create", pending); }
+  $("#import_next").on("click", function () { if (imp.step === 1) showMapStep(); else runImport(); });
+  $("#import_cancel").on("click", function () {
+    askConfirm("Exit Data Import?", "Uploaded files will be permanently deleted and data import will be discarded. Do you want to exit?", "Yes, Exit", function () {
+      location.hash = "#/";
     });
   });
-})(jQuery);
+  $("#import_done").on("click", function () { location.hash = "#/"; });
+
+
+  /* ==========================================================
+     9. ROUTING AND START-UP
+     ========================================================== */
+
+  // shows one of the page sections
+  function showOnly(name) {
+    $("#empty_page").prop("hidden", name !== "empty");
+    $("#list_page").prop("hidden", name !== "list");
+    $("#detail_page").prop("hidden", name !== "detail");
+    $("#merge_page").prop("hidden", name !== "merge");
+    $("#import_page").prop("hidden", name !== "import");
+    var listCrumb = name === "empty" || name === "list";
+    $("#crumb_list").prop("hidden", !listCrumb);
+    $("#crumb_detail").prop("hidden", listCrumb);
+  }
+
+  function showListPage() {
+    current = null;
+    document.title = "Services And Parts - Zoho FSM";
+    if (!items.length) { showOnly("empty"); return; }
+    showOnly("list");
+    drawList();
+  }
+
+  // the address bar decides the page: #/ list, #/view/5 record, #/merge/5, #/import
+  function route() {
+    closePopups();
+    $("#item_drawer, .modal_wrap").prop("hidden", true);
+    var match = /^#\/(view|merge)\/(\d+)$/.exec(location.hash);
+    if (match) {
+      loadItem(match[2]).then(function () {
+        if (match[1] === "merge") { showOnly("merge"); showMerge(); }
+        else { showOnly("detail"); showDetail(); }
+      }, function () { location.hash = "#/"; });
+    } else if (location.hash === "#/import") {
+      current = null;
+      showOnly("import");
+      showImport();
+    } else {
+      showListPage();
+    }
+  }
+  $(window).on("hashchange", route);
+
+  // start: who is signed in -> load the records -> show the right page
+  callApi("me", {}, "GET").then(function (res) {
+    user = res.user;
+    $("#u_name").text(user.full_name);
+    $("#u_id").text("User Id: " + user.id);
+    $("#u_business").text(user.business_name || "My Business");
+    $("#u_email").text(user.email);
+    showUserEverywhere();
+    return loadItems();
+  }).then(function () {
+    route();
+    // Price Books and Contacts send "Service" or "Goods" here to open the create form straight away
+    var pending = sessionStorage.getItem("fsm_create");
+    if (pending) {
+      sessionStorage.removeItem("fsm_create");
+      openForm("create", pending);
+    }
+  });
 
 });

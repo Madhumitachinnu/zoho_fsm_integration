@@ -3,13 +3,14 @@
 header("Content-Type: application/json");
 session_start();
 require "../../../DB/db.php";
+require "../../../DB/tenant.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
   echo json_encode(["success" => false, "message" => "Invalid request"]);
   exit;
 }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   echo json_encode(["success" => false, "message" => "Session expired, please sign in again"]);
   exit;
 }
@@ -42,12 +43,13 @@ if ($country === "" || $state === "" || $currency === "") {
 }
 
 try {
-  $user_id = (int) $_SESSION["user_id"];
-  $save = $conn->prepare("INSERT INTO business (signup_id, business_name, industry, industry_type, country, state, currency) VALUES (?, ?, ?, ?, ?, ?, ?)
+  $user_id = (int) ($_SESSION["org_id"] ?? 0); // the organization (tenant) of the signed-in account
+  $save = $conn->prepare("INSERT INTO business (org_id, business_name, industry, industry_type, country, state, currency) VALUES (?, ?, ?, ?, ?, ?, ?)
     ON DUPLICATE KEY UPDATE business_name = VALUES(business_name), industry = VALUES(industry), industry_type = VALUES(industry_type), country = VALUES(country), state = VALUES(state), currency = VALUES(currency)");
   $save->bind_param("issssss", $user_id, $name, $industry, $industry_type, $country, $state, $currency);
   $save->execute();
   $save->close();
+  sync_org_name($conn, $user_id, $name);
   echo json_encode(["success" => true]);
 } catch (mysqli_sql_exception $e) {
   echo json_encode(["success" => false, "message" => "Something went wrong, please try again"]);

@@ -3,12 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Zoho FSM</title>
+<title>Tax - Zoho FSM</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="tax.css?v=21">
+<link rel="stylesheet" href="tax.css?v=30">
 </head>
 <body>
+  <!-- 1. Round button at the top right: shows your first letter, click to sign out -->
 <button class="avatar" id="avatar"></button>
+
+  <!-- 2. The page: picture on the left, the question on the right -->
 <div class="tax_body">
   <div class="tax_header"></div>
   <main class="tax_container">
@@ -58,7 +61,18 @@
   </main>
   <div class="tax_footer">* Invoicing and Payments in Zoho FSM is powered by Zoho Invoice</div>
 </div>
+
+<!-- 3. One tax row (copied by tax.js when you press New Tax) -->
+<template id="rate_template">
+  <div class="rate_row">
+    <div class="rate_cell"><input type="text" data-field="tax_name" aria-label="Tax Name"><p class="tax_error"></p></div>
+    <div class="rate_cell"><input type="text" data-field="tax_percentage" aria-label="Rate(%)"><p class="tax_error"></p></div>
+    <div class="rate_cell rate_authority"><input type="text" data-field="tax_authority" aria-label="Tax Authority"><p class="tax_error"></p></div>
+    <button type="button" class="rate_remove" aria-label="Remove tax"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="8" cy="8" r="6.5"/><path d="M5 8h6"/></svg></button>
+  </div>
+</template>
+
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="tax.js?v=21"></script>
+<script src="tax.js?v=30"></script>
 </body>
 </html>

@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contacts - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="contacts.css?v=26">
+</head>
+
+<body>
+
+  <!-- =====================================================
+       2. SIDEBAR (the same menu is on every module)
+       ===================================================== -->
+  <aside class="sidebar">
+    <div class="side_logo"><i class="logo_icon"></i><span>Zoho FSM</span></div>
+
+    <nav class="side_menu">
+      <div class="side_group" title="Home">
+        <i class="ico18" style="background-position:-20px -30px"></i><span class="side_label">Home</span>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Inbox">
+          <i class="bi bi-inbox" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Inbox</span>
+        </a>
+        <a class="side_item" href="../../home/dashboard/dashboard.php">
+          <i class="bi bi-speedometer2" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Dashboard</span>
+        </a>
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Reminders">
+          <i class="bi bi-alarm" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Reminders</span>
+        </a>
+      </div>
+
+      <!-- Customers is the open group because we are on Contacts -->
+      <div class="side_group open current" title="Customers">
+        <i class="ico18" style="background-position:-99px -30px"></i><span class="side_label">Customers</span><i
+          class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item active" href="contacts.html">
+          <i class="bi bi-person-lines-fill"
+            style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Contacts</span>
+        </a>
+        <a class="side_item" href="../assets/assets.html">
+          <i class="bi bi-pc-display-horizontal"
+            style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Assets</span>
+        </a>
+        <a class="side_item" href="../../customers/companies/companies.php">
+          <i class="bi bi-buildings" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Companies</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Work Order Management">
+        <i class="ico18" style="background-position:-174px -30px"></i><span class="side_label">Work Order
+          Management</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../work_order_management/requests/requests.html">
+          <i class="ico16" style="background-position:-121px -183px"></i><span>Requests</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/estimates/estimates.html">
+          <i class="ico16" style="background-position:-147px -213px"></i><span>Estimates</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/work_orders/work_orders.php">
+          <i class="bi bi-file-earmark-text" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Work Orders</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/service_appointments/service_appointments.html">
+          <i class="ico16" style="background-position:-199px -183px"></i><span>Service Appointments</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/service_reports/service_reports.php">
+          <i class="bi bi-file-earmark-medical" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Service Reports</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/scheduled_maintenances/scheduled_maintenances.php">
+          <i class="bi bi-calendar-range" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Scheduled Maintenances</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Work Plan">
+        <i class="ico18" style="background-position:-501px -279px"></i><span class="side_label">Work Plan</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Work%20Plan/Dispatch%20Console/dispatch_console.html">
+          <i class="bi bi-columns-gap" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Dispatch Console</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Billing">
+        <i class="ico18" style="background-position:-326px -30px"></i><span class="side_label">Billing</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Catalog &amp; Pricing">
+        <i class="ico18" style="background-position:-128px -281px"></i><span class="side_label">Catalog &amp;
+          Pricing</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html">
+          <i class="ico16" style="background-position:-43px -183px"></i><span>Services And Parts</span>
+        </a>
+        <a class="side_item" href="../../Catalog%20and%20Pricing/Price%20Books/price_books.html">
+          <i class="ico16" style="background-position:-398px -248px"></i><span>Price Books</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Workforce">
+        <i class="ico18" style="background-position:-250px -30px"></i><span class="side_label">Workforce</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../workforce/users/users.php">
+          <i class="bi bi-person-circle" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Users</span>
+        </a>
+        <a class="side_item" href="../../workforce/crew/crew.php">
+          <i class="bi bi-people" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Crew</span>
+        </a>
+        <a class="side_item" href="../../workforce/equipment/equipment.php">
+          <i class="bi bi-tools" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Equipment</span>
+        </a>
+        <a class="side_item" href="../../workforce/attendance/attendance.php">
+          <i class="bi bi-clock-history" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Attendance</span>
+        </a>
+        <a class="side_item" href="../../workforce/time_off/time_off.php">
+          <i class="bi bi-calendar-x" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Time Off</span>
+        </a>
+        <a class="side_item" href="../../workforce/trips/trips.php">
+          <i class="bi bi-signpost-split" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Trips</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Team Hub">
+        <i class="ico18" style="background-position:-318px -280px"></i><span class="side_label">Team Hub</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Reports">
+        <i class="ico18" style="background-position:-403px -30px"></i><span class="side_label">Reports</span>
+      </div>
+      <div class="side_sub"></div>
+    </nav>
+
+    <button type="button" class="side_toggle" id="side_toggle" aria-label="Collapse sidebar"><i></i></button>
+  </aside>
+
+
+  <!-- =====================================================
+       3. TOP BAR
+       ===================================================== -->
+  <header class="topbar">
+    <!-- breadcrumb on the list page -->
+    <div class="crumb" id="crumb_list">
+      <span class="c_root">Customers</span><i class="c_sep"></i><span>Contacts</span>
+    </div>
+    <!-- breadcrumb on the detail page: Contacts becomes a link back to the list -->
+    <div class="crumb" id="crumb_detail" hidden>
+      <span class="c_root">Customers</span><i class="c_sep"></i><a href="#/">Contacts</a>
+    </div>
+
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <button type="button" class="top_btn" id="btn_settings" aria-label="Settings"><i class="i_gear"></i></button>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+
+  <!-- =====================================================
+       4. PAGE CONTENT (only one of these three is shown)
+       ===================================================== -->
+  <main class="main">
+
+    <!-- 4a. Empty state, shown when there are no contacts -->
+    <section class="empty" id="empty_page" hidden>
+      <button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button>
+      <div class="empty_box">
+        <img src="../../../Assets/Contacts/contacts_empty.png" alt="" width="278" height="175">
+        <div class="empty_text">
+          <h1>Contacts</h1>
+          <p>Organize contact information with multiple service locations and billing addresses. Keep a track on all the
+            previous requests, estimates, work orders, and appointments while also staying on top of invoices and
+            payments, ensuring easy management of overdue tasks and pending payments.</p>
+          <div class="empty_actions">
+            <button type="button" class="btn green create_contact">Create Contact</button>
+            <button type="button" class="btn" id="btn_import">Import Data</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4b. List of contacts -->
+    <section class="list" id="list_page" hidden>
+
+      <div class="list_top" id="top_normal">
+        <div class="left">
+          <button type="button" class="icon_btn" id="btn_filter_open" aria-label="Filter"><i class="bi bi-funnel"></i></button>
+          <button type="button" class="view_btn" id="btn_view"><span id="view_label">All Contacts</span><i class="bi bi-chevron-down"></i></button>
+          <button type="button" class="icon_btn sm" id="btn_view_edit" aria-label="Edit view" hidden><i class="bi bi-pencil"></i></button>
+          <button type="button" class="icon_btn sm" id="btn_view_refresh" aria-label="Refresh" hidden><i class="bi bi-arrow-clockwise"></i></button>
+        </div>
+        <div class="right">
+          <button type="button" class="btn green create_contact">Create</button>
+          <button type="button" class="icon_btn" id="btn_list_more" aria-label="More"><i class="bi bi-three-dots-vertical"></i></button>
+          <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
+        </div>
+      </div>
+
+      <div class="list_top" id="top_selected" hidden>
+        <div class="sel_info">
+          <span id="sel_count">0 Records Selected</span>
+          <span class="top_div"></span>
+          <button type="button" class="link" id="btn_clear_selection">Clear Selection</button>
+        </div>
+        <div class="right">
+          <button type="button" class="btn" id="btn_mass_update">Mass Update</button>
+          <button type="button" class="btn red" id="btn_bulk_delete">Delete</button>
+        </div>
+      </div>
+
+      <div class="list_body">
+
+        <div class="filter closed" id="filter">
+          <div class="filter_head">
+            <span>Filter Contacts</span>
+            <button type="button" class="f_toggle" id="btn_filter_toggle" aria-label="Close filter"><i class="bi bi-chevron-left"></i></button>
+          </div>
+
+          <div class="filter_scroll" id="filter_simple">
+            <div class="f_field"><label for="f_name">Full Name</label><input class="inp" id="f_name" data-filter="name" placeholder="Type here"></div>
+            <div class="f_field"><label for="f_email">Email</label><input class="inp" id="f_email" data-filter="email" placeholder="Type here"></div>
+            <div class="f_field"><label for="f_phone">Phone</label><input class="inp" id="f_phone" data-filter="phone" placeholder="Type here"></div>
+            <div class="f_field"><label for="f_mobile">Mobile</label><input class="inp" id="f_mobile" data-filter="mobile" placeholder="Type here"></div>
+            <div class="f_field"><label for="f_company">Company</label><input class="inp" id="f_company" data-filter="company" placeholder="Type here"></div>
+            <button type="button" class="link f_switch" id="btn_adv_on">Switch to Advanced Filter &raquo;</button>
+          </div>
+
+          <div class="filter_adv" id="filter_adv" hidden>
+            <div class="adv_search"><input class="inp" id="adv_search" placeholder="Search" autocomplete="off"></div>
+            <div class="filter_scroll" id="adv_fields"></div>
+            <div class="adv_foot">
+              <button type="button" class="btn" id="adv_clear">Clear</button>
+              <button type="button" class="btn green" id="adv_apply">Apply Filter</button>
+            </div>
+            <button type="button" class="link f_switch" id="btn_adv_off">Switch to Simple Filter &raquo;</button>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="grid_scroll">
+            <table id="contact_table">
+              <colgroup id="col_group"></colgroup>
+              <thead><tr id="head_row"></tr></thead>
+              <tbody id="contact_rows"></tbody>
+            </table>
+            <div class="grid_none" id="no_rows" hidden>No Records Found</div>
+          </div>
+
+          <div class="grid_foot">
+            <span class="total">Total records : <b id="total_count" title="Click to show the count">###</b></span>
+            <div class="pager">
+              <button type="button" class="prev" id="btn_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+              <span class="num" id="page_number">1</span>
+              <button type="button" class="next" id="btn_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <select class="per_btn" id="per_page" aria-label="Records per page">
+              <option value="10">10 Records per page</option>
+              <option value="20">20 Records per page</option>
+              <option value="30">30 Records per page</option>
+              <option value="40">40 Records per page</option>
+              <option value="50">50 Records per page</option>
+              <option value="100">100 Records per page</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4c. One contact -->
+    <section class="dt" id="detail_page" hidden>
+      <div class="dt_head">
+        <div class="dt_title">
+          <h1 id="d_name"></h1>
+          <div class="dt_meta">
+            <span id="d_meta_email_box"><i class="bi bi-envelope-fill"></i><span id="d_meta_email"></span></span>
+            <span id="d_meta_phone_box"><i class="bi bi-telephone-fill"></i><span id="d_meta_phone"></span></span>
+            <span><i class="bi bi-person-fill"></i><span class="owner_name"></span></span>
+          </div>
+        </div>
+        <div class="dt_acts">
+          <div class="split">
+            <button type="button" class="btn green" id="dt_edit">Edit</button>
+            <button type="button" class="btn green" id="dt_more" aria-label="More actions"><i class="bi bi-chevron-down"></i></button>
+          </div>
+          <button type="button" class="nav_btn" id="dt_prev" aria-label="Previous contact"><i class="bi bi-chevron-left"></i></button>
+          <button type="button" class="nav_btn" id="dt_next" aria-label="Next contact"><i class="bi bi-chevron-right"></i></button>
+        </div>
+      </div>
+
+      <div class="dt_main">
+        <div class="dt_left">
+          <section class="dt_card">
+            <div class="dt_card_h"><span>Details</span></div>
+            <div class="dt_card_b">
+              <div class="dt_row"><span class="dt_lbl">Email</span><span class="dt_val" id="d_email"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Phone</span><span class="dt_val" id="d_phone"></span></div>
+              <div class="dt_row"><span class="dt_lbl">Mobile</span><span class="dt_val" id="d_mobile"></span></div>
+            </div>
+          </section>
+
+          <section class="dt_card">
+            <div class="dt_card_h"><span>Company</span></div>
+            <div class="dt_card_b"><div class="dt_unlinked" id="d_company">No Company Found</div></div>
+          </section>
+
+          <section class="dt_card">
+            <div class="dt_card_h"><span>Address</span></div>
+            <div class="dt_card_b">
+              <div class="dt_row"><span class="dt_lbl">Service Address</span><span class="dt_val"><b class="blk" id="d_service_name"></b><span class="blk" id="d_service_line"></span></span></div>
+              <div class="dt_row"><span class="dt_lbl">Billing Address</span><span class="dt_val"><b class="blk" id="d_billing_name"></b><span class="blk" id="d_billing_line"></span></span></div>
+            </div>
+          </section>
+
+          <section class="dt_card">
+            <div class="dt_card_h"><span>Invoice Information</span></div>
+            <div class="dt_card_b"><div class="dt_unlinked">Record not linked yet <i class="bi bi-link-45deg"></i></div></div>
+          </section>
+
+          <section class="dt_card">
+            <div class="dt_card_b">
+              <div class="dt_row"><span class="dt_lbl">Owner</span><span class="dt_val"><b class="blk owner_name"></b><span class="blk owner_email"></span></span></div>
+              <div class="dt_row"><span class="dt_lbl">Created By</span><span class="dt_val"><b class="blk owner_name"></b><span class="blk" id="d_created"></span></span></div>
+              <div class="dt_row"><span class="dt_lbl">Modified By</span><span class="dt_val"><b class="blk owner_name"></b><span class="blk" id="d_modified"></span></span></div>
+            </div>
+          </section>
+        </div>
+
+        <div class="dt_right">
+          <div class="tabs" id="detail_tabs">
+            <button type="button" class="tab on" data-tab="timeline">Timeline</button>
+            <button type="button" class="tab" data-tab="insights">Insights</button>
+            <button type="button" class="tab" data-tab="addresses">Addresses</button>
+            <button type="button" class="tab" data-tab="notes">Notes</button>
+            <button type="button" class="tab" data-tab="attachments">Attachments</button>
+            <button type="button" class="tab" data-tab="related" id="tab_btn_related" hidden>Related list</button>
+            <button type="button" class="tab" data-tab="billing" id="tab_btn_billing" hidden>Billing</button>
+            <button type="button" class="tab tab_more" id="btn_more_tabs" aria-label="More tabs"><i class="bi bi-three-dots"></i></button>
+          </div>
+
+          <div class="tab_body">
+            <div id="tab_timeline">
+              <div class="tab_top">
+                <p class="desc">All the actions and events related to this Contact are recorded in a chronological order.</p>
+                <div class="right">
+                  <select class="dd" id="tl_type" aria-label="Updates">
+                    <option>Show all updates</option>
+                    <option>Contact created</option>
+                    <option>Contact updated</option>
+                    <option>Note</option>
+                    <option>Address</option>
+                    <option>Attachment</option>
+                  </select>
+                  <select class="dd" id="tl_range" aria-label="Time range">
+                    <option>All Time</option>
+                    <option>Last 7 days</option>
+                    <option>Last 30 days</option>
+                    <option>Last 12 months</option>
+                  </select>
+                </div>
+              </div>
+              <div id="tl_list"></div>
+            </div>
+
+            <div id="tab_insights" hidden>
+              <div class="tab_top">
+                <p class="desc">Monitor the data of this contact in real time.</p>
+                <div class="right">
+                  <select class="dd" id="ins_range" aria-label="Period">
+                    <option>This Month</option>
+                    <option>Last Month</option>
+                    <option>This Year</option>
+                    <option>Last Year</option>
+                    <option>All Time</option>
+                  </select>
+                  <button type="button" class="icon_btn sm" id="ins_refresh" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+                </div>
+              </div>
+              <div class="ins_grid">
+                <div class="ins_card"><span>Open Requests</span><b>0</b></div>
+                <div class="ins_card"><span>Open Estimates</span><b>0</b></div>
+                <div class="ins_card"><span>Open Work Orders</span><b>0</b></div>
+                <div class="ins_card"><span>Open Service Appointments</span><b>0</b></div>
+                <div class="ins_card"><span>Overdue Work Orders</span><b>0</b></div>
+                <div class="ins_card"><span>Overdue Service Appointments</span><b>0</b></div>
+                <div class="ins_card"><span>Overdue Invoices</span><b>0</b></div>
+                <div class="ins_card"><span>Amount Generated</span><b>0.00</b></div>
+              </div>
+            </div>
+
+            <div id="tab_addresses" hidden>
+              <div class="rel">
+                <div class="rel_head"><span>Addresses</span><button type="button" class="link" id="dt_add_addr"><i class="bi bi-plus-lg"></i> Create</button></div>
+                <div class="tbl_scroll">
+                  <table class="tab_tbl" id="address_table">
+                    <thead><tr><th>Address Name</th><th>Street 1</th><th>Street 2</th><th>City</th><th>State</th><th>Country</th><th>Zip Code</th><th>Tax Name</th><th></th></tr></thead>
+                    <tbody id="address_rows"></tbody>
+                  </table>
+                </div>
+                <div class="none" id="no_addresses" hidden>No Records Found</div>
+              </div>
+              <div class="rel">
+                <div class="rel_head"><span>Invoice Addresses</span></div>
+                <div class="none">Record not linked yet<br><span class="link_like"><i class="bi bi-link-45deg"></i> Link Record</span></div>
+              </div>
+            </div>
+
+            <div id="tab_notes" hidden>
+              <div class="blank" id="notes_blank">
+                <h3>Notes</h3>
+                <p>Add additional information you want to include regarding this contact. Include attachments that provide context and document decisions, changes, and communications, ensuring everyone is on the same page.</p>
+                <button type="button" class="btn green add_note">Add Notes</button>
+              </div>
+              <div id="notes_box" hidden>
+                <div class="note_tools">
+                  <button type="button" class="icon_btn sm" id="btn_note_search" aria-label="Search notes"><i class="bi bi-search"></i></button>
+                  <input class="inp" id="note_search" placeholder="Search" hidden>
+                  <select class="dd" id="note_date" aria-label="Date">
+                    <option value="All">Date</option>
+                    <option value="Today">Today</option>
+                    <option value="Last 7 days">Last 7 days</option>
+                    <option value="Last 30 days">Last 30 days</option>
+                  </select>
+                  <select class="dd" id="note_users" aria-label="Users">
+                    <option value="All">Users</option>
+                    <option value="Me">Me</option>
+                  </select>
+                  <button type="button" class="btn green add_note">Add Note</button>
+                </div>
+                <div id="note_list"></div>
+              </div>
+            </div>
+
+            <div id="tab_attachments" hidden>
+              <div class="blank" id="files_blank">
+                <h3>Attachments</h3>
+                <p>View, upload, and manage all attachments related to this contact in one place.</p>
+                <button type="button" class="btn green add_file">Add Attachment</button>
+              </div>
+              <div id="files_box" hidden>
+                <div class="tab_top"><div class="right"><button type="button" class="btn green add_file">Add Attachment</button></div></div>
+                <table class="tab_tbl">
+                  <thead><tr><th>File Name</th><th>Size</th><th>Attached On</th><th></th></tr></thead>
+                  <tbody id="file_rows"></tbody>
+                </table>
+              </div>
+              <input type="file" id="file_picker" multiple hidden>
+            </div>
+
+            <div id="tab_related" hidden>
+              <div class="rel"><div class="rel_head"><span>Requests</span><button type="button" class="link rel_create"><i class="bi bi-plus-lg"></i> Create</button></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Estimates</span><button type="button" class="link rel_create"><i class="bi bi-plus-lg"></i> Create</button></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Work Orders</span><button type="button" class="link rel_create"><i class="bi bi-plus-lg"></i> Create</button></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Service Appointments</span><button type="button" class="link rel_create"><i class="bi bi-plus-lg"></i> Create</button></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Assets</span><button type="button" class="link rel_create"><i class="bi bi-plus-lg"></i> Create</button></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Scheduled Maintenances</span><button type="button" class="link rel_create"><i class="bi bi-plus-lg"></i> Create</button></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Tasks</span><button type="button" class="link rel_create"><i class="bi bi-plus-lg"></i> Create</button></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Reminders</span><button type="button" class="link rel_create"><i class="bi bi-plus-lg"></i> Create</button></div><div class="none">No Records Found</div></div>
+            </div>
+
+            <div id="tab_billing" hidden>
+              <div class="rel"><div class="rel_head"><span>Invoices</span></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Payments</span></div><div class="none">No Records Found</div></div>
+              <div class="rel"><div class="rel_head"><span>Retainer Invoices</span></div><div class="none">No Records Found</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4d. Merge -->
+    <section class="full" id="merge_page" hidden>
+      <div class="full_head">
+        <h2 id="merge_title">Merge Contact</h2>
+      </div>
+      <div class="full_body">
+        <div id="merge_step1">
+          <h3 class="mh">Master Record</h3>
+          <div class="mtbl_wrap">
+            <table class="mtbl">
+              <thead><tr><th>Full Name</th><th>Company</th><th>Email</th><th>Mobile</th><th>Phone</th><th>Contact Owner</th><th>Created Time</th></tr></thead>
+              <tbody id="merge_master"></tbody>
+            </table>
+          </div>
+          <h3 class="mh">Records to be merged</h3>
+          <p class="lead">Choose up to five records that you want to merge with the master record. Their addresses, notes, attachments and timeline will be moved to the master record, and the chosen records will be deleted.</p>
+          <div class="add_rec">
+            <span>Add Record</span>
+            <span class="search_box"><input class="inp" id="merge_search" placeholder="Search By Name Or Email" autocomplete="off"></span>
+            <div class="ac_list" id="merge_results" hidden></div>
+          </div>
+          <div class="mtbl_wrap">
+            <table class="mtbl">
+              <thead><tr><th class="c"><input type="checkbox" id="merge_all" aria-label="Select all"></th><th>Full Name</th><th>Company</th><th>Email</th><th>Mobile</th><th>Phone</th><th>Contact Owner</th><th>Created Time</th></tr></thead>
+              <tbody id="merge_rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="merge_step2" hidden>
+          <div class="mg_head"><b>Master Record</b><span id="mg_master_name"></span></div>
+          <div class="mtbl_wrap"><table class="mtbl mg_tbl" id="merge_pick"></table></div>
+        </div>
+      </div>
+      <div class="full_foot">
+        <button type="button" class="btn" id="merge_cancel">Cancel</button>
+        <button type="button" class="btn" id="merge_back" hidden>Previous</button>
+        <button type="button" class="btn green" id="merge_next">Next</button>
+      </div>
+    </section>
+
+    <!-- 4e. Import -->
+    <section class="full" id="import_page" hidden>
+      <div class="full_head">
+        <h2>Import Data</h2>
+        <div class="right">
+          <a class="link" href="#/import-history">View Import History</a>
+          <button type="button" class="btn" id="import_cancel">Cancel</button>
+          <button type="button" class="btn" id="import_prev" hidden>Previous</button>
+          <button type="button" class="btn green" id="import_next" disabled>Next</button>
+        </div>
+      </div>
+      <div class="full_body">
+        <div class="steps">
+          <span data-step="1" class="on"><b>1</b>Upload your file</span><i class="bi bi-chevron-right"></i>
+          <span data-step="2"><b>2</b>Map Your Data</span><i class="bi bi-chevron-right"></i>
+          <span data-step="3"><b>3</b>Completed</span>
+        </div>
+
+        <div class="imp_body">
+          <div class="imp" id="import_step1">
+            <div class="imp_cards">
+              <div class="imp_card" data-kind="contacts">
+                <h4>Contacts</h4>
+                <p>Upload the file you wish to import as Contacts</p>
+                <div class="imp_pick"><button type="button" class="btn green btn_choose">Choose File</button><small>Drag and drop your file here</small></div>
+                <div class="imp_file" hidden>
+                  <div class="file_pill"><i class="bi bi-file-earmark-text"></i><span class="fn"></span><small class="fs"></small><button type="button" class="rm_file" aria-label="Remove file"><i class="bi bi-x-lg"></i></button></div>
+                  <div class="imp_charset">Character Encoding: <b>ISO-8859-1 (Western Europe)</b></div>
+                  <div class="imp_mode">
+                    <h5>How do you want to import records in the file?</h5>
+                    <label class="rd"><input type="radio" name="imp_mode" value="add" checked> Add as new Contacts</label>
+                    <div class="rd_sub" id="mode_add_sub">Skip existing Contacts based on
+                      <select class="inp" id="imp_skip_by"><option value="">None</option><option value="contact_id">Contact Id</option><option value="email">Email</option></select>
+                    </div>
+                    <label class="rd"><input type="radio" name="imp_mode" value="update"> Update existing Contacts only</label>
+                    <label class="rd"><input type="radio" name="imp_mode" value="both"> Both</label>
+                    <div class="rd_sub" id="mode_find_sub" hidden>Find existing Contacts based on
+                      <select class="inp" id="imp_find_by"><option value="contact_id">Contact Id</option><option value="email">Email</option></select>
+                      <label class="ck"><input type="checkbox" id="imp_keep_empty" checked> Don't update empty values for existing Contacts</label>
+                    </div>
+                  </div>
+                </div>
+                <input type="file" class="csv_input" accept=".csv" hidden>
+              </div>
+              <div class="imp_card" data-kind="addresses">
+                <h4>Addresses</h4>
+                <p>Upload the file you wish to import as Addresses for Contacts</p>
+                <div class="imp_pick"><button type="button" class="btn btn_choose">Choose File</button><small>Drag and drop your file here</small></div>
+                <div class="imp_file" hidden><div class="file_pill"><i class="bi bi-file-earmark-text"></i><span class="fn"></span><small class="fs"></small><button type="button" class="rm_file" aria-label="Remove file"><i class="bi bi-x-lg"></i></button></div></div>
+                <input type="file" class="csv_input" accept=".csv" hidden>
+              </div>
+              <div class="imp_card" data-kind="notes">
+                <h4>Notes</h4>
+                <p>Upload the file you wish to import as Notes for Contacts</p>
+                <div class="imp_pick"><button type="button" class="btn btn_choose">Choose File</button><small>Drag and drop your file here</small></div>
+                <div class="imp_file" hidden><div class="file_pill"><i class="bi bi-file-earmark-text"></i><span class="fn"></span><small class="fs"></small><button type="button" class="rm_file" aria-label="Remove file"><i class="bi bi-x-lg"></i></button></div></div>
+                <input type="file" class="csv_input" accept=".csv" hidden>
+              </div>
+            </div>
+            <div class="imp_info">
+              <h4 class="first">Import Data</h4>
+              <p>Upload your data files, then map your data fields to the Zoho FSM fields and then proceed with the import.</p>
+              <p>Once the data import is complete, a summary of the import is available in the import history.</p>
+              <ul class="imp_facts">
+                <li>File Format Supported - <b>.csv</b></li>
+                <li>File Size Limit - <b>5MB</b></li>
+                <li>Import upto 50000 records in a single import</li>
+                <li><button type="button" class="link" id="btn_sample">Sample_file.csv</button> <i class="bi bi-download"></i></li>
+              </ul>
+              <h4>Import Tips</h4>
+              <h5>Mandatory Fields</h5>
+              <ul>
+                <li>Import cannot be done without mapping the mandatory field (Last Name).</li>
+                <li>The records will be skipped during import if the mandatory fields are blank in the import file.</li>
+              </ul>
+              <h5>Addresses Import</h5>
+              <ul>
+                <li>Addresses can be imported to Contacts along with the Contacts data or separately.</li>
+                <li>Contact ID is a mandatory field to be mapped.</li>
+                <li>The data import file should contain, as a column, the Contact ID of the Contacts. This field is required to link the Addresses to the Contacts.</li>
+              </ul>
+              <h5>Notes Import</h5>
+              <ul>
+                <li>Notes can be imported to Contacts along with the Contacts data or separately.</li>
+                <li>Parent ID is a mandatory field to be mapped.</li>
+                <li>The data import file should contain, as a column, the Parent ID of the Contacts. This field is required to link the Notes to the Contacts.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div id="import_step2" hidden>
+            <div class="map_bar">
+              <select class="inp" id="map_module" aria-label="Module"></select>
+              <span class="map_counts">Total Fields - <b id="map_total">0</b> | Mapped - <b id="map_mapped">0</b> | Unmapped - <b id="map_unmapped">0</b></span>
+              <span class="map_links"><button type="button" class="link" id="map_reset">Reset Field Mapping</button><button type="button" class="link" id="map_auto">Apply Auto Mapping</button></span>
+            </div>
+            <div class="map_wrap">
+              <table class="map_tbl">
+                <thead><tr><th>Fields In FSM</th><th>Columns In File</th><th>Replace Empty Value</th><th>Sample Data From File</th></tr></thead>
+                <tbody id="map_rows"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="import_step3" hidden>
+            <div class="done_box">
+              <i class="bi bi-check-circle-fill"></i>
+              <h3>We have initiated the Data Import</h3>
+              <p>The import has been processed. You can check the status and details of this import in the import history.</p>
+              <p class="done_result" id="import_result"></p>
+              <div class="done_btns">
+                <button type="button" class="btn" id="import_done">Back to Contacts</button>
+                <button type="button" class="btn green" id="import_history">View Import History</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4f. Import history -->
+    <section class="full" id="history_page" hidden>
+      <div class="full_head">
+        <h2>Data Import</h2>
+        <div class="right"><button type="button" class="btn green" id="history_import">Import Data</button></div>
+      </div>
+      <div class="full_body">
+        <div class="hist_tools">
+          <input class="inp" id="hist_search" placeholder="Search" autocomplete="off">
+          <button type="button" class="link" id="hist_refresh"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+        </div>
+        <div class="mtbl_wrap">
+          <table class="mtbl">
+            <thead><tr><th>File Name</th><th>Module</th><th>Imported On</th><th>Imported By</th><th>Status</th><th>Total</th></tr></thead>
+            <tbody id="hist_rows"></tbody>
+          </table>
+        </div>
+        <div class="none" id="hist_none" hidden><b>No Imports Available</b><br>There are currently no data import records to display.</div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- =====================================================
+       5. SMALL POP-UP MENUS (shown next to the button that opens them)
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">CUSTOMERS</div>
+    <div class="pop_item" id="quick_contact">Contact</div>
+  </div>
+
+  <div class="pop pop_views" id="pop_view" hidden>
+    <input class="inp" id="view_search" placeholder="Search" autocomplete="off">
+    <div id="view_items"></div>
+    <div class="pop_item create_view" id="btn_new_view"><i class="bi bi-plus-lg"></i> Create Custom View</div>
+  </div>
+
+  <div class="pop" id="pop_more" hidden>
+    <div class="pop_item" id="more_owner">Change Owner</div>
+    <div class="pop_item" id="more_delete">Delete</div>
+    <div class="pop_item" id="more_merge">Merge Contact</div>
+  </div>
+
+  <div class="pop" id="pop_list_more" hidden>
+    <div class="pop_item" id="more_import">Import Data</div>
+  </div>
+
+  <div class="pop" id="pop_col_menu" hidden>
+    <div class="pop_item" id="col_manage">Manage Column</div>
+    <div class="pop_item" id="col_reset">Reset Column Size</div>
+    <div class="pop_item" id="col_wrap">Wrap Text</div>
+  </div>
+
+  <div class="pop" id="pop_tabs" hidden>
+    <div class="pop_item" data-tab="related">Related List</div>
+    <div class="pop_item" data-tab="billing">Billing</div>
+  </div>
+
+  <div class="pop pop_cols" id="pop_cols" hidden>
+    <h4>Manage Column</h4>
+    <input class="inp" id="cols_search" placeholder="Search" autocomplete="off">
+    <div class="cols_list" id="cols_list"></div>
+    <div class="cols_foot"><button type="button" class="btn" id="cols_cancel">Cancel</button><button type="button" class="btn green" id="cols_apply">Apply</button></div>
+  </div>
+
+  <div class="pop pop_dd" id="pop_dd" hidden></div>
+
+
+  <!-- =====================================================
+       6. CREATE / EDIT CONTACT (slides in from the right)
+       ===================================================== -->
+  <div class="drawer_wrap ct_drawer" id="contact_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Contact">
+      <div class="drawer_head">
+        <h2 id="drawer_title">Create Contact</h2>
+        <div class="head_extra"></div>
+        <button type="button" class="x" id="drawer_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <div class="drawer_body">
+        <div class="invoice_banner" id="invoice_banner">
+          <span>Quickly import Contacts that are already present in Zoho Invoice by clicking here.</span>
+          <button type="button" class="btn" id="btn_invoice_import">Import</button>
+        </div>
+
+        <div class="sec_title">Contact Details</div>
+
+        <div class="row">
+          <label for="salutation">Salutation</label>
+          <div class="field">
+            <div class="lk_wrap">
+              <input class="inp dd_input" id="salutation" placeholder="Select" autocomplete="off" readonly>
+              <i class="bi bi-caret-down-fill dd_caret"></i>
+              <div class="ac_list" id="sal_list" hidden></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="first_name">First Name</label>
+          <div class="field">
+            <input class="inp" id="first_name" maxlength="40" autocomplete="off">
+            <div class="err" id="e_first_name" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="last_name">Last Name</label>
+          <div class="field">
+            <input class="inp req" id="last_name" maxlength="80" autocomplete="off" aria-required="true">
+            <div class="err" id="e_last_name" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="email">Email</label>
+          <div class="field">
+            <input class="inp" id="email" maxlength="150" autocomplete="off">
+            <div class="err" id="e_email" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="phone">Phone</label>
+          <div class="field">
+            <input class="inp" id="phone" maxlength="30" autocomplete="off">
+            <div class="err" id="e_phone" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="mobile">Mobile</label>
+          <div class="field">
+            <input class="inp" id="mobile" inputmode="numeric" autocomplete="off">
+            <div class="err" id="e_mobile" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="company">Company</label>
+          <div class="field">
+            <div class="lk">
+              <input class="inp" id="company" list="company_list" maxlength="150" placeholder="Search Company" autocomplete="off"><datalist id="company_list"></datalist>
+              <button type="button" class="lk_btn" disabled aria-label="Company lookup"><i class="bi bi-buildings"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="price_book">Price Book</label>
+          <div class="field">
+            <div class="lk_wrap">
+              <input class="inp" id="price_book" placeholder="Search Price Book" autocomplete="off">
+              <button type="button" class="pb_x" id="price_book_x" aria-label="Clear price book" hidden><i class="bi bi-x-lg"></i></button>
+              <div class="ac_list" id="book_list" hidden></div>
+            </div>
+            <div class="err" id="e_price_book_id" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="sec_title sec_gap">Address</div>
+
+        <div class="row">
+          <label for="pick_service">Service Address</label>
+          <div class="field">
+            <div class="lk_wrap" id="box_service">
+              <div class="lk">
+                <input class="inp lk_addr" id="pick_service" data-kind="service" autocomplete="off">
+                <button type="button" class="lk_btn lk_btn_addr" data-kind="service" aria-label="Select service address"><i class="bi bi-geo-alt"></i></button>
+              </div>
+              <div class="ac_list" id="addr_list_service" hidden></div>
+            </div>
+            <div class="addr_card" id="card_service" hidden>
+              <div class="ac_text" id="card_service_text"></div>
+              <button type="button" class="ac_x" data-kind="service" data-act="clear" aria-label="Clear service address"><i class="bi bi-x-lg"></i></button>
+              <div class="ac_tools">
+                <button type="button" data-kind="service" data-act="change" aria-label="Change address" title="Change"><i class="bi bi-arrow-repeat"></i></button>
+                <button type="button" data-kind="service" data-act="edit" aria-label="Edit address" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+                <button type="button" data-kind="service" data-act="new" aria-label="Create new address" title="Create New"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
+            <div class="addr_links" id="links_service" hidden>
+              <button type="button" class="link" data-kind="service" data-act="copy">Copy Billing Address</button>
+            </div>
+            <div class="err" id="e_service_address_id" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="pick_billing">Billing Address</label>
+          <div class="field">
+            <div class="lk_wrap" id="box_billing">
+              <div class="lk">
+                <input class="inp lk_addr" id="pick_billing" data-kind="billing" autocomplete="off">
+                <button type="button" class="lk_btn lk_btn_addr" data-kind="billing" aria-label="Select billing address"><i class="bi bi-geo-alt"></i></button>
+              </div>
+              <div class="ac_list" id="addr_list_billing" hidden></div>
+            </div>
+            <div class="addr_card" id="card_billing" hidden>
+              <div class="ac_text" id="card_billing_text"></div>
+              <button type="button" class="ac_x" data-kind="billing" data-act="clear" aria-label="Clear billing address"><i class="bi bi-x-lg"></i></button>
+              <div class="ac_tools">
+                <button type="button" data-kind="billing" data-act="change" aria-label="Change address" title="Change"><i class="bi bi-arrow-repeat"></i></button>
+                <button type="button" data-kind="billing" data-act="edit" aria-label="Edit address" title="Edit"><i class="bi bi-pencil-fill"></i></button>
+                <button type="button" data-kind="billing" data-act="new" aria-label="Create new address" title="Create New"><i class="bi bi-plus-lg"></i></button>
+              </div>
+            </div>
+            <div class="addr_links" id="links_billing" hidden>
+              <button type="button" class="link" data-kind="billing" data-act="copy">Copy Service Address</button>
+            </div>
+            <div class="err" id="e_billing_address_id" role="alert" hidden></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="drawer_cancel">Cancel</button>
+        <button type="button" class="btn green" id="drawer_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       7. ADD / EDIT ADDRESS (a window)
+       ===================================================== -->
+  <div class="drawer_wrap ct_drawer addr_drawer" id="address_modal" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Address">
+      <div class="drawer_head">
+        <h2 id="address_title">Add Address</h2>
+        <button type="button" class="x" id="address_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="drawer_body">
+        <div class="row"><label for="af_address_name">Address Name</label><div class="field"><input class="inp" id="af_address_name" maxlength="100" autocomplete="off"><div class="err" id="ae_address_name" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_street_1">Street 1</label><div class="field"><input class="inp" id="af_street_1" maxlength="150" autocomplete="off"><div class="err" id="ae_street_1" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_street_2">Street 2</label><div class="field"><input class="inp" id="af_street_2" maxlength="150" autocomplete="off"><div class="err" id="ae_street_2" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_city">City</label><div class="field"><input class="inp" id="af_city" maxlength="100" autocomplete="off"><div class="err" id="ae_city" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_state">State</label><div class="field"><input class="inp" id="af_state" maxlength="100" autocomplete="off"><div class="err" id="ae_state" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_zip_code">Zip Code</label><div class="field"><input class="inp" id="af_zip_code" maxlength="20" autocomplete="off"><div class="err" id="ae_zip_code" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_country">Country</label><div class="field"><input class="inp" id="af_country" maxlength="100" autocomplete="off"><div class="err" id="ae_country" role="alert" hidden></div></div></div>
+        <div class="row">
+          <label for="af_territory">Territory</label>
+          <div class="field">
+            <div class="lk">
+              <input class="inp" id="af_territory" list="af_territory_list" maxlength="100" placeholder="Search Territory" autocomplete="off"><datalist id="af_territory_list"></datalist>
+              <button type="button" class="lk_btn" disabled aria-label="Territory lookup"><i class="bi bi-diagram-3"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label>Geo Code</label>
+          <div class="field">
+            <div class="geo">
+              <input class="inp" id="af_latitude" type="number" step="any" placeholder="Latitude" aria-label="Latitude" autocomplete="off">
+              <input class="inp" id="af_longitude" type="number" step="any" placeholder="Longitude" aria-label="Longitude" autocomplete="off">
+            </div>
+            <div class="err" id="ae_latitude" role="alert" hidden></div>
+            <div class="err" id="ae_longitude" role="alert" hidden></div>
+            <div class="geo_map">
+              <div class="map_tabs">
+                <button type="button" class="on" data-layer="map">Map</button>
+                <button type="button" data-layer="satellite">Satellite</button>
+              </div>
+              <div id="af_map"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="address_cancel">Cancel</button>
+        <button type="button" class="btn green" id="address_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       8. CREATE CUSTOM VIEW (slides in from the right)
+       ===================================================== -->
+  <div class="drawer_wrap ct_drawer" id="view_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Create Custom View">
+      <div class="drawer_head">
+        <h2>Create Custom View</h2>
+        <div class="head_extra"></div>
+        <button type="button" class="x" id="view_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="drawer_body">
+        <div class="sec_title">Name</div>
+        <div class="vw_name"><input class="inp req" id="vw_name" maxlength="150" placeholder="Type here" autocomplete="off"><div class="err" id="e_vw_name" hidden></div></div>
+        <div class="sec_title sec_gap">Criteria</div>
+        <div id="vw_criteria"></div>
+        <button type="button" class="link" id="vw_add_criteria"><i class="bi bi-plus-lg"></i> Add Criteria</button>
+        <div class="sec_title sec_gap">Choose Columns</div>
+        <div class="vw_cols">
+          <div class="vw_pane"><h5>Available Columns</h5><input class="inp" id="vw_col_search" placeholder="Search" autocomplete="off"><div class="vw_list" id="vw_available"></div></div>
+          <div class="vw_pane"><h5>Selected Columns</h5><div class="vw_list" id="vw_selected"></div></div>
+        </div>
+      </div>
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="view_cancel">Cancel</button>
+        <button type="button" class="btn green" id="view_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       9. SELECT ADDRESS WINDOW (opened by the pin buttons)
+       ===================================================== -->
+  <div class="modal_wrap" id="lookup_modal" hidden>
+    <div class="modal addr_modal" role="dialog" aria-modal="true">
+      <div class="am_head">
+        <h3 id="lookup_title">Select Service Address</h3>
+        <button type="button" class="x" id="lookup_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="am_filter">
+        <div class="am_field">
+          <select class="inp sel_native" id="lookup_field" aria-label="Search in">
+            <option value="address_name">Name</option>
+            <option value="street_1">Street 1</option>
+            <option value="street_2">Street 2</option>
+            <option value="city">City</option>
+            <option value="state">State</option>
+            <option value="country">Country</option>
+            <option value="zip_code">Zip Code</option>
+          </select>
+        </div>
+        <input class="inp am_q" id="lookup_search" type="search" autocomplete="off" aria-label="Search addresses">
+      </div>
+      <div class="am_table">
+        <table>
+          <thead>
+            <tr><th>Name</th><th>Street 1</th><th>Street 2</th><th>City</th><th>State</th><th>Country</th><th>Zip Code</th></tr>
+          </thead>
+          <tbody id="lookup_rows"></tbody>
+        </table>
+      </div>
+      <div class="am_foot">
+        <span></span>
+        <span class="pager">
+          <button type="button" id="lookup_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+          <span class="num" id="lookup_page">1</span>
+          <button type="button" id="lookup_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+        </span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       10. SMALL WINDOWS: owner, mass update, note, view type, confirm
+       ===================================================== -->
+  <div class="modal_wrap" id="owner_modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <h3>Change Owner</h3>
+        <div class="f_field"><label for="owner_select">Owner</label><select class="inp" id="owner_select"></select></div>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="owner_cancel">Cancel</button>
+        <button type="button" class="btn green" id="owner_save">Change</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="mass_update_modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mu_title">
+      <div class="modal_body">
+        <h3 id="mu_title">Mass Update</h3>
+        <div class="f_field">
+          <label for="mu_field">Field Name</label>
+          <select class="inp" id="mu_field">
+            <option value="">Select</option>
+            <option value="first_name">First Name</option>
+            <option value="last_name">Last Name</option>
+            <option value="email">Email</option>
+            <option value="salutation">Salutation</option>
+            <option value="phone">Phone</option>
+            <option value="mobile">Mobile</option>
+          </select>
+        </div>
+        <div class="f_field" id="mu_val_wrap" hidden>
+          <label for="mu_val">Field Value</label>
+          <input class="inp" id="mu_val" autocomplete="off">
+          <select class="inp" id="mu_sal" hidden><option value="">-None-</option><option>Mr.</option><option>Mrs.</option><option>Ms.</option><option>Dr.</option><option>Prof.</option></select>
+          <div class="err" id="mu_err" hidden></div>
+        </div>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="mu_cancel">Cancel</button>
+        <button type="button" class="btn green" id="mu_save">Update</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="note_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <h3 id="note_title_text">Add Note</h3>
+        <div class="note_form">
+          <input class="inp" id="n_title" placeholder="Title" maxlength="255" hidden>
+          <textarea class="inp" id="n_body" placeholder="Add a note..."></textarea>
+          <button type="button" class="link" id="btn_add_title"><i class="bi bi-plus-lg"></i> Add Title</button>
+          <h5>Attachments</h5>
+          <div class="drop" id="n_drop">Drag file here or <button type="button" class="link" id="btn_browse">browse</button> to upload<input type="file" id="n_files" multiple hidden></div>
+          <div class="pending_files" id="n_pending"></div>
+        </div>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="note_cancel">Cancel</button>
+        <button type="button" class="btn green" id="note_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="viewtype_modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal_body">
+        <h3>Create Custom View</h3>
+        <label class="rd"><input type="radio" name="vt" value="scratch" checked> Create from Scratch</label>
+        <label class="rd"><input type="radio" name="vt" value="clone"> Clone from Existing</label>
+        <select class="inp" id="vt_source" hidden></select>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="vt_cancel">Cancel</button>
+        <button type="button" class="btn green" id="vt_create">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true">
+      <div class="modal_body">
+        <h3 id="confirm_title">Confirm Delete</h3>
+        <p id="confirm_text"></p>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="confirm_cancel">Cancel</button>
+        <button type="button" class="btn red" id="confirm_ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       10. NOTIFICATIONS AND PROFILE PANELS
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i
+            class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to
+        display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card">
+        <h4 id="u_business"></h4><span id="u_email"></span>
+      </div>
+      <div class="u_card">
+        <h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small>
+      </div>
+      <div class="u_foot">Get Zoho FSM mobile application</div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       11. TOAST (the green / red message at the top)
+       ===================================================== -->
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="contacts.js?v=34"></script>
+</body>
+
+</html>

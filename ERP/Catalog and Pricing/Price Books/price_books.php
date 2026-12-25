@@ -10,10 +10,12 @@ function respond($data) {
 }
 function fail($message) { respond(["success" => false, "message" => $message]); }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   respond(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
 }
-$uid = (int) $_SESSION["user_id"];
+$uid = (int) ($_SESSION["org_id"] ?? 0);      // the organization (tenant): every row is filtered by it
+$sid = (int) $_SESSION["user_id"];              // the signed-in account (signup)
+$me = (int) ($_SESSION["fsm_user_id"] ?? 0);    // the workforce user acting inside the org (users.user_id)
 session_write_close();
 
 require "../../../DB/db.php";
@@ -34,13 +36,13 @@ function new_id() { global $conn; return (int) $conn->insert_id; }
 
 function own_item($id) {
   global $uid;
-  $rows = q("SELECT * FROM catalog_items WHERE item_id = ? AND signup_id = ?", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM catalog_items WHERE item_id = ? AND org_id = ?", [(int) $id, $uid]);
   if (!$rows) fail("Record not found");
   return $rows[0];
 }
 function own_book($id) {
   global $uid;
-  $rows = q("SELECT * FROM price_books WHERE price_book_id = ? AND signup_id = ?", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM price_books WHERE price_book_id = ? AND org_id = ?", [(int) $id, $uid]);
   if (!$rows) fail("Record not found");
   return $rows[0];
 }
@@ -51,6 +53,8 @@ function price_value($v) {
 }
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "price_books", $action);
 
 $writes = ["book_save", "book_delete", "book_active"];
 if (in_array($action, $writes, true)) {
@@ -63,14 +67,14 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name, b.currency FROM signup s LEFT JOIN business b ON b.signup_id = s.signup_id WHERE s.signup_id = ?", [$uid]);
+    $u = q("SELECT s.full_name, s.email, (SELECT name FROM organizations WHERE org_id = s.org_id) AS business_name, b.currency FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
-    respond(["success" => true, "user" => $u[0] + ["id" => $uid]]);
+    respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
   case "books":
     respond(["success" => true,
-      "books" => q("SELECT * FROM price_books WHERE signup_id = ? ORDER BY price_book_id DESC", [$uid]),
-      "items" => q("SELECT item_id, name, unit_price FROM catalog_items WHERE signup_id = ? ORDER BY name", [$uid])]);
+      "books" => q("SELECT * FROM price_books WHERE org_id = ? ORDER BY price_book_id DESC", [$uid]),
+      "items" => q("SELECT item_id, name, unit_price FROM catalog_items WHERE org_id = ? ORDER BY name", [$uid])]);
 
   case "book":
     $book = own_book($_GET["id"] ?? 0);
@@ -82,7 +86,7 @@ try {
     $old = $id ? own_book($id) : null;
     $name = trim((string) ($in["name"] ?? ""));
     if ($name === "" || mb_strlen($name) > 255) fail("Price Book Name is mandatory");
-    if (q("SELECT 1 FROM price_books WHERE signup_id = ? AND name = ? AND price_book_id <> ?", [$uid, $name, $id])) fail("A price book with this name already exists");
+    if (q("SELECT 1 FROM price_books WHERE org_id = ? AND name = ? AND price_book_id <> ?", [$uid, $name, $id])) fail("A price book with this name already exists");
     // the type and the pricing scheme stay as they were created
     if ($old) { $in["type"] = $old["type"]; $in["pricing_scheme"] = $old["pricing_scheme"]; }
     $all = ($in["type"] ?? "") !== "Individual Items";
@@ -136,7 +140,7 @@ try {
       q("UPDATE price_books SET name = ?, description = ?, type = ?, percent_type = ?, percentage = ?, round_off = ?, decimal_places = ?, pricing_scheme = ?, include_discount = ?, modified_at = NOW() WHERE price_book_id = ?", array_merge($vals, [$id]));
       q("DELETE FROM price_book_items WHERE price_book_id = ?", [$id]);
     } else {
-      q("INSERT INTO price_books (name, description, type, percent_type, percentage, round_off, decimal_places, pricing_scheme, include_discount, signup_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", array_merge($vals, [$uid]));
+      q("INSERT INTO price_books (name, description, type, percent_type, percentage, round_off, decimal_places, pricing_scheme, include_discount, org_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", array_merge($vals, [$uid]));
       $id = new_id();
     }
     foreach ($rows as $r) {
@@ -147,7 +151,7 @@ try {
     respond(["success" => true, "id" => $id]);
 
   case "book_delete":
-    foreach ((array) ($in["ids"] ?? []) as $id) q("DELETE FROM price_books WHERE price_book_id = ? AND signup_id = ?", [(int) $id, $uid]);
+    foreach ((array) ($in["ids"] ?? []) as $id) q("DELETE FROM price_books WHERE price_book_id = ? AND org_id = ?", [(int) $id, $uid]);
     respond(["success" => true]);
 
   case "book_active":

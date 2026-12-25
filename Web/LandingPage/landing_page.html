@@ -3,13 +3,35 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zoho FSM</title>
+<title>Zoho FSM - Field Service Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="landing_page.css?v=1">
+<link rel="stylesheet" href="landing_page.css?v=30">
 </head>
 <body>
-<main class="landing_page" id="landing_page"></main>
+
+<!-- 1. Top bar: logo and the two buttons -->
+<header class="top_bar">
+  <img class="fsm_logo" src="../../Assets/SignUp/zoho-fsm-logo.svg" alt="Zoho FSM">
+  <nav class="top_links">
+    <a class="link_plain" href="../SignIn/signin.html">Sign in</a>
+    <a class="link_button" href="../SignUp/signup.html">Start free trial</a>
+  </nav>
+</header>
+
+<!-- 2. Main message -->
+<main class="landing_page" id="landing_page">
+  <h1>Run your field service business from one place</h1>
+  <p class="sub_text">Manage customers, services and parts, price books and your team with Zoho FSM. Try it free for 15 days.</p>
+  <a class="link_button big" href="../SignUp/signup.html">Get started</a>
+  <p class="have_account">Already have an account? <a href="../SignIn/signin.html">Sign in</a></p>
+</main>
+
+<!-- 3. Footer -->
+<footer class="footer_bar">&copy; <span id="year">2026</span>, Zoho Corporation Pvt. Ltd. All Rights Reserved.</footer>
+
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="landing_page.js"></script>
+<script src="landing_page.js?v=30"></script>
 </body>
 </html>

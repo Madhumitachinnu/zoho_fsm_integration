@@ -1,0 +1,4 @@
+/* Workforce > Trips styles */
+.trips-empty-card { max-width: 720px; margin-left: auto; margin-right: auto; }
+.trips-empty-icon { font-size: 56px; opacity: .85; }
+.trips-empty-text { max-width: 520px; font-size: 13.5px; }

@@ -1,0 +1,4 @@
+/* Scheduled Maintenance detail styles */
+.sm-v-sec { font-size: 13px; border-bottom: 1px solid #eef0f4; padding-bottom: 6px; }
+.sm-v-kv > div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px dashed #f1f3f7; font-size: 13px; }
+.sm-v-kv > div:last-child { border-bottom: 0; }

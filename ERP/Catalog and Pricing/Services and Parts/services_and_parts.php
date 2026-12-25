@@ -10,10 +10,12 @@ function respond($data) {
 }
 function fail($message) { respond(["success" => false, "message" => $message]); }
 
-if (empty($_SESSION["user_id"])) {
+if (empty($_SESSION["user_id"]) || empty($_SESSION["org_id"])) {
   respond(["success" => false, "signed_in" => false, "message" => "Session expired, please sign in again"]);
 }
-$uid = (int) $_SESSION["user_id"];
+$uid = (int) ($_SESSION["org_id"] ?? 0);      // the organization (tenant): every row is filtered by it
+$sid = (int) $_SESSION["user_id"];              // the signed-in account (signup)
+$me = (int) ($_SESSION["fsm_user_id"] ?? 0);    // the workforce user acting inside the org (users.user_id)
 session_write_close();
 
 require "../../../DB/db.php";
@@ -39,7 +41,7 @@ function new_id() { global $conn; return (int) $conn->insert_id; }
 
 function own_item($id) {
   global $uid;
-  $rows = q("SELECT * FROM catalog_items WHERE item_id = ? AND signup_id = ?", [(int) $id, $uid]);
+  $rows = q("SELECT * FROM catalog_items WHERE item_id = ? AND org_id = ?", [(int) $id, $uid]);
   if (!$rows) fail("Record not found");
   return $rows[0];
 }
@@ -77,10 +79,12 @@ function price_value($v) {
 }
 
 $action = $_GET["action"] ?? "";
+require_once __DIR__ . "/../../includes/permission_gate.php";
+perm_gate($uid, $me, "services_and_parts", $action);
 
 // file download is the only GET that returns something other than json
 if ($action === "download") {
-  $rows = q("SELECT a.* FROM catalog_attachments a JOIN catalog_items i ON i.item_id = a.item_id WHERE a.attachment_id = ? AND i.signup_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
+  $rows = q("SELECT a.* FROM catalog_attachments a JOIN catalog_items i ON i.item_id = a.item_id WHERE a.attachment_id = ? AND i.org_id = ?", [(int) ($_GET["id"] ?? 0), $uid]);
   if (!$rows || !is_file($FILES_DIR . "/" . $rows[0]["stored_name"] . ".php")) { http_response_code(404); exit("File not found"); }
   header("Content-Type: application/octet-stream");
   header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($rows[0]["file_name"]));
@@ -90,7 +94,7 @@ if ($action === "download") {
   exit;
 }
 
-$writes = ["item_save", "item_delete", "item_merge", "item_import", "note_save", "note_delete", "note_pin", "file_upload", "file_delete",
+$writes = ["item_save", "item_delete", "item_mass_update", "item_merge", "item_import", "note_save", "note_delete", "note_pin", "file_upload", "file_delete",
   "task_add", "jobsheet_create", "jobsheet_link", "jobsheet_unlink", "view_save", "view_delete"];
 if (in_array($action, $writes, true)) {
   // a custom header cannot be sent cross-site without a preflight, which blocks forged requests
@@ -102,15 +106,15 @@ try {
   switch ($action) {
 
   case "me":
-    $u = q("SELECT s.full_name, s.email, b.business_name, b.currency FROM signup s LEFT JOIN business b ON b.signup_id = s.signup_id WHERE s.signup_id = ?", [$uid]);
+    $u = q("SELECT s.full_name, s.email, (SELECT name FROM organizations WHERE org_id = s.org_id) AS business_name, b.currency FROM signup s LEFT JOIN business b ON b.org_id = s.org_id WHERE s.signup_id = ?", [$sid]);
     if (!$u) fail("Account not found");
-    respond(["success" => true, "user" => $u[0] + ["id" => $uid]]);
+    respond(["success" => true, "user" => $u[0] + ["id" => $me]]);
 
   case "items":
     respond(["success" => true,
-      "items" => q("SELECT * FROM catalog_items WHERE signup_id = ? ORDER BY item_id DESC", [$uid]),
-      "views" => q("SELECT * FROM catalog_views WHERE signup_id = ? ORDER BY name", [$uid]),
-      "jobSheets" => q("SELECT job_sheet_id, name FROM catalog_job_sheets WHERE signup_id = ? ORDER BY name", [$uid])]);
+      "items" => q("SELECT * FROM catalog_items WHERE org_id = ? ORDER BY item_id DESC", [$uid]),
+      "views" => q("SELECT * FROM catalog_views WHERE org_id = ? ORDER BY name", [$uid]),
+      "jobSheets" => q("SELECT job_sheet_id, name FROM catalog_job_sheets WHERE org_id = ? ORDER BY name", [$uid])]);
 
   case "item":
     $item = own_item($_GET["id"] ?? 0);
@@ -150,7 +154,7 @@ try {
         if ((string) $old[$k] !== $v) log_event($id, $labels[$k] . " was updated from " . ((string) $old[$k] === "" ? "blank value" : $old[$k]) . " to " . ($v === "" ? "blank value" : $v));
       }
     } else {
-      q("INSERT INTO catalog_items (signup_id, type, name, description, unit, qty_mode, unit_price, sku, duration_min) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      q("INSERT INTO catalog_items (org_id, type, name, description, unit, qty_mode, unit_price, sku, duration_min) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         [$uid, $type, $name, $desc, $unit, $mode, $price, $sku, $dur]);
       $id = new_id();
       log_event($id, ($service ? "Service" : "Part") . " created");
@@ -163,7 +167,7 @@ try {
       }
       q("DELETE FROM catalog_item_job_sheets WHERE item_id = ?", [$id]);
       foreach ((array) ($in["job_sheets"] ?? []) as $js) {
-        q("INSERT IGNORE INTO catalog_item_job_sheets (item_id, job_sheet_id) SELECT ?, job_sheet_id FROM catalog_job_sheets WHERE job_sheet_id = ? AND signup_id = ?", [$id, (int) $js, $uid]);
+        q("INSERT IGNORE INTO catalog_item_job_sheets (item_id, job_sheet_id) SELECT ?, job_sheet_id FROM catalog_job_sheets WHERE job_sheet_id = ? AND org_id = ?", [$id, (int) $js, $uid]);
       }
     }
     $conn->commit();
@@ -173,9 +177,50 @@ try {
     foreach ((array) ($in["ids"] ?? []) as $id) {
       own_item($id);
       $files = q("SELECT stored_name FROM catalog_attachments WHERE item_id = ?", [(int) $id]);
-      q("DELETE FROM catalog_items WHERE item_id = ? AND signup_id = ?", [(int) $id, $uid]);
+      q("DELETE FROM catalog_items WHERE item_id = ? AND org_id = ?", [(int) $id, $uid]);
       remove_files($files);
     }
+    respond(["success" => true]);
+
+  case "item_mass_update":
+    $ids = array_values(array_unique(array_filter(array_map("intval", (array) ($in["ids"] ?? [])))));
+    if (!$ids) fail("Select at least one record");
+    $field = (string) ($in["field"] ?? "");
+    $allowed = ["name" => "Name", "description" => "Description", "unit" => "Unit", "qty_mode" => "Quantity Calculation Mode", "unit_price" => "Unit Price"];
+    if (!isset($allowed[$field])) fail("Please select a valid field");
+    $raw = $in["value"] ?? "";
+    if ($field === "name") {
+      $val = trim((string) $raw);
+      if ($val === "" || mb_strlen($val) > 255) fail("Please enter valid value");
+    } elseif ($field === "description") {
+      $val = trim((string) $raw);
+      if ($val === "") fail("Please enter valid value");
+    } elseif ($field === "unit") {
+      $val = (string) $raw;
+      if ($val === "" || !in_array($val, $UNITS, true)) fail("Please select a valid unit");
+    } elseif ($field === "qty_mode") {
+      $val = (string) $raw;
+      if (!in_array($val, $QTY_MODES, true)) fail("Please select a valid Quantity Calculation Mode");
+    } else {
+      if (trim((string) $raw) === "") fail("Please enter valid value");
+      $val = price_value($raw);
+    }
+    $items = [];
+    foreach ($ids as $id) {
+      $row = own_item($id);
+      if ($field === "qty_mode" && $row["type"] !== "Service") fail("Quantity Calculation Mode only applies to Services");
+      $items[] = $row;
+    }
+    $newText = $field === "unit_price" ? number_format($val, 2, ".", "") : (string) $val;
+    $conn->begin_transaction();
+    foreach ($items as $row) {
+      $id = (int) $row["item_id"];
+      q("UPDATE catalog_items SET $field = ?, modified_at = NOW() WHERE item_id = ? AND org_id = ?", [$val, $id, $uid]);
+      if ((string) $row[$field] !== $newText) {
+        log_event($id, $allowed[$field] . " was updated from " . ((string) $row[$field] === "" ? "blank value" : $row[$field]) . " to " . ($newText === "" ? "blank value" : $newText));
+      }
+    }
+    $conn->commit();
     respond(["success" => true]);
 
   case "item_merge":
@@ -220,7 +265,7 @@ try {
       if ($name === "" || $type === "" || ($price !== "" && (!is_numeric($price) || $price < 0))) { $skipped++; continue; }
       $unit = $r["unit"] ?? "";
       if (!in_array($unit, $UNITS, true)) $unit = "";
-      q("INSERT INTO catalog_items (signup_id, type, name, description, unit, qty_mode, unit_price, sku) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      q("INSERT INTO catalog_items (org_id, type, name, description, unit, qty_mode, unit_price, sku) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
         [$uid, $type, mb_substr($name, 0, 255), trim((string) ($r["description"] ?? "")), $unit, $type === "Service" ? "Manual" : "", $price === "" ? 0 : $price, mb_substr(trim((string) ($r["sku"] ?? "")), 0, 100)]);
       log_event(new_id(), ($type === "Service" ? "Service" : "Part") . " created");
       $added++;
@@ -246,14 +291,14 @@ try {
   case "jobsheet_create":
     $name = trim((string) ($in["name"] ?? ""));
     if ($name === "" || mb_strlen($name) > 150) fail("Job Sheet Name is mandatory");
-    if (q("SELECT 1 FROM catalog_job_sheets WHERE signup_id = ? AND name = ?", [$uid, $name])) fail("A job sheet with this name already exists");
-    q("INSERT INTO catalog_job_sheets (signup_id, name) VALUES (?, ?)", [$uid, $name]);
+    if (q("SELECT 1 FROM catalog_job_sheets WHERE org_id = ? AND name = ?", [$uid, $name])) fail("A job sheet with this name already exists");
+    q("INSERT INTO catalog_job_sheets (org_id, name) VALUES (?, ?)", [$uid, $name]);
     respond(["success" => true, "job_sheet_id" => new_id(), "name" => $name]);
 
   case "jobsheet_link":
   case "jobsheet_unlink":
     $item = own_item($in["id"] ?? 0);
-    $js = q("SELECT * FROM catalog_job_sheets WHERE job_sheet_id = ? AND signup_id = ?", [(int) ($in["job_sheet_id"] ?? 0), $uid]);
+    $js = q("SELECT * FROM catalog_job_sheets WHERE job_sheet_id = ? AND org_id = ?", [(int) ($in["job_sheet_id"] ?? 0), $uid]);
     if (!$js) fail("Job sheet not found");
     if ($action === "jobsheet_link") {
       q("INSERT IGNORE INTO catalog_item_job_sheets (item_id, job_sheet_id) VALUES (?, ?)", [$item["item_id"], $js[0]["job_sheet_id"]]);
@@ -283,7 +328,7 @@ try {
 
   case "note_delete":
   case "note_pin":
-    $rows = q("SELECT n.* FROM catalog_notes n JOIN catalog_items i ON i.item_id = n.item_id WHERE n.note_id = ? AND i.signup_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
+    $rows = q("SELECT n.* FROM catalog_notes n JOIN catalog_items i ON i.item_id = n.item_id WHERE n.note_id = ? AND i.org_id = ?", [(int) ($in["note_id"] ?? 0), $uid]);
     if (!$rows) fail("Note not found");
     if ($action === "note_pin") {
       q("UPDATE catalog_notes SET pinned = 1 - pinned WHERE note_id = ?", [$rows[0]["note_id"]]);
@@ -302,7 +347,7 @@ try {
     respond(["success" => true]);
 
   case "file_delete":
-    $rows = q("SELECT a.* FROM catalog_attachments a JOIN catalog_items i ON i.item_id = a.item_id WHERE a.attachment_id = ? AND i.signup_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
+    $rows = q("SELECT a.* FROM catalog_attachments a JOIN catalog_items i ON i.item_id = a.item_id WHERE a.attachment_id = ? AND i.org_id = ?", [(int) ($in["attachment_id"] ?? 0), $uid]);
     if (!$rows) fail("File not found");
     q("DELETE FROM catalog_attachments WHERE attachment_id = ?", [$rows[0]["attachment_id"]]);
     remove_files($rows);
@@ -312,12 +357,12 @@ try {
   case "view_save":
     $name = trim((string) ($in["name"] ?? ""));
     if ($name === "" || mb_strlen($name) > 150) fail("Name is mandatory");
-    q("INSERT INTO catalog_views (signup_id, name, criteria, columns_json) VALUES (?, ?, ?, ?)",
+    q("INSERT INTO catalog_views (org_id, name, criteria, columns_json) VALUES (?, ?, ?, ?)",
       [$uid, $name, json_encode(array_values((array) ($in["criteria"] ?? []))), json_encode(array_values((array) ($in["columns"] ?? [])))]);
     respond(["success" => true, "view_id" => new_id()]);
 
   case "view_delete":
-    q("DELETE FROM catalog_views WHERE view_id = ? AND signup_id = ?", [(int) ($in["view_id"] ?? 0), $uid]);
+    q("DELETE FROM catalog_views WHERE view_id = ? AND org_id = ?", [(int) ($in["view_id"] ?? 0), $uid]);
     respond(["success" => true]);
 
   default:

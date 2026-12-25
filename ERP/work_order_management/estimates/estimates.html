@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estimates - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="estimates.css?v=7">
+</head>
+
+<body>
+
+  <!-- =====================================================
+       1. LOADER (the animated van, hidden by contacts.js)
+       ===================================================== -->
+  <div class="fsm_loader fsm_loader_start" id="loader" role="status" aria-label="Loading">
+    <svg class="fsm_ld_logo" viewBox="0 0 680 240" aria-hidden="true">
+      <g class="fsm_ld_van">
+        <path class="fsm_ld_body" pathLength="1000"
+          d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155" />
+        <path class="fsm_ld_bar" pathLength="1000" d="M72,76 H149.4" />
+        <path class="fsm_ld_head fsm_ld_red" pathLength="1000"
+          d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155" />
+        <path class="fsm_ld_head fsm_ld_yellow" pathLength="1000"
+          d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155" />
+        <path class="fsm_ld_head fsm_ld_blue" pathLength="1000"
+          d="M286,58 V18 H99 L72,76 L13,106 V194 H58 A26.4,26.4 0 0 0 110.8,194 H188 A26.4,26.4 0 0 0 240.8,194 C240.8,186 238,180 233,174.5 L208.3,145.8 A44,44 0 1 1 275.7,145.8 L268,155" />
+      </g>
+      <g class="fsm_ld_text">
+        <path d="M359,112.5h75.7v17.3h-53.4v33.9h42.5v16.9h-42.5v46.8H359V112.5z" />
+        <path
+          d="M458.2,192.7c4.7,13.1,16.3,19.9,30.3,19.9c10.6,0,21.7-5.6,21.7-17.6c0-12.7-12.6-15-26.5-17.5 c-17.8-3.2-37.4-7-37.4-33.4c0-22.1,19.8-33.3,39.6-33.3c18.4,0,34.6,7.5,41.7,25.4l-16.3,7.4c-4.9-10.1-14-16.2-25.7-16.2 c-9.3,0-18.7,3.9-18.7,15.1c0,12.4,11.6,14.6,25.6,17.1c18,3.2,38.8,6.8,38.8,33.7c0,23.3-21.7,35.6-42.9,35.6 c-20.6,0-41.4-7.4-47.6-28.7L458.2,192.7z" />
+        <path
+          d="M549.1,112.5h28.2l33.1,83.7l32.9-83.7h27.5v114.9h-20.6v-87.6l-36.2,87.6h-9.9l-35-87.6v87.6h-20.1V112.5z" />
+        <path d="M359.2,76.1l37-53.4h-33.2V12.1h50.6v5.2l-36.1,53.4h35v10.5h-53.3V76.1z" />
+        <path
+          d="M445.2,29.6c15.4,0,27.2,10.8,27.2,26.3c0,15.9-12.4,26.4-27.7,26.4c-15.4,0-27.8-10.7-27.8-26.1 C416.9,40.3,430,29.6,445.2,29.6z M459.4,56c0-9.3-4.7-17.1-14.7-17.1c-10.2,0-14.3,8.1-14.3,17.4c0,9,4.8,16.6,14.6,16.6 C455.1,73,459.4,64.8,459.4,56z" />
+        <path
+          d="M481.2,7.8h12.1v31c3.3-6.3,9.9-9.1,16.9-9.1c12.1,0,18.2,8.5,18.2,20v31.7h-12.2V50.9c0-7.3-3.8-11.3-10.8-11.3 c-7.8,0-12.1,4.8-12.1,12v29.7h-12.1V7.8z" />
+        <path
+          d="M564.6,29.6c15.4,0,27.2,10.8,27.2,26.3c0,15.9-12.4,26.4-27.7,26.4c-15.4,0-27.8-10.7-27.8-26.1 C536.2,40.3,549.3,29.6,564.6,29.6z M578.7,56c0-9.3-4.7-17.1-14.7-17.1c-10.2,0-14.3,8.1-14.3,17.4c0,9,4.8,16.6,14.6,16.6 C574.5,73,578.7,64.8,578.7,56z" />
+      </g>
+    </svg>
+  </div>
+
+
+
+  <!-- =====================================================
+       2. SIDEBAR (the same menu is on every module)
+       ===================================================== -->
+  <aside class="sidebar">
+    <div class="side_logo"><i class="logo_icon"></i><span>Zoho FSM</span></div>
+
+    <nav class="side_menu">
+      <div class="side_group" title="Home">
+        <i class="ico18" style="background-position:-20px -30px"></i><span class="side_label">Home</span>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Inbox">
+          <i class="bi bi-inbox" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Inbox</span>
+        </a>
+        <a class="side_item" href="../../home/dashboard/dashboard.php">
+          <i class="bi bi-speedometer2" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Dashboard</span>
+        </a>
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Reminders">
+          <i class="bi bi-alarm" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Reminders</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Customers">
+        <i class="ico18" style="background-position:-99px -30px"></i><span class="side_label">Customers</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../customers/contacts/contacts.html">
+          <i class="ico16" style="background-position:-17px -183px"></i><span>Contacts</span>
+        </a>
+        <a class="side_item" href="../../customers/assets/assets.html">
+          <i class="ico16" style="background-position:-69px -183px"></i><span>Assets</span>
+        </a>
+        <a class="side_item" href="../../customers/companies/companies.php">
+          <i class="bi bi-buildings" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Companies</span>
+        </a>
+      </div>
+
+      <!-- Work Order Management is the open group because we are on one of its pages -->
+      <div class="side_group open current" title="Work Order Management">
+        <i class="ico18" style="background-position:-174px -30px"></i><span class="side_label">Work Order Management</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../requests/requests.html">
+          <i class="ico16" style="background-position:-121px -183px"></i><span>Requests</span>
+        </a>
+        <a class="side_item active" href="../estimates/estimates.html">
+          <i class="ico16" style="background-position:-147px -213px"></i><span>Estimates</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/work_orders/work_orders.php">
+          <i class="bi bi-file-earmark-text" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Work Orders</span>
+        </a>
+        <a class="side_item" href="../service_appointments/service_appointments.html">
+          <i class="ico16" style="background-position:-199px -183px"></i><span>Service Appointments</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/service_reports/service_reports.php">
+          <i class="bi bi-file-earmark-medical" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Service Reports</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/scheduled_maintenances/scheduled_maintenances.php">
+          <i class="bi bi-calendar-range" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Scheduled Maintenances</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Work Plan">
+        <i class="ico18" style="background-position:-501px -279px"></i><span class="side_label">Work Plan</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Work%20Plan/Dispatch%20Console/dispatch_console.html">
+          <i class="ico16" style="background-position:-383px -281px"></i><span>Dispatch Console</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Billing">
+        <i class="ico18" style="background-position:-326px -30px"></i><span class="side_label">Billing</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Catalog &amp; Pricing">
+        <i class="ico18" style="background-position:-128px -281px"></i><span class="side_label">Catalog &amp; Pricing</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html">
+          <i class="ico16" style="background-position:-43px -183px"></i><span>Services And Parts</span>
+        </a>
+        <a class="side_item" href="../../Catalog%20and%20Pricing/Price%20Books/price_books.html">
+          <i class="ico16" style="background-position:-398px -248px"></i><span>Price Books</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Workforce">
+        <i class="ico18" style="background-position:-250px -30px"></i><span class="side_label">Workforce</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../workforce/users/users.php">
+          <i class="bi bi-person-circle" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Users</span>
+        </a>
+        <a class="side_item" href="../../workforce/crew/crew.php">
+          <i class="bi bi-people" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Crew</span>
+        </a>
+        <a class="side_item" href="../../workforce/equipment/equipment.php">
+          <i class="bi bi-tools" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Equipment</span>
+        </a>
+        <a class="side_item" href="../../workforce/attendance/attendance.php">
+          <i class="bi bi-clock-history" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Attendance</span>
+        </a>
+        <a class="side_item" href="../../workforce/time_off/time_off.php">
+          <i class="bi bi-calendar-x" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Time Off</span>
+        </a>
+        <a class="side_item" href="../../workforce/trips/trips.php">
+          <i class="bi bi-signpost-split" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Trips</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Team Hub">
+        <i class="ico18" style="background-position:-318px -280px"></i><span class="side_label">Team Hub</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Reports">
+        <i class="ico18" style="background-position:-403px -30px"></i><span class="side_label">Reports</span>
+      </div>
+      <div class="side_sub"></div>
+    </nav>
+
+    <button type="button" class="side_toggle" id="side_toggle" aria-label="Collapse sidebar"><i></i></button>
+  </aside>
+
+  <!-- =====================================================
+       3. TOP BAR
+       ===================================================== -->
+  <header class="topbar">
+    <!-- breadcrumb on the list page -->
+    <div class="crumb" id="crumb_list">
+      <span class="c_root">Work Order Management</span><i class="c_sep"></i><span>Estimates</span>
+    </div>
+    <!-- breadcrumb on the detail page: the module name becomes a link back to the list -->
+    <div class="crumb" id="crumb_detail" hidden>
+      <span class="c_root">Work Order Management</span><i class="c_sep"></i><a href="#/">Estimates</a>
+    </div>
+
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <button type="button" class="top_btn" id="btn_settings" aria-label="Settings"><i class="i_gear"></i></button>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+
+  <!-- =====================================================
+       4. PAGE CONTENT (only one of these three is shown)
+       ===================================================== -->
+  <main class="main">
+
+    <!-- 4a. Empty state, shown when there are no estimates -->
+    <section class="empty" id="empty_page" hidden>
+      <button type="button" class="link help_link">Help <i class="bi bi-question-circle"></i></button>
+      <div class="empty_box">
+        <img src="../../../Assets/WorkOrderManagement/estimates_empty.svg" alt="" width="278" height="174" style="object-fit:none">
+        <div class="empty_text">
+          <h1>Estimates</h1>
+          <p>Build detailed estimates with highly customisable templates and streamline estimate approvals through an online
+            process. It helps you define a clear upfront price, and reduce time-consuming back-and-forth communication.</p>
+          <div class="empty_actions">
+            <button type="button" class="btn green create_estimate">Create Estimate</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4b. List of estimates -->
+    <section class="list" id="list_page" hidden>
+
+      <div class="list_top" id="top_normal">
+        <button type="button" class="view_btn" id="btn_view"><span id="view_label">All Estimates</span><i class="bi bi-chevron-down"></i></button>
+        <div class="right">
+          <button type="button" class="btn green create_estimate">Create</button>
+          <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
+        </div>
+      </div>
+
+      <div class="list_top" id="top_selected" hidden>
+        <div class="sel_info">
+          <span id="sel_count">0 Records Selected</span>
+          <span class="top_div"></span>
+          <button type="button" class="link" id="btn_clear_selection">Clear Selection</button>
+        </div>
+        <div class="right">
+          <button type="button" class="btn" id="btn_mass">Mass Update</button>
+          <button type="button" class="btn red" id="btn_bulk_delete">Delete</button>
+          <button type="button" class="icon_btn help_link" aria-label="Help"><i class="bi bi-question-lg"></i></button>
+        </div>
+      </div>
+
+      <div class="list_body">
+
+        <div class="filter" id="filter">
+          <div class="filter_head">
+            <button type="button" class="f_toggle" id="btn_filter_toggle" aria-label="Toggle filter"><i class="bi bi-chevron-left"></i></button>
+            <span>Filter Estimates</span>
+          </div>
+          <div class="filter_scroll">
+            <div class="f_field"><label for="f_name">Estimate Name</label>
+              <div><input class="inp" id="f_name" data-filter="name" placeholder="Type here"></div>
+            </div>
+            <div class="f_field"><label for="f_status">Status</label>
+              <div><select class="inp sel_native" id="f_status" data-filter="status">
+                  <option value=""></option>
+                  <option>New</option>
+                  <option>Waiting For Approval</option>
+                  <option>Approved</option>
+                  <option>Converted to Work Order</option>
+                  <option>Rejected</option>
+                  <option>Expired</option>
+                  <option>Cancelled</option>
+                </select></div>
+            </div>
+            <div class="f_field"><label for="f_email">Email</label>
+              <div><input class="inp" id="f_email" data-filter="email" placeholder="Type here"></div>
+            </div>
+            <div class="f_field"><label for="f_contact">Contact</label>
+              <div><input class="inp" id="f_contact" data-filter="contact_name" placeholder="Type here"></div>
+            </div>
+            <div class="f_field"><label for="f_company">Company</label>
+              <div><input class="inp" id="f_company" data-filter="company" placeholder="Type here"></div>
+            </div>
+            <div class="f_field"><label for="f_asset">Asset</label>
+              <div><input class="inp" id="f_asset" data-filter="asset_name" placeholder="Type here"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="grid_scroll">
+            <table id="estimate_table">
+              <colgroup id="col_group">
+                <col style="width:31px">
+                <col style="width:150px" data-w="150">
+                <col style="width:260px" data-w="260">
+                <col style="width:190px" data-w="190">
+                <col style="width:170px" data-w="170">
+                <col style="width:150px" data-w="150">
+                <col style="width:160px" data-w="160">
+                <col style="width:130px" data-w="130">
+                <col style="width:190px" data-w="190">
+                <col style="width:190px" data-w="190">
+                <col style="width:40px">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th class="chk"><input type="checkbox" id="chk_all" aria-label="Select all"></th>
+                  <th class="pinned sortable" style="left:31px" data-sort="name">
+                    <div class="th_in"><span class="th_label">Estimate Name</span><i class="bi bi-pin-angle-fill"></i><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="sortable" data-sort="summary">
+                    <div class="th_in"><span class="th_label">Summary</span><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="sortable" data-sort="status">
+                    <div class="th_in"><span class="th_label">Status</span><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="sortable" data-sort="contact_name">
+                    <div class="th_in"><span class="th_label">Contact</span><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="sortable" data-sort="company">
+                    <div class="th_in"><span class="th_label">Company</span><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="sortable" data-sort="asset_name">
+                    <div class="th_in"><span class="th_label">Asset</span><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="sortable" data-sort="grand_total">
+                    <div class="th_in"><span class="th_label">Grand Total</span><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="sortable" data-sort="owner_name">
+                    <div class="th_in"><span class="th_label">Estimate Owner</span><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="sortable" data-sort="created_at">
+                    <div class="th_in"><span class="th_label">Created Time</span><i class="sort_icon bi"></i></div>
+                  </th>
+                  <th class="col_menu"><button type="button" id="btn_columns" aria-label="Column settings"><i class="bi bi-sliders"></i></button></th>
+                </tr>
+              </thead>
+              <tbody id="estimate_rows"></tbody>
+            </table>
+            <div class="grid_none" id="no_rows" hidden>No Records Found</div>
+          </div>
+
+          <div class="grid_foot">
+            <span class="total">Total records : <b id="total_count" title="Click to show the count">###</b></span>
+            <div class="pager">
+              <button type="button" class="prev" id="btn_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+              <span class="num" id="page_number">1</span>
+              <button type="button" class="next" id="btn_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <select class="per_btn" id="per_page" aria-label="Records per page">
+              <option value="10">10 Records per page</option>
+              <option value="20">20 Records per page</option>
+              <option value="30">30 Records per page</option>
+              <option value="40">40 Records per page</option>
+              <option value="50">50 Records per page</option>
+              <option value="100">100 Records per page</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4c. One estimate -->
+    <section class="dt" id="detail_page" hidden>
+      <div class="dt_head rq_head">
+        <div class="dt_title">
+          <h1 id="d_name"></h1>
+          <p class="rq_sum" id="d_summary"></p>
+          <div class="dt_meta rq_meta">
+            <span class="rq_st" id="d_status"></span>
+            <span class="rq_due es_ret" id="d_retainer"></span>
+            <span class="rq_due" id="d_due"></span>
+            <span class="rq_owner"><svg class="rq_crown" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 12.5h12l1-7-3.5 2.8L8 3 4.5 8.3 1 5.5z" fill="currentColor"/></svg><span class="owner_name"></span></span>
+          </div>
+        </div>
+        <div class="dt_acts">
+          <div class="rq_split green" id="split_main">
+            <button type="button" class="rq_main" id="dt_primary">Send Estimate</button>
+            <button type="button" class="rq_caret" id="dt_more" aria-label="More actions"><i class="bi bi-chevron-down"></i></button>
+          </div>
+          <div class="rq_split">
+            <button type="button" class="rq_main" id="dt_edit">Edit</button>
+            <button type="button" class="rq_caret" id="dt_menu" aria-label="More actions"><i class="bi bi-chevron-down"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dt_main">
+        <div class="dt_left" id="dt_left"></div>
+
+        <div class="dt_right">
+          <div class="dt_tabs" role="tablist">
+            <button type="button" role="tab" class="on" aria-selected="true" data-tab="preview">Preview</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="timeline">Timeline</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="lines">Services and parts</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="notes">Notes</button>
+            <button type="button" role="tab" aria-selected="false" data-tab="attachments">Attachments</button>
+            <button type="button" id="tab_more" aria-label="More tabs"><i class="bi bi-three-dots"></i></button>
+          </div>
+
+          <!-- Preview -->
+          <div class="dt_panel" role="tabpanel" data-panel="preview">
+            <div class="tab_top es_tpl">
+              <select class="dd" id="tpl_select" aria-label="Template"><option>Standard</option></select>
+              <div class="right"><button type="button" class="icon_btn" id="btn_tpl_menu" aria-label="Template actions"><i class="bi bi-three-dots-vertical"></i></button></div>
+            </div>
+            <div class="es_paper" id="es_paper"></div>
+          </div>
+
+          <!-- Timeline -->
+          <div class="dt_panel" role="tabpanel" data-panel="timeline" hidden>
+            <div class="tab_top">
+              <p class="desc">All the actions and events related to this Estimate are recorded in a chronological order.</p>
+              <div class="right">
+                <select class="dd" id="tl_filter" aria-label="Updates">
+                  <option value="all">Show all updates</option>
+                  <option value="module">Show updates only in Estimates module</option>
+                </select>
+                <select class="dd" id="tl_range" aria-label="Time range">
+                  <option>All Time</option>
+                  <option>Last 7 days</option>
+                  <option>Last 30 days</option>
+                  <option>Last 4 months</option>
+                  <option>Last 12 months</option>
+                </select>
+              </div>
+            </div>
+            <div class="tl_list" id="tl_list"></div>
+          </div>
+
+          <!-- Services and parts -->
+          <div class="dt_panel" role="tabpanel" data-panel="lines" hidden>
+            <div class="es_option"><span class="es_chip">Default Option</span><button type="button" class="link" id="btn_add_option"><i class="bi bi-plus-lg"></i> Add Options</button></div>
+            <div id="lines_view"></div>
+          </div>
+
+          <!-- Notes -->
+          <div class="dt_panel" role="tabpanel" data-panel="notes" hidden>
+            <div class="blank" id="notes_blank">
+              <div class="art"></div>
+              <h3>Notes</h3>
+              <p>Add additional information you want to include regarding the task at hand. Include attachments that provide context for understanding the specifics of the estimate. Document decisions, changes, and communications ensuring everyone is on the same page.</p>
+              <button type="button" class="btn green add_note">Add Notes</button>
+            </div>
+            <div id="notes_box" hidden>
+              <div class="note_tools">
+                <button type="button" class="icon_btn" id="btn_note_search" aria-label="Search notes"><i class="bi bi-search"></i></button>
+                <input class="inp" id="note_search" placeholder="Search" hidden>
+                <select class="dd" id="note_date" aria-label="Date">
+                  <option value="All">Date</option>
+                  <option value="Today">Today</option>
+                  <option value="Last 7 days">Last 7 days</option>
+                  <option value="Last 30 days">Last 30 days</option>
+                </select>
+                <button type="button" class="btn green add_note">Add Note</button>
+              </div>
+              <div class="notes" id="note_list"></div>
+            </div>
+          </div>
+
+          <!-- Attachments -->
+          <div class="dt_panel" role="tabpanel" data-panel="attachments" hidden>
+            <div class="blank" id="files_blank">
+              <div class="art"></div>
+              <h3>Attachments</h3>
+              <p>Keep every photo, document and file related to this estimate in one place so the whole team can open them.</p>
+              <button type="button" class="btn green add_file">Add Attachments</button>
+            </div>
+            <div id="files_box" hidden>
+              <div class="dt_sec">
+                <h2>Attachments</h2>
+                <button type="button" class="link add_file"><i class="bi bi-plus-lg"></i> Add Attachments</button>
+              </div>
+              <div class="file_tools">
+                <input class="inp" id="file_search" placeholder="Search">
+              </div>
+              <div class="file_cards" id="file_rows"></div>
+            </div>
+            <input type="file" id="file_picker" multiple hidden>
+          </div>
+
+          <!-- Emails -->
+          <div class="dt_panel" role="tabpanel" data-panel="emails" hidden>
+            <div class="blank">
+              <div class="art"></div>
+              <h3>Emails</h3>
+              <p>Emails sent to the contact about this estimate will be listed here.</p>
+            </div>
+          </div>
+
+          <!-- Retainer Invoice -->
+          <div class="dt_panel" role="tabpanel" data-panel="retainer" hidden>
+            <div class="blank">
+              <div class="art"></div>
+              <h3>Retainer Invoice</h3>
+              <p id="retainer_text"></p>
+            </div>
+          </div>
+
+          <!-- Related list -->
+          <div class="dt_panel" role="tabpanel" data-panel="related" hidden>
+            <div class="rel_sec">
+              <div class="dt_sec"><h2>Request</h2></div>
+              <table class="as_child" id="rel_requests" hidden>
+                <thead><tr><th>Request Name</th><th>Summary</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <div class="ct_addr_none" id="rel_requests_none">No Records Found</div>
+            </div>
+            <div class="rel_sec">
+              <div class="dt_sec"><h2>Work Orders</h2></div>
+              <table class="as_child" id="rel_orders" hidden>
+                <thead><tr><th>Work Order Number</th><th>Summary</th></tr></thead>
+                <tbody></tbody>
+              </table>
+              <div class="ct_addr_none" id="rel_orders_none">No Records Found</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+
+  <!-- =====================================================
+       5. SMALL POP-UP MENUS
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">CUSTOMERS</div>
+    <div class="pop_item" id="quick_contact">Contact</div>
+    <div class="pop_item" id="quick_asset">Asset</div>
+    <div class="pop_title">WORK ORDER MANAGEMENT</div>
+    <div class="pop_item" id="quick_request">Request</div>
+    <div class="pop_item" id="quick_estimate">Estimate</div>
+    <div class="pop_item" id="quick_appointment">Service Appointment</div>
+  </div>
+
+  <div class="pop" id="pop_view" hidden>
+    <div class="pop_search"><input class="inp" id="view_search" placeholder="Search" autocomplete="off"></div>
+    <div class="pop_title">DEFAULT VIEWS</div>
+    <div id="view_items"></div>
+  </div>
+
+  <div class="pop" id="pop_primary" hidden></div>
+
+  <div class="pop" id="pop_edit" hidden>
+    <div class="pop_item" id="more_owner">Change Owner</div>
+    <div class="pop_item" id="more_clone">Clone</div>
+    <div class="pop_item" id="more_delete">Delete</div>
+  </div>
+
+  <div class="pop" id="pop_tabs" hidden>
+    <div class="pop_item" data-go="emails">Emails</div>
+    <div class="pop_item" data-go="retainer">Retainer Invoice</div>
+    <div class="pop_item" data-go="related">Related List</div>
+  </div>
+
+  <div class="pop" id="pop_columns" hidden>
+    <div class="pop_item" id="col_manage">Manage Column</div>
+    <div class="pop_item" id="col_reset">Reset Column Size</div>
+    <div class="pop_item" id="col_wrap">Wrap Text</div>
+  </div>
+
+  <div class="pop" id="pop_gear" hidden>
+    <div class="pop_item" data-act="desc">Add a Description</div>
+    <div class="pop_item" data-act="remove">Remove Line</div>
+  </div>
+
+
+  <!-- =====================================================
+       6. CREATE / EDIT ESTIMATE (slides in from the right, wide)
+       ===================================================== -->
+  <div class="drawer_wrap ct_drawer rq_drawer es_drawer" id="estimate_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Estimate">
+      <div class="drawer_head">
+        <h2 id="drawer_title">Create Estimate</h2>
+        <div class="head_extra"></div>
+        <button type="button" class="x" id="drawer_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+
+      <div class="drawer_body">
+        <div class="sec_title">Estimate Details</div>
+
+        <div class="row">
+          <label for="summary">Summary</label>
+          <div class="field">
+            <textarea class="inp req as_area" id="summary" maxlength="2000" rows="2" aria-required="true"></textarea>
+            <div class="err" id="e_summary" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="expiry_date">Expiry Date</label>
+          <div class="field">
+            <input class="inp as_date" id="expiry_date" placeholder="MMM DD, YYYY" autocomplete="off">
+            <div class="err" id="e_expiry_date" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="sec_title sec_gap">Contact Details</div>
+
+        <div class="row">
+          <label for="company">Company</label>
+          <div class="field">
+            <div class="lk">
+              <input class="inp" id="company" placeholder="Search Company" disabled>
+              <button type="button" class="lk_btn" disabled aria-label="Company lookup"><i class="bi bi-buildings"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="contact_id">Contact</label>
+          <div class="field">
+            <div class="lk as_lk">
+              <input class="inp req as_pick" id="contact_id" data-kind="contact" placeholder="Search Contact" autocomplete="off" aria-required="true">
+              <button type="button" class="as_x" data-kind="contact" aria-label="Clear" hidden><i class="bi bi-x"></i></button>
+              <button type="button" class="lk_btn as_open" data-kind="contact" aria-label="Select contact"><i class="bi bi-person"></i></button>
+              <div class="ac_list" data-kind="contact" hidden></div>
+            </div>
+            <div class="err" id="e_contact_id" role="alert" hidden></div>
+          </div>
+        </div>
+        <div class="row">
+          <label for="email">Email</label>
+          <div class="field"><input class="inp req" id="email" maxlength="150" autocomplete="off" aria-required="true"><div class="err" id="e_email" role="alert" hidden></div></div>
+        </div>
+        <div class="row">
+          <label for="phone">Phone</label>
+          <div class="field"><input class="inp" id="phone" autocomplete="off"><div class="err" id="e_phone" role="alert" hidden></div></div>
+        </div>
+        <div class="row">
+          <label for="mobile">Mobile</label>
+          <div class="field"><input class="inp" id="mobile" autocomplete="off"><div class="err" id="e_mobile" role="alert" hidden></div></div>
+        </div>
+
+        <div class="sec_title sec_gap">Asset Details</div>
+
+        <div class="row">
+          <label for="asset_id">Asset</label>
+          <div class="field">
+            <div class="lk as_lk">
+              <input class="inp as_pick" id="asset_id" data-kind="asset" placeholder="Search Asset" autocomplete="off">
+              <button type="button" class="as_x" data-kind="asset" aria-label="Clear" hidden><i class="bi bi-x"></i></button>
+              <button type="button" class="lk_btn as_open" data-kind="asset" aria-label="Select asset"><i class="bi bi-grid"></i></button>
+              <div class="ac_list" data-kind="asset" hidden></div>
+            </div>
+            <div class="err" id="e_asset_id" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="sec_title sec_gap">Address</div>
+
+        <div class="row">
+          <label for="service_address_id">Service Address</label>
+          <div class="field">
+            <div class="lk as_lk" id="box_service">
+              <input class="inp req as_pick" id="service_address_id" data-kind="service" readonly aria-required="true">
+              <button type="button" class="lk_btn as_open" data-kind="service" aria-label="Select service address"><i class="bi bi-geo-alt"></i></button>
+              <div class="ac_list ac_addr" data-kind="service" hidden></div>
+            </div>
+            <div class="rq_card" id="card_service" hidden></div>
+            <button type="button" class="link rq_copy" id="copy_service" hidden>Copy Billing Address</button>
+            <div class="err" id="e_service_address_id" role="alert" hidden></div>
+          </div>
+        </div>
+        <div class="row">
+          <label for="billing_address_id">Billing Address</label>
+          <div class="field">
+            <div class="lk as_lk" id="box_billing">
+              <input class="inp as_pick" id="billing_address_id" data-kind="billing" readonly>
+              <button type="button" class="lk_btn as_open" data-kind="billing" aria-label="Select billing address"><i class="bi bi-geo-alt"></i></button>
+              <div class="ac_list ac_addr" data-kind="billing" hidden></div>
+            </div>
+            <div class="rq_card" id="card_billing" hidden></div>
+            <button type="button" class="link rq_copy" id="copy_billing" hidden>Copy Service Address</button>
+            <div class="err" id="e_billing_address_id" role="alert" hidden></div>
+          </div>
+        </div>
+
+        <div class="es_wide">
+          <div class="es_head sec_gap">
+            <div class="sec_title">Services</div>
+            <button type="button" class="link" id="pb_name">Select Price Book</button>
+          </div>
+          <div class="es_lines" id="grid_service">
+            <table class="es_grid">
+              <thead><tr><th class="es_h_name">Service</th><th>Quantity</th><th>List Price</th><th>Line Item Amount</th><th></th></tr></thead>
+              <tbody id="rows_service"></tbody>
+            </table>
+            <div class="es_opt_title" id="opt_title_service" hidden>Optional Services</div>
+            <table class="es_grid" id="opt_grid_service" hidden>
+              <tbody id="opt_rows_service"></tbody>
+            </table>
+            <div class="es_adds">
+              <button type="button" class="link add_line" data-kind="Service" data-optional="0"><i class="bi bi-plus-lg"></i> New Line</button>
+              <button type="button" class="link add_line" data-kind="Service" data-optional="1"><i class="bi bi-plus-lg"></i> Add Optional Line Item</button>
+            </div>
+            <div class="err" id="e_lines_service" role="alert" hidden></div>
+          </div>
+          <div class="sec_title sec_gap">Parts</div>
+          <div class="es_lines" id="grid_part">
+            <table class="es_grid">
+              <thead><tr><th class="es_h_name">Part</th><th>Quantity</th><th>List Price</th><th>Line Item Amount</th><th></th></tr></thead>
+              <tbody id="rows_part"></tbody>
+            </table>
+            <div class="es_opt_title" id="opt_title_part" hidden>Optional Parts</div>
+            <table class="es_grid" id="opt_grid_part" hidden>
+              <tbody id="opt_rows_part"></tbody>
+            </table>
+            <div class="es_adds">
+              <button type="button" class="link add_line" data-kind="Part" data-optional="0"><i class="bi bi-plus-lg"></i> New Line</button>
+              <button type="button" class="link add_line" data-kind="Part" data-optional="1"><i class="bi bi-plus-lg"></i> Add Optional Part Line Item</button>
+            </div>
+            <div class="err" id="e_lines_part" role="alert" hidden></div>
+          </div>
+
+          <div class="es_totals">
+            <div class="es_t_row"><label>Sub Total</label><div class="es_t_box es_t_ro"><span class="es_t_cur">₹</span><input class="inp" id="sub_total" readonly tabindex="-1" value="0.00"></div></div>
+            <div class="es_t_row"><label for="discount">Discount</label>
+              <div class="es_t_box es_t_split">
+                <input class="inp" id="discount" type="number" min="0" step="0.01" value="0">
+                <select class="inp sel_native" id="discount_type" aria-label="Discount type"><option value="Percent">%</option><option value="Currency">₹</option></select>
+              </div>
+            </div>
+            <div class="err" id="e_discount" role="alert" hidden></div>
+            <div class="es_t_row"><label for="adjustment">Adjustment</label><div class="es_t_box"><span class="es_t_cur">₹</span><input class="inp" id="adjustment" type="number" step="0.01" value="0"></div></div>
+            <div class="es_t_row es_grand"><label>Grand Total</label><div class="es_t_box es_t_ro"><span class="es_t_cur">₹</span><input class="inp" id="grand_total" readonly tabindex="-1" value="0.00"></div></div>
+          </div>
+
+          <div class="sec_title sec_gap">Terms and Conditions</div>
+          <div class="row">
+            <label for="terms">Terms and Conditions</label>
+            <div class="field">
+              <textarea class="inp as_area" id="terms" maxlength="5000" rows="2"></textarea>
+              <div class="err" id="e_terms" role="alert" hidden></div>
+            </div>
+          </div>
+
+          <label class="es_retainer"><input type="checkbox" id="retainer_invoice"> <span>Create a retainer invoice for this estimate automatically</span> <i class="bi bi-info-circle" title="A retainer invoice asks the contact for an advance payment"></i></label>
+          <div class="es_ret_box" id="retainer_box" hidden>
+            <div class="es_ret_label"><label for="retainer_percentage">Percentage to be collected</label> <i class="bi bi-info-circle" title="The share of the estimate total that the retainer invoice asks for"></i></div>
+            <div class="es_ret_inp"><input class="inp" id="retainer_percentage" type="number" min="0" max="100" step="0.01"><span class="es_ret_pct">%</span></div>
+            <div class="err" id="e_retainer_percentage" role="alert" hidden></div>
+          </div>
+
+          <div id="form_notes_box" hidden>
+            <div class="sec_title sec_gap">Notes</div>
+            <div id="form_notes"></div>
+          </div>
+          <div id="form_files_box" hidden>
+            <div class="sec_title sec_gap">Attachments</div>
+            <div class="rq_files"><div class="rq_files_n" id="form_files_count"></div><div id="form_files"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rq_addbar" id="addbar">
+        <button type="button" class="link" id="btn_form_note"><i class="bi bi-plus-lg"></i> Add Notes</button>
+        <button type="button" class="link" id="btn_form_file"><i class="bi bi-plus-lg"></i> Add Attachments</button>
+      </div>
+
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="drawer_cancel">Cancel</button>
+        <button type="button" class="btn green" id="drawer_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- the small calendar under the date boxes -->
+  <div class="as_cal" id="calendar" hidden>
+    <div class="as_cal_head">
+      <span id="cal_title"></span>
+      <span>
+        <button type="button" id="cal_prev_year" aria-label="Previous year"><i class="bi bi-chevron-double-left"></i></button>
+        <button type="button" id="cal_prev" aria-label="Previous month"><i class="bi bi-chevron-left"></i></button>
+        <button type="button" id="cal_next" aria-label="Next month"><i class="bi bi-chevron-right"></i></button>
+        <button type="button" id="cal_next_year" aria-label="Next year"><i class="bi bi-chevron-double-right"></i></button>
+      </span>
+    </div>
+    <div class="as_cal_days"><span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span></div>
+    <div class="as_cal_grid" id="cal_grid"></div>
+    <div class="as_cal_foot">
+      <button type="button" class="link" id="cal_today">Today</button>
+      <button type="button" class="link" id="cal_clear">Clear</button>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       7. SELECT WINDOW (contact, asset, address)
+       ===================================================== -->
+  <div class="modal_wrap" id="lookup_modal" hidden>
+    <div class="modal addr_modal" role="dialog" aria-modal="true">
+      <div class="am_head">
+        <h3 id="lookup_title"></h3>
+        <button type="button" class="btn green" id="lookup_create">Create</button>
+      </div>
+      <div class="am_filter">
+        <input class="inp am_q" id="lookup_search" type="search" autocomplete="off" aria-label="Search">
+      </div>
+      <div class="am_table">
+        <table>
+          <thead>
+            <tr id="lookup_head"></tr>
+          </thead>
+          <tbody id="lookup_rows"></tbody>
+        </table>
+      </div>
+      <div class="am_foot">
+        <span></span>
+        <span class="pager">
+          <button type="button" id="lookup_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+          <span class="num" id="lookup_page">1</span>
+          <button type="button" id="lookup_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+        </span>
+        <button type="button" class="btn" id="lookup_close">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       8. CONFIRM WINDOW, CHANGE OWNER, NOTE WINDOW
+       ===================================================== -->
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true">
+      <div class="modal_body">
+        <h3 id="confirm_title">Confirm Delete</h3>
+        <p id="confirm_text"></p>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="confirm_cancel">Cancel</button>
+        <button type="button" class="btn red" id="confirm_ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="owner_modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Change Owner">
+      <div class="modal_body">
+        <h3>Change Owner</h3>
+        <div class="row rq_owner_row">
+          <label for="owner_select">Owner</label>
+          <div class="field"><select class="inp sel_native" id="owner_select"></select></div>
+        </div>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="owner_cancel">Cancel</button>
+        <button type="button" class="btn green" id="owner_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="note_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="note_title_text">
+      <div class="modal_body">
+        <h3 id="note_title_text">Add Note</h3>
+        <div class="note_form">
+          <input class="inp title" id="n_title" placeholder="Title" maxlength="255" hidden style="width:100%">
+          <div class="err" id="e_n_title" role="alert" hidden></div>
+          <textarea id="n_body" placeholder="Add a note..." maxlength="5000"></textarea>
+          <div class="err" id="e_n_body" role="alert" hidden></div>
+          <button type="button" class="link add_title" id="btn_add_title"><i class="bi bi-plus-lg"></i> Add Title</button>
+        </div>
+        <div class="nt_att_title">Attachments</div>
+        <div class="nt_drop" id="note_drop">Drag file here or <button type="button" class="link" id="note_browse">browse</button> to upload
+          <div><button type="button" class="link rq_record" id="note_record"><i class="bi bi-mic"></i> <span>Record</span></button></div>
+          <div class="nt_files" id="note_files"></div>
+        </div>
+        <input type="file" id="note_picker" multiple hidden>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="note_cancel">Cancel</button>
+        <button type="button" class="btn green" id="note_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Add Attachments window of the create form -->
+  <div class="modal_wrap" id="att_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-label="Add Attachments">
+      <div class="modal_body">
+        <h3>Add Attachments</h3>
+        <div class="nt_att_title">Attachments <span id="att_count"></span></div>
+        <div class="nt_drop" id="att_drop">Drag file here or <button type="button" class="link" id="att_browse">browse</button> to upload
+          <div><button type="button" class="link rq_record" id="att_record"><i class="bi bi-mic"></i> <span>Record</span></button></div>
+        </div>
+        <div id="att_list"></div>
+        <input type="file" id="att_picker" multiple hidden>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="att_cancel">Cancel</button>
+        <button type="button" class="btn green" id="att_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mass Update window of the list -->
+  <div class="modal_wrap" id="mass_modal" hidden>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-label="Mass Update">
+      <div class="modal_body">
+        <h3>Mass Update</h3>
+        <div class="row">
+          <label for="mass_field">Field Name</label>
+          <div class="field"><select class="inp sel_native" id="mass_field">
+              <option value="">Select</option>
+              <option value="summary">Summary</option>
+              <option value="email">Email</option>
+              <option value="phone">Phone</option>
+              <option value="mobile">Mobile</option>
+            </select></div>
+        </div>
+        <div class="row" id="mass_value_row" hidden>
+          <label for="mass_text">Value</label>
+          <div class="field"><input class="inp" id="mass_text"></div>
+        </div>
+        <div class="err" id="e_mass" role="alert" hidden></div>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="mass_cancel">Cancel</button>
+        <button type="button" class="btn green" id="mass_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Address (same form as the Contacts page) -->
+  <div class="drawer_wrap ct_drawer addr_drawer" id="address_modal" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Address">
+      <div class="drawer_head">
+        <h2 id="address_title">Add Address</h2>
+        <button type="button" class="x" id="address_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="drawer_body">
+        <div class="row"><label>Address relation</label><div class="field"><div class="rq_relation"><span id="af_relation"></span><small>Contact</small></div></div></div>
+        <div class="row"><label for="af_address_name">Address Name</label><div class="field"><input class="inp" id="af_address_name" maxlength="100" autocomplete="off"><div class="err" id="ae_address_name" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_street_1">Street 1</label><div class="field"><input class="inp" id="af_street_1" maxlength="150" autocomplete="off"><div class="err" id="ae_street_1" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_street_2">Street 2</label><div class="field"><input class="inp" id="af_street_2" maxlength="150" autocomplete="off"><div class="err" id="ae_street_2" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_city">City</label><div class="field"><input class="inp" id="af_city" maxlength="100" autocomplete="off"><div class="err" id="ae_city" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_state">State</label><div class="field"><input class="inp" id="af_state" maxlength="100" autocomplete="off"><div class="err" id="ae_state" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_zip_code">Zip Code</label><div class="field"><input class="inp" id="af_zip_code" maxlength="20" autocomplete="off"><div class="err" id="ae_zip_code" role="alert" hidden></div></div></div>
+        <div class="row"><label for="af_country">Country</label><div class="field"><input class="inp" id="af_country" maxlength="100" autocomplete="off"><div class="err" id="ae_country" role="alert" hidden></div></div></div>
+        <div class="row">
+          <label for="af_territory">Territory</label>
+          <div class="field">
+            <div class="lk">
+              <input class="inp" id="af_territory" maxlength="100" placeholder="Search Territory" autocomplete="off">
+              <button type="button" class="lk_btn" disabled aria-label="Territory lookup"><i class="bi bi-diagram-3"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label>Geo Code</label>
+          <div class="field">
+            <div class="geo">
+              <input class="inp" id="af_latitude" type="number" step="any" placeholder="Latitude" aria-label="Latitude" autocomplete="off">
+              <input class="inp" id="af_longitude" type="number" step="any" placeholder="Longitude" aria-label="Longitude" autocomplete="off">
+            </div>
+            <div class="err" id="ae_latitude" role="alert" hidden></div>
+            <div class="err" id="ae_longitude" role="alert" hidden></div>
+            <div class="geo_map">
+              <div class="map_tabs">
+                <button type="button" class="on" data-layer="map">Map</button>
+                <button type="button" data-layer="satellite">Satellite</button>
+              </div>
+              <div id="af_map"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="address_cancel">Cancel</button>
+        <button type="button" class="btn green" id="address_save">Save</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       9. NOTIFICATIONS, PROFILE AND TOAST
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i
+            class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to
+        display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card">
+        <h4 id="u_business"></h4><span id="u_email"></span>
+      </div>
+      <div class="u_card">
+        <h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small>
+      </div>
+      <div class="u_foot">Get Zoho FSM mobile application</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+
+  <!-- =====================================================
+       10. TEMPLATES (copied by estimates.js)
+       ===================================================== -->
+  <template id="row_template">
+    <tr>
+      <td class="chk"><input type="checkbox" class="row_chk" aria-label="Select row"></td>
+      <td class="first pinned" style="left:31px"></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td></td>
+    </tr>
+  </template>
+
+  <template id="timeline_row_template">
+    <div class="tl_row"><i class="bi"></i><div><div class="m"></div><div class="w"></div><div class="tl_detail" hidden></div></div></div>
+  </template>
+
+  <template id="note_template">
+    <div class="note">
+      <span class="avatar user_letter"></span>
+      <div class="body">
+        <div class="t"></div>
+        <div class="b"></div>
+        <div class="meta">
+          <span><i class="bi bi-person"></i><span class="owner_name"></span></span>
+          <span><i class="bi bi-calendar3"></i><span class="n_date"></span></span>
+          <span><i class="bi bi-card-list"></i>Estimates</span>
+        </div>
+      </div>
+      <div class="acts">
+        <button type="button" class="ed" aria-label="Edit note"><i class="bi bi-pencil"></i></button>
+        <button type="button" class="rmv" aria-label="Delete note"><i class="bi bi-trash"></i></button>
+      </div>
+    </div>
+  </template>
+
+  <!-- one line of the Services / Parts grid in the create form -->
+  <template id="line_template">
+    <tr class="es_line">
+      <td class="es_c_name">
+        <div class="es_name_box as_lk">
+          <input class="inp ln_name" placeholder="Search" autocomplete="off">
+          <button type="button" class="ln_gear" aria-label="Line options"><i class="bi bi-gear"></i></button>
+          <div class="ac_list ln_list" hidden></div>
+        </div>
+        <textarea class="inp ln_desc" placeholder="Add a Description" rows="1"></textarea>
+      </td>
+      <td class="es_c_qty">
+        <div class="es_qty">
+          <input class="inp ln_qty" type="number" min="0" step="any" value="1">
+          <select class="inp sel_native ln_unit" aria-label="Unit"></select>
+        </div>
+        <select class="inp sel_native ln_qtype" aria-label="Quantity type"><option value="Manual">Manual</option><option value="Auto">Auto (Timesheet based)</option></select>
+      </td>
+      <td class="es_c_price"><span class="es_t_cur">₹</span><input class="inp ln_price" type="number" min="0" step="0.01" value="0"><small class="ln_book"></small></td>
+      <td class="es_c_amt"><span class="es_t_cur">₹</span><span class="ln_amount">0.00</span></td>
+      <td class="es_c_rm"><button type="button" class="ln_remove" aria-label="Remove line"><i class="bi bi-dash-circle"></i></button></td>
+    </tr>
+  </template>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="estimates.js?v=9"></script>
+</body>
+
+</html>

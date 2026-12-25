@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dispatch Console - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="dispatch_console.css?v=6">
+</head>
+
+<body>
+
+  <!-- =====================================================
+       1. SIDEBAR (the same menu is on every module)
+       ===================================================== -->
+  <aside class="sidebar">
+    <div class="side_logo"><i class="logo_icon"></i><span>Zoho FSM</span></div>
+
+    <nav class="side_menu">
+      <div class="side_group" title="Home">
+        <i class="ico18" style="background-position:-20px -30px"></i><span class="side_label">Home</span>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Inbox">
+          <i class="bi bi-inbox" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Inbox</span>
+        </a>
+        <a class="side_item" href="../../home/dashboard/dashboard.php">
+          <i class="bi bi-speedometer2" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Dashboard</span>
+        </a>
+        <a class="side_item" href="../../placeholder/placeholder.php?module=Reminders">
+          <i class="bi bi-alarm" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Reminders</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Customers">
+        <i class="ico18" style="background-position:-99px -30px"></i><span class="side_label">Customers</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../customers/contacts/contacts.html">
+          <i class="bi bi-person-lines-fill" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Contacts</span>
+        </a>
+        <a class="side_item" href="../../customers/assets/assets.html">
+          <i class="bi bi-pc-display-horizontal" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Assets</span>
+        </a>
+        <a class="side_item" href="../../customers/companies/companies.php">
+          <i class="bi bi-buildings" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Companies</span>
+        </a>
+      </div>
+
+      <!-- Work Order Management is the open group because we are on Service Appointments -->
+      <div class="side_group" title="Work Order Management">
+        <i class="ico18" style="background-position:-174px -30px"></i><span class="side_label">Work Order Management</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../work_order_management/requests/requests.html">
+          <i class="ico16" style="background-position:-121px -183px"></i><span>Requests</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/estimates/estimates.html">
+          <i class="ico16" style="background-position:-147px -213px"></i><span>Estimates</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/work_orders/work_orders.php">
+          <i class="bi bi-file-earmark-text" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Work Orders</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/service_appointments/service_appointments.html">
+          <i class="ico16" style="background-position:-199px -183px"></i><span>Service Appointments</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/service_reports/service_reports.php">
+          <i class="bi bi-file-earmark-medical" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Service Reports</span>
+        </a>
+        <a class="side_item" href="../../work_order_management/scheduled_maintenances/scheduled_maintenances.php">
+          <i class="bi bi-calendar-range" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Scheduled Maintenances</span>
+        </a>
+      </div>
+
+      <div class="side_group open current" title="Work Plan">
+        <i class="ico18" style="background-position:-501px -279px"></i><span class="side_label">Work Plan</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item active" href="dispatch_console.html">
+          <i class="bi bi-columns-gap" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Dispatch Console</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Billing">
+        <i class="ico18" style="background-position:-326px -30px"></i><span class="side_label">Billing</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Catalog &amp; Pricing">
+        <i class="ico18" style="background-position:-128px -281px"></i><span class="side_label">Catalog &amp; Pricing</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html">
+          <i class="ico16" style="background-position:-43px -183px"></i><span>Services And Parts</span>
+        </a>
+        <a class="side_item" href="../../Catalog%20and%20Pricing/Price%20Books/price_books.html">
+          <i class="ico16" style="background-position:-398px -248px"></i><span>Price Books</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Workforce">
+        <i class="ico18" style="background-position:-250px -30px"></i><span class="side_label">Workforce</span><i class="side_arrow"></i>
+      </div>
+      <div class="side_sub">
+        <a class="side_item" href="../../workforce/users/users.php">
+          <i class="bi bi-person-circle" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Users</span>
+        </a>
+        <a class="side_item" href="../../workforce/crew/crew.php">
+          <i class="bi bi-people" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Crew</span>
+        </a>
+        <a class="side_item" href="../../workforce/equipment/equipment.php">
+          <i class="bi bi-tools" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Equipment</span>
+        </a>
+        <a class="side_item" href="../../workforce/attendance/attendance.php">
+          <i class="bi bi-clock-history" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Attendance</span>
+        </a>
+        <a class="side_item" href="../../workforce/time_off/time_off.php">
+          <i class="bi bi-calendar-x" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Time Off</span>
+        </a>
+        <a class="side_item" href="../../workforce/trips/trips.php">
+          <i class="bi bi-signpost-split" style="flex:none;width:16px;text-align:center;font-size:15px;line-height:16px"></i><span>Trips</span>
+        </a>
+      </div>
+
+      <div class="side_group" title="Team Hub">
+        <i class="ico18" style="background-position:-318px -280px"></i><span class="side_label">Team Hub</span>
+      </div>
+      <div class="side_sub"></div>
+
+      <div class="side_group" title="Reports">
+        <i class="ico18" style="background-position:-403px -30px"></i><span class="side_label">Reports</span>
+      </div>
+      <div class="side_sub"></div>
+    </nav>
+
+    <button type="button" class="side_toggle" id="side_toggle" aria-label="Collapse sidebar"><i></i></button>
+  </aside>
+
+
+  <!-- =====================================================
+       2. TOP BAR
+       ===================================================== -->
+  <header class="topbar">
+    <div class="crumb">
+      <span class="c_root">Work Plan</span><i class="c_sep"></i><span>Dispatch Console</span>
+    </div>
+
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <button type="button" class="top_btn" id="btn_settings" aria-label="Settings"><i class="i_gear"></i></button>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+
+  <!-- =====================================================
+       3. PAGE CONTENT: appointment list on the left, scheduling views on the right
+       ===================================================== -->
+  <main class="main dc_main">
+
+    <!-- 3a. Left panel: appointments and work orders -->
+    <section class="dc_left" id="dc_left">
+      <div class="dc_left_head">
+        <button type="button" class="view_btn" id="btn_view"><span id="view_label">All Service Appointments</span><i class="bi bi-chevron-down"></i></button>
+        <div class="dc_icons">
+          <button type="button" class="dc_ib" id="btn_search_toggle" aria-label="Search"><i class="bi bi-search"></i></button>
+          <button type="button" class="dc_ib" id="btn_refresh" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+          <button type="button" class="dc_ib" id="btn_collapse" aria-label="Hide list"><i class="bi bi-box-arrow-left"></i></button>
+        </div>
+      </div>
+      <div class="dc_search" id="dc_search" hidden><input class="inp" id="list_search" placeholder="Search" autocomplete="off"></div>
+      <div class="dc_tools">
+        <button type="button" class="dc_ib" id="btn_sort" aria-label="Sort and filter"><i class="bi bi-filter"></i></button>
+        <button type="button" class="dc_ib" id="btn_list_set" aria-label="List settings"><i class="bi bi-gear"></i></button>
+        <div class="dc_pick">
+          <button type="button" id="btn_basis" aria-label="Date used"><i class="bi bi-calendar2-week"></i></button>
+          <button type="button" id="list_prev" aria-label="Previous day"><i class="bi bi-chevron-left"></i></button>
+          <label class="dc_day"><span id="list_day"></span><input type="date" id="list_date" aria-label="List date"></label>
+          <button type="button" id="list_next" aria-label="Next day"><i class="bi bi-chevron-right"></i></button>
+        </div>
+        <div class="dc_send" id="dc_send">
+          <button type="button" id="btn_send" aria-label="Dispatch"><i class="bi bi-send"></i> <span id="send_count"></span></button>
+          <button type="button" id="btn_send_more" aria-label="More"><i class="bi bi-chevron-down"></i></button>
+        </div>
+        <a class="btn" id="btn_wo_create" href="../../work_order_management/service_appointments/service_appointments.html" hidden>Create</a>
+      </div>
+      <div class="dc_list" id="dc_list"></div>
+      <div class="dc_empty" id="dc_list_empty" hidden>
+        <img src="../../../Assets/WorkPlan/dispatch_console_empty.svg" alt="" width="150" height="110">
+        <p id="empty_text"></p>
+      </div>
+      <div class="dc_foot">
+        <span>Total records : <button type="button" class="link" id="total_count">###</button></span>
+        <span class="dc_pager">20 Records per page
+          <button type="button" id="btn_prev" aria-label="Previous page"><i class="bi bi-chevron-left"></i></button>
+          <b id="page_number">1</b>
+          <button type="button" id="btn_next" aria-label="Next page"><i class="bi bi-chevron-right"></i></button>
+        </span>
+      </div>
+    </section>
+
+    <!-- 3b. Right panel: Gantt, Grid, Maps and Calendar -->
+    <section class="dc_right">
+      <div class="dc_top">
+        <div class="dc_tabs" id="dc_tabs">
+          <button type="button" class="dc_tab on" data-mode="gantt">Gantt</button>
+          <button type="button" class="dc_tab" data-mode="grid">Grid</button>
+          <button type="button" class="dc_tab" data-mode="map">Maps</button>
+          <button type="button" class="dc_tab" data-mode="calendar">Calendar</button>
+        </div>
+        <button type="button" class="btn" id="btn_show_list" hidden>Show list</button>
+      </div>
+
+      <div class="dc_bar" id="dc_bar">
+        <div class="dc_pick">
+          <button type="button" id="date_prev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
+          <label class="dc_day"><span id="date_label"></span><input type="date" id="date_input" aria-label="Date"></label>
+          <button type="button" id="date_next" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
+        </div>
+        <select class="inp dc_select" id="mode_select" aria-label="Time basis"><option>Schedule</option><option selected>Live</option></select>
+        <select class="inp dc_select" id="range_select" aria-label="Range"><option value="day">Day</option><option value="week">Week</option></select>
+        <button type="button" class="dc_ib" id="btn_show" aria-label="Show on calendar"><i class="bi bi-filter"></i></button>
+        <button type="button" class="dc_ib" id="btn_gantt_set" aria-label="Settings"><i class="bi bi-gear"></i></button>
+        <button type="button" class="dc_ib" id="btn_reload" aria-label="Refresh"><i class="bi bi-arrow-clockwise"></i></button>
+      </div>
+
+      <div class="dc_view" id="view_gantt"><div class="gantt" id="gantt"></div></div>
+      <div class="dc_view" id="view_grid" hidden><div class="board" id="board"></div></div>
+      <div class="dc_view" id="view_map" hidden>
+        <div class="dc_map_wrap">
+          <div id="map"></div>
+          <div class="dc_layers">
+            <label><span><i class="bi bi-calendar-check"></i> Service Appointments</span><input type="checkbox" id="layer_ap" checked><small id="layer_ap_day"></small></label>
+            <label><span><i class="bi bi-file-text"></i> Work Orders</span><input type="checkbox" id="layer_wo"><small id="layer_wo_day"></small></label>
+          </div>
+        </div>
+      </div>
+      <div class="dc_view" id="view_calendar" hidden>
+        <div class="cal_bar">
+          <div class="dc_pick">
+            <button type="button" id="cal_prev" aria-label="Previous"><i class="bi bi-chevron-left"></i></button>
+            <span class="dc_day" id="cal_title"></span>
+            <button type="button" id="cal_next" aria-label="Next"><i class="bi bi-chevron-right"></i></button>
+          </div>
+          <select class="inp dc_select" id="cal_range" aria-label="Calendar range"><option value="month">Month</option><option value="week">Week</option></select>
+        </div>
+        <div class="cal" id="calendar"></div>
+      </div>
+
+      <button type="button" class="dc_info" id="btn_legend" aria-label="Status colours"><i class="bi bi-info-circle-fill"></i></button>
+    </section>
+  </main>
+
+
+  <!-- =====================================================
+       4. POP-UP MENUS AND THE APPOINTMENT CARD
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">WORK ORDER MANAGEMENT</div>
+    <a class="pop_item" href="../../work_order_management/service_appointments/service_appointments.html">Service Appointment</a>
+  </div>
+
+  <div class="pop pop_views" id="pop_view" hidden>
+    <div id="view_items"></div>
+  </div>
+
+  <div class="pop pop_views" id="pop_menu" hidden></div>
+
+  <!-- the card shown while the mouse is on an appointment -->
+  <div class="dc_card" id="dc_card" hidden></div>
+  <div class="dc_ghost" id="dc_ghost" hidden></div>
+
+  <!-- Create Service Appointment: opens when a work order is dropped on the Gantt -->
+  <div class="drawer_wrap" id="create_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer_head"><h2>Create Service Appointment</h2><button type="button" class="x drawer_x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <div class="f_row"><label>Choose Work Order</label><div class="f_box"><input class="inp req" id="a_wo" readonly><div class="wo_card" id="a_card"></div></div></div>
+        <h3>Service Appointment Summary</h3>
+        <div class="f_row"><label>Service</label><div class="f_box"><div id="a_services"></div><div class="err" data-err="service" hidden></div></div></div>
+        <div class="f_row"><label for="a_summary">Summary</label><div class="f_box"><textarea class="inp req" id="a_summary"></textarea><div class="err" data-err="summary" hidden></div></div></div>
+        <div class="f_row"><label for="a_kind">Type</label><div class="f_box"><select class="inp" id="a_kind"><option value="">-None-</option><option>Service</option><option>Inspection</option><option>Installation</option><option>Maintenance</option><option>Emergency</option><option>Scheduled Maintenance</option><option>Standard</option></select></div></div>
+        <div class="f_row"><label for="a_asset">Asset</label><div class="f_box"><select class="inp" id="a_asset"></select><div class="err" data-err="asset" hidden></div></div></div>
+        <div class="f_row"><label>Schedule Type</label><div class="f_box f_radio"><label><input type="radio" name="a_type" value="Time-bound" checked> Time-bound</label><label><input type="radio" name="a_type" value="All Day"> All Day</label></div></div>
+        <div class="f_row"><label></label><div class="f_box f_pref" id="a_pref"></div></div>
+        <div class="f_row"><label>Scheduled Start Time</label><div class="f_box"><div class="f_two"><input class="inp req" type="date" id="a_start_date"><input class="inp a_time" type="time" id="a_start_time"></div><div class="err" data-err="start" hidden></div><div class="err" data-err="appointment_date" hidden></div></div></div>
+        <div class="f_row a_time"><label>Scheduled End Time</label><div class="f_box"><div class="f_two"><input class="inp req" type="date" id="a_end_date"><input class="inp" type="time" id="a_end_time"></div><div class="err" data-err="end" hidden></div></div></div>
+        <div class="f_row"><label for="a_due">Due Date</label><div class="f_box"><input class="inp" type="date" id="a_due"></div></div>
+        <div class="f_row"><label for="a_res">Service Resource</label><div class="f_box"><select class="inp" id="a_res"></select><div class="err" data-err="resource" hidden></div></div></div>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn drawer_x">Cancel</button><button type="button" class="btn" id="a_schedule">Schedule</button><button type="button" class="btn green" id="a_dispatch">Schedule And Dispatch</button></div>
+    </div>
+  </div>
+
+  <!-- Reschedule: opens when an appointment bar is moved -->
+  <div class="drawer_wrap" id="move_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer_head"><h2>Reschedule</h2><button type="button" class="x drawer_x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <h3>Schedule Information</h3>
+        <div class="f_row"><label>Schedule Type</label><div class="f_box f_radio"><label><input type="radio" name="r_type" value="Time-bound" checked> Time-bound</label><label><input type="radio" name="r_type" value="All Day"> All Day</label></div></div>
+        <div class="f_row"><label>Scheduled Start Time</label><div class="f_box"><div class="f_two"><input class="inp req" type="date" id="r_start_date"><input class="inp r_time" type="time" id="r_start_time"></div><div class="err" data-err="start" hidden></div><div class="err" data-err="appointment_date" hidden></div></div></div>
+        <div class="f_row r_time"><label for="r_date">Appointment Date</label><div class="f_box"><input class="inp" type="date" id="r_date"></div></div>
+        <div class="f_row r_time"><label>Scheduled Duration</label><div class="f_box"><div class="f_two f_dur"><input class="inp" type="number" min="0" id="r_hr" aria-label="Hours"><span>Hr</span><input class="inp" type="number" min="0" max="59" id="r_min" aria-label="Minutes"><span>Min</span></div></div></div>
+        <div class="f_row r_time"><label>Scheduled End Time</label><div class="f_box"><div class="f_two"><input class="inp req" type="date" id="r_end_date"><input class="inp" type="time" id="r_end_time"></div><div class="err" data-err="end" hidden></div></div></div>
+        <div class="f_row"><label for="r_asset">Asset</label><div class="f_box"><select class="inp" id="r_asset"></select><div class="err" data-err="asset" hidden></div></div></div>
+        <div class="f_row"><label for="r_res">Service Resource</label><div class="f_box"><select class="inp" id="r_res"></select><div class="err" data-err="resource" hidden></div></div></div>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn drawer_x">Cancel</button><button type="button" class="btn green" id="r_save">Reschedule</button></div>
+    </div>
+  </div>
+
+  <!-- Bulk Dispatch -->
+  <div class="drawer_wrap" id="send_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true">
+      <div class="drawer_head"><h2>Bulk Dispatch</h2><button type="button" class="x drawer_x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="drawer_body">
+        <table class="send_table">
+          <thead><tr><th><input type="checkbox" id="send_all" aria-label="Select all"></th><th>Service Appointment Name</th><th>Description</th><th>Scheduled Start Time</th></tr></thead>
+          <tbody id="send_rows"></tbody>
+        </table>
+      </div>
+      <div class="drawer_foot"><button type="button" class="btn drawer_x">Cancel</button><button type="button" class="btn green" id="send_ok">Bulk Dispatch</button></div>
+    </div>
+  </div>
+
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal_body"><h3>Confirmation</h3><p id="confirm_text"></p></div>
+      <div class="modal_foot"><button type="button" class="btn" id="confirm_cancel">Cancel</button><button type="button" class="btn green" id="confirm_ok">Confirm</button></div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       10. NOTIFICATIONS AND PROFILE PANELS
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i
+            class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to
+        display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card">
+        <h4 id="u_business"></h4><span id="u_email"></span>
+      </div>
+      <div class="u_card">
+        <h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small>
+      </div>
+      <div class="u_foot">Get the mobile application</div>
+    </div>
+  </div>
+
+
+  <!-- =====================================================
+       11. TOAST (the green / red message at the top)
+       ===================================================== -->
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="dispatch_console.js?v=5"></script>
+</body>
+
+</html>

@@ -1,0 +1,35 @@
+/* Setup > Workforce > Territories module styles */
+
+.terr-heading {
+  color: #111119;
+}
+
+.terr-subtitle {
+  font-size: 13.5px;
+}
+
+.terr-status-select {
+  width: 170px;
+}
+
+.terr-search-wrap {
+  max-width: 230px;
+}
+
+.terr-search-wrap .fsm-search-icon {
+  left: 10px;
+  font-size: 12.5px;
+}
+
+.terr-section-title {
+  font-size: 14px;
+}
+
+.terr-form-label {
+  font-size: 13.5px;
+}
+
+.terr-detail-drawer {
+  width: 700px !important;
+}
+

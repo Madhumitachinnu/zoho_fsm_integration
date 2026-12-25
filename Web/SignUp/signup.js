@@ -1,4 +1,16 @@
-$(document).ready(function() {
+// Sign Up page: checks the form, sends it to signup.php, then goes to the verification page.
+// The markup lives in signup.html (the page uses its own signup.css, no Bootstrap).
+
+// Sections:
+//   1. Small field helpers (show password, digits only, errors)
+//   2. Checking and sending the form
+//   3. Google and LinkedIn sign up
+
+$(function () {
+
+  /* ==========================================================
+     1. SMALL FIELD HELPERS (show password, digits only, errors)
+     ========================================================== */
 
   // show and hide password when eye is clicked
   $(".eye_icon").click(function() {
@@ -33,6 +45,10 @@ $(document).ready(function() {
     clearError($(this).attr("id"));
     $("#form_msg").hide();
   });
+
+  /* ==========================================================
+     2. CHECKING AND SENDING THE FORM
+     ========================================================== */
 
   // check the form when get started is clicked
   $("#signup_form").submit(function(e) {
@@ -138,6 +154,10 @@ $(document).ready(function() {
       }
     });
   });
+
+  /* ==========================================================
+     3. GOOGLE AND LINKEDIN SIGN UP
+     ========================================================== */
 
   // sign up with google or linkedin
   $(".social_btn.google").click(function() {

@@ -1,0 +1,149 @@
+<div id="smPageRoot" data-has-records="<?= $totalSM > 0 ? '1' : '0' ?>">
+  <?php if ($totalSM === 0): ?>
+    <div class="fsm-card p-5 text-center my-3 sm-empty-card">
+      <div class="mb-3"><i class="bi bi-calendar-range text-success sm-empty-icon"></i></div>
+      <h5 class="fw-semibold mb-2">Scheduled Maintenances</h5>
+      <p class="text-muted mx-auto mb-4 sm-empty-text">
+        Automate recurring preventive maintenance jobs on a daily, weekly, monthly, or yearly schedule for customer assets and locations.
+      </p>
+      <?php if ($canCreate): ?>
+        <button type="button" class="btn fsm-btn-primary" id="btnEmptyCreateSM">Create Scheduled Maintenance</button>
+      <?php endif; ?>
+    </div>
+  <?php else: ?>
+    <div class="fsm-card p-0 overflow-hidden">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom bg-white">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <select id="smFilterStatus" class="form-select form-select-sm" style="width:140px;">
+            <option value="">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Suspended">Suspended</option>
+            <option value="Completed">Completed</option>
+          </select>
+          <select id="smFilterFreq" class="form-select form-select-sm" style="width:140px;">
+            <option value="">All Frequencies</option>
+            <option value="Daily">Daily</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Yearly">Yearly</option>
+          </select>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <input type="text" id="smSearch" class="form-control form-control-sm" style="width:180px;" placeholder="Search Plans">
+          <?php if ($canEdit): ?>
+            <button type="button" class="btn btn-sm fsm-btn-secondary" id="btnRunMaintNow" title="DEV-ONLY: Generate due Work Orders now"><i class="bi bi-play-circle me-1"></i>Run now</button>
+          <?php endif; ?>
+          <?php if ($canCreate): ?>
+            <button type="button" class="btn fsm-btn-primary" id="btnOpenCreateSM"><i class="bi bi-plus-lg me-1"></i>Create</button>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <div class="fsm-table-wrap">
+        <table class="table fsm-table mb-0">
+          <thead>
+            <tr>
+              <th>Plan #</th>
+              <th>Name</th>
+              <th>Status</th>
+              <th>Frequency</th>
+              <th>Next Batch</th>
+              <th>Batches Generated</th>
+              <th>Company</th>
+              <th>Created Time</th>
+              <th style="width:70px;"></th>
+            </tr>
+          </thead>
+          <tbody id="smTableBody">
+            <tr><td colspan="9" class="text-center py-5 text-muted">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="px-3 py-2 border-top bg-white fsm-total-bar" id="smTotalLabel">Total Plans : 0</div>
+    </div>
+  <?php endif; ?>
+</div>
+
+<!-- Create Scheduled Maintenance Drawer -->
+<div class="offcanvas offcanvas-end fsm-drawer sm-drawer" tabindex="-1" id="smDrawer">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">Create Scheduled Maintenance</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <form id="smForm" class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <div class="offcanvas-body overflow-auto p-4">
+      <div class="fw-semibold mb-2 sm-sec-title">Plan Details</div>
+      <div class="mb-3"><label class="form-label small text-muted">Name</label><input type="text" name="name" class="form-control form-control-sm fsm-required" required></div>
+      <div class="mb-3"><label class="form-label small text-muted">Description</label><textarea name="description" class="form-control form-control-sm" rows="2"></textarea></div>
+
+      <div class="fw-semibold mb-2 sm-sec-title">Schedule Details</div>
+      <div class="row g-2 mb-3">
+        <div class="col-6">
+          <label class="form-label small text-muted">Frequency</label>
+          <select name="frequency" class="form-select form-select-sm">
+            <option value="Daily">Daily</option>
+            <option value="Weekly">Weekly</option>
+            <option value="Monthly" selected>Monthly</option>
+            <option value="Yearly">Yearly</option>
+          </select>
+        </div>
+        <div class="col-6"><label class="form-label small text-muted">Interval</label><input type="number" min="1" name="interval_count" class="form-control form-control-sm" value="1"></div>
+        <div class="col-4"><label class="form-label small text-muted">Start Date</label><input type="date" name="start_date" class="form-control form-control-sm fsm-required" value="<?= date('Y-m-d') ?>" required></div>
+        <div class="col-4"><label class="form-label small text-muted">End Date (optional)</label><input type="date" name="end_date" class="form-control form-control-sm"></div>
+        <div class="col-4"><label class="form-label small text-muted">Max Batches</label><input type="number" min="1" name="max_batches" class="form-control form-control-sm" placeholder="Unlimited"></div>
+      </div>
+
+      <div class="fw-semibold mb-2 sm-sec-title">Work Order &amp; Appointment Template</div>
+      <div class="row g-2 mb-2">
+        <div class="col-12"><label class="form-label small text-muted">Work Order Summary</label><input type="text" name="wo_summary" class="form-control form-control-sm" placeholder="Defaults to Plan Name"></div>
+        <div class="col-6">
+          <label class="form-label small text-muted">Company</label>
+          <select name="company_id" class="form-select form-select-sm">
+            <option value="">-None-</option>
+            <?php foreach ($companies as $c): ?><option value="<?= (int) $c['company_id'] ?>"><?= e($c['name']) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label small text-muted">Contact</label>
+          <select name="contact_id" class="form-select form-select-sm">
+            <option value="">-None-</option>
+            <?php foreach ($contacts as $ct): ?><option value="<?= (int) $ct['contact_id'] ?>"><?= e($ct['full_name']) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label small text-muted">Asset</label>
+          <select name="asset_id" class="form-select form-select-sm">
+            <option value="">-None-</option>
+            <?php foreach ($assets as $as): ?><option value="<?= (int) $as['asset_id'] ?>"><?= e($as['name']) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label small text-muted">Default Service / Part</label>
+          <select name="item_id" class="form-select form-select-sm">
+            <option value="">-None-</option>
+            <?php foreach ($items as $it): ?><option value="<?= (int) $it['item_id'] ?>"><?= e($it['name']) ?></option><?php endforeach; ?>
+          </select>
+        </div>
+        <div class="col-6">
+          <label class="form-label small text-muted">Priority</label>
+          <select name="wo_priority" class="form-select form-select-sm">
+            <option value="">-None-</option>
+            <option value="Low">Low</option>
+            <option value="Medium" selected>Medium</option>
+            <option value="High">High</option>
+            <option value="Critical">Critical</option>
+          </select>
+        </div>
+        <div class="col-6"><label class="form-label small text-muted">Appointment Duration (mins)</label><input type="number" min="15" name="appt_duration" class="form-control form-control-sm" value="60"></div>
+      </div>
+    </div>
+    <div class="fsm-drawer-footer">
+      <button type="button" class="btn fsm-btn-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+      <button type="submit" class="btn fsm-btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  window.SM_CFG = { canDelete: <?= $canDelete ? 'true' : 'false' ?> };
+</script>

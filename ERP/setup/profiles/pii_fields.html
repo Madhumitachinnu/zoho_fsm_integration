@@ -1,0 +1,43 @@
+<div class="fsm-card p-4">
+  <div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h5 class="fw-semibold mb-1 pii-heading">PII Fields</h5>
+      <p class="text-muted mb-0 pii-subtitle">Review Personally Identifiable Information (PII) fields tracked for compliance and field-level access control.</p>
+    </div>
+    <a href="javascript:void(0)" class="fsm-link-green text-nowrap ms-3" data-toast="PII Fields Help Guide (static)">
+      <i class="bi bi-question-circle me-1"></i>Help
+    </a>
+  </div>
+
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <select class="form-select form-select-sm pii-module-select">
+      <option selected>Contacts</option>
+    </select>
+    <div class="position-relative pii-search-wrap">
+      <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted pii-search-icon"></i>
+      <input type="text" id="piiSearchInput" class="form-control form-control-sm ps-4" placeholder="Search">
+    </div>
+  </div>
+
+  <div class="fsm-table-wrap">
+    <table class="table fsm-table">
+      <thead>
+        <tr>
+          <th>Label</th>
+          <th>Data Type</th>
+          <th>API Name</th>
+        </tr>
+      </thead>
+      <tbody>
+        <?php foreach ($rows as $r): ?>
+          <tr class="pii-row" data-label="<?= e(strtolower($r['label'] . ' ' . $r['api_name'])) ?>">
+            <td class="fw-medium"><?= e($r['label']) ?></td>
+            <td><?= e($r['data_type']) ?></td>
+            <td><code><?= e($r['api_name']) ?></code></td>
+          </tr>
+        <?php endforeach; ?>
+      </tbody>
+    </table>
+  </div>
+</div>
+

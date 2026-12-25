@@ -1,18 +1,226 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Currency - Zoho FSM</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-<link rel="stylesheet" href="currency.css?v=21">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Currency - Zoho FSM</title>
+
+  <!-- Google font, Bootstrap icons and this page's own stylesheet -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="currency.css?v=31">
 </head>
-<body class="hide_until_ready" data-layout="settings">
-<script src="currency.js?v=22"></script>
-<main class="set_main" id="page"></main>
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<body data-layout="settings">
+
+  <!-- =====================================================
+       2. SETUP SIDE MENU (the same menu is on every Setup page)
+       ===================================================== -->
+  <aside class="set_side">
+    <div class="ss_head">
+      <a class="round_back" id="set_back" href="../../Catalog%20and%20Pricing/Services%20and%20Parts/services_and_parts.html" aria-label="Back"><i class="bi bi-arrow-left"></i></a>
+      <a class="title" href="../Organization/organization.html">Settings</a>
+    </div>
+    <div class="ss_search"><i class="bi bi-search"></i><input type="text" id="menu_search" placeholder="Search" aria-label="Search settings"></div>
+    <nav class="ss_nav">
+      <div class="ss_group open"><i class="bi bi-caret-down-fill"></i><span>General</span></div>
+      <div class="ss_items">
+        <a class="ss_item" href="../Organization/organization.html">Organization Details</a>
+        <a class="ss_item active" href="currency.html">Currency</a>
+        <a class="ss_item" href="../ServiceLocations/service_locations.html">Service Locations</a>
+      </div>
+      <div class="ss_none" id="menu_none" hidden>No results found</div>
+    </nav>
+  </aside>
+
+
+  <!-- =====================================================
+       3. TOP BAR
+       ===================================================== -->
+  <header class="set_top">
+    <div class="top_right">
+      <span class="top_plan">Premium Trial</span>
+      <span class="top_div"></span>
+      <button type="button" class="top_btn" id="btn_quick" aria-label="Quick create"><i class="i_plus"></i></button>
+      <a class="top_btn on" href="../Organization/organization.html" aria-label="Settings"><i class="i_gear"></i></a>
+      <button type="button" class="top_btn" id="btn_bell" aria-label="Notifications"><i class="i_bell"></i></button>
+      <span id="btn_user"><span class="avatar user_letter">?</span></span>
+    </div>
+  </header>
+
+
+  <!-- =====================================================
+       4. PAGE CONTENT
+       ===================================================== -->
+  <main class="set_main">
+    <div class="set_card">
+      <div class="page_head">
+        <div>
+          <h2>Currency</h2>
+          <p>Manage your global business operations by setting up multiple currencies and their exchange rates over here. Currencies set up over here can be applied to your customer estimates and invoices.</p>
+        </div>
+        <div class="org_actions">
+          <a class="help_q" href="https://www.zoho.com/fsm/help/" target="_blank" rel="noopener"><i class="bi bi-question-circle"></i>Help</a>
+          <button type="button" class="btn green set_btn" id="btn_add">Add Currency</button>
+        </div>
+      </div>
+      <div class="set_scroll">
+        <div class="set_table">
+          <table>
+            <thead>
+              <tr><th style="width:33%">Name</th><th style="width:20%">Symbol</th><th style="width:18%">Exchange Rate</th><th>ISO CODE</th><th class="row_tools"></th></tr>
+            </thead>
+            <tbody id="cur_rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+
+  <!-- =====================================================
+       5. QUICK CREATE POP-UP
+       ===================================================== -->
+  <div class="pop" id="pop_quick" hidden>
+    <div class="pop_title">SERVICE AND PART</div>
+    <div class="pop_item" data-create="Service">Service</div>
+    <div class="pop_item" data-create="Goods">Part</div>
+  </div>
+
+
+  <!-- =====================================================
+       6. ADD / EDIT CURRENCY (slides in from the right)
+       ===================================================== -->
+  <div class="drawer_wrap set_drawer" id="cur_drawer" hidden>
+    <div class="drawer" role="dialog" aria-modal="true" aria-label="Currency">
+      <div class="drawer_head">
+        <h2 id="drawer_title">Add Currency</h2>
+        <button type="button" class="x" id="drawer_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+      </div>
+      <div class="drawer_body">
+        <div class="dsec">Basic Information</div>
+
+        <div class="drow" id="row_currency">
+          <label for="f_cur">Currency</label>
+          <div class="field">
+            <select class="inp req" id="f_cur"></select>
+            <div class="err" id="e_code" hidden></div>
+          </div>
+        </div>
+
+        <!-- the rest appears after a currency is chosen (always shown when editing) -->
+        <div id="cur_more" hidden>
+          <div class="drow">
+            <label for="f_rate">Exchange Rate</label>
+            <div class="field"><input class="inp req" id="f_rate" inputmode="decimal" maxlength="24"><div class="err" id="e_rate" hidden></div></div>
+          </div>
+          <div class="drow">
+            <label for="f_thousand">Thousand Seperator</label>
+            <div class="field">
+              <select class="inp req" id="f_thousand">
+                <option value="">Select</option><option>Period</option><option>Comma</option><option>Space</option>
+              </select>
+              <div class="err" id="e_thousand" hidden></div>
+            </div>
+          </div>
+          <div class="drow">
+            <label for="f_places">Decimal Spaces</label>
+            <div class="field"><input class="inp req" id="f_places" inputmode="numeric" maxlength="1"><div class="err" id="e_places" hidden></div></div>
+          </div>
+          <div class="drow">
+            <label for="f_decimal">Decimal Seperator</label>
+            <div class="field">
+              <select class="inp req" id="f_decimal">
+                <option value="">Select</option><option>Period</option><option>Comma</option><option>Space</option>
+              </select>
+              <div class="err" id="e_decimal" hidden></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="drawer_foot">
+        <button type="button" class="btn" id="drawer_cancel">Cancel</button>
+        <button type="button" class="btn green" id="drawer_save">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       9. CONFIRM WINDOW (used for every "Are you sure?")
+       ===================================================== -->
+  <div class="modal_wrap" id="confirm_modal" hidden>
+    <div class="modal" role="alertdialog" aria-modal="true">
+      <div class="modal_body">
+        <h3 id="confirm_title">Confirm Delete</h3>
+        <p id="confirm_text"></p>
+      </div>
+      <div class="modal_foot">
+        <button type="button" class="btn" id="confirm_cancel">Cancel</button>
+        <button type="button" class="btn red" id="confirm_ok">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       10. NOTIFICATIONS AND PROFILE PANELS
+       ===================================================== -->
+  <div class="panel_wrap" id="notify_panel" hidden>
+    <div class="panel">
+      <div class="p_head">Notifications<button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button></div>
+      <div class="p_search"><input class="inp" placeholder="Search Notifications"></div>
+      <div class="p_chips">
+        <button type="button" class="on">All</button>
+        <button type="button">Mentions</button>
+        <button type="button">Appointments</button>
+        <button type="button">Estimates</button>
+        <button type="button">WhatsApp</button>
+      </div>
+      <div class="p_empty"><i class="bi bi-bell"></i><b>No Notifications Available</b>There are no notifications to display. Please check back later.</div>
+    </div>
+  </div>
+
+  <div class="panel_wrap" id="profile_panel" hidden>
+    <div class="panel">
+      <div class="p_head u_head">
+        <button type="button" class="x" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+        <span class="avatar lg user_letter">?</span>
+        <span class="name" id="u_name"></span>
+        <span class="uid" id="u_id"></span>
+        <div class="u_btns"><button type="button" class="btn clear" id="btn_signout">Sign Out</button></div>
+      </div>
+      <div class="u_card"><h4 id="u_business"></h4><span id="u_email"></span></div>
+      <div class="u_card"><h4>Subscription <span class="pill_active">PremiumTrial</span></h4><small>Premium edition trial</small></div>
+      <div class="u_foot">Get Zoho FSM mobile application</div>
+    </div>
+  </div>
+
+  <!-- =====================================================
+       11. TOAST (the green / red message at the top)
+       ===================================================== -->
+  <div class="toast" id="toast" role="status" hidden>
+    <i class="ok bi bi-check-circle-fill" id="toast_icon"></i>
+    <span id="toast_text"></span>
+    <button type="button" id="toast_close" aria-label="Close"><i class="bi bi-x-lg"></i></button>
+  </div>
+
+  <!-- =====================================================
+       12. TEMPLATES (copied by currency.js for every row)
+       ===================================================== -->
+  <template id="row_template">
+    <tr>
+      <td><span class="c_name"></span><span class="base" hidden> (Base Currency)</span></td>
+      <td></td>
+      <td></td>
+      <td></td>
+      <td class="row_tools">
+        <button type="button" class="edit" aria-label="Edit"><i class="bi bi-pencil"></i></button>
+        <button type="button" class="del" aria-label="Delete"><i class="bi bi-trash"></i></button>
+      </td>
+    </tr>
+  </template>
+
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="currency.js?v=31"></script>
 </body>
 </html>

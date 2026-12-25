@@ -1,0 +1,230 @@
+<div class="fsm-content" id="usersRoot" data-can-add-user="<?= $canAddUser ? '1' : '0' ?>">
+  <!-- Top Toolbar -->
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" class="btn btn-sm btn-outline-secondary" id="btnToggleFilter" title="Toggle Filter Panel">
+        <i class="bi bi-funnel"></i>
+      </button>
+      <div class="dropdown">
+        <button type="button" class="btn btn-link text-dark fw-semibold text-decoration-none dropdown-toggle p-1 users-view-btn" data-bs-toggle="dropdown" id="userViewLabel">
+          Active Users
+        </button>
+        <ul class="dropdown-menu shadow-sm users-menu-list">
+          <li><a class="dropdown-item user-status-view active" href="javascript:void(0)" data-status="Active" data-label="Active Users">Active Users</a></li>
+          <li><a class="dropdown-item user-status-view" href="javascript:void(0)" data-status="Inactive" data-label="Inactive Users">Inactive Users</a></li>
+          <li><a class="dropdown-item user-status-view" href="javascript:void(0)" data-status="Unconfirmed" data-label="Invited Users">Invited Users</a></li>
+          <li><a class="dropdown-item user-status-view" href="javascript:void(0)" data-status="Deleted" data-label="Deleted Users">Deleted Users</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <?php if ($canAddUser): ?>
+      <button type="button" class="btn fsm-btn-primary" id="btnNewUser">
+        <i class="bi bi-plus-lg"></i>
+        <span>New User</span>
+      </button>
+    <?php endif; ?>
+  </div>
+
+  <div class="d-flex flex-column flex-lg-row gap-3 align-items-stretch align-items-lg-start">
+    <!-- Left Filter Panel -->
+    <aside class="fsm-filter-panel is-hidden-mobile" id="userFilterPanel">
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <div class="d-flex align-items-center gap-2 fw-semibold users-filter-heading">
+          <button type="button" class="btn btn-sm btn-light rounded-circle p-0 users-collapse-btn" id="btnCollapseFilter">
+            <i class="bi bi-chevron-left users-collapse-icon"></i>
+          </button>
+          <span>Filter users</span>
+        </div>
+      </div>
+
+      <!-- Simple Filter -->
+      <div id="simpleFilterBox">
+        <div class="mb-2">
+          <label class="form-label mb-1 text-muted users-filter-label">First Name</label>
+          <input type="text" class="form-control form-control-sm simple-filter-input" data-field="first_name" placeholder="Type here">
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1 text-muted users-filter-label">Last Name</label>
+          <input type="text" class="form-control form-control-sm simple-filter-input" data-field="last_name" placeholder="Type here">
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1 text-muted users-filter-label">Email</label>
+          <input type="text" class="form-control form-control-sm simple-filter-input" data-field="email" placeholder="Type here">
+        </div>
+        <div class="mb-2">
+          <label class="form-label mb-1 text-muted users-filter-label">Employee Id</label>
+          <input type="text" class="form-control form-control-sm simple-filter-input" data-field="employee_id" placeholder="Type here">
+        </div>
+        <div class="mb-3">
+          <label class="form-label mb-1 text-muted users-filter-label">Profile</label>
+          <select class="form-select form-select-sm simple-filter-input" data-field="profile_id">
+            <option value="">All Profiles</option>
+            <?php foreach ($profiles as $p): ?>
+              <option value="<?= (int) $p['profile_id'] ?>"><?= e($p['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+        <div class="d-flex gap-2 mb-3">
+          <button type="button" class="btn fsm-btn-secondary btn-sm flex-fill" id="btnClearFilter">Clear</button>
+          <button type="button" class="btn fsm-btn-primary btn-sm flex-fill" id="btnApplyFilter">Apply Filter</button>
+        </div>
+        <a href="javascript:void(0)" class="fsm-link-green users-filter-switch" id="btnToAdvanced">Switch to Advanced Filter &raquo;</a>
+      </div>
+
+      <!-- Advanced Filter -->
+      <div id="advancedFilterBox" class="d-none">
+        <div class="position-relative mb-2">
+          <i class="bi bi-search position-absolute top-50 translate-middle-y text-muted users-adv-search-icon"></i>
+          <input type="text" id="advFieldSearch" class="form-control form-control-sm ps-4" placeholder="Search">
+        </div>
+        <div id="advFieldList" class="overflow-auto mb-3 users-adv-list">
+          <?php foreach ($advFields as $fk => $fl): ?>
+            <div class="adv-field-item mb-1" data-label="<?= e(strtolower($fl)) ?>">
+              <div class="form-check">
+                <input class="form-check-input adv-field-check" type="checkbox" value="<?= e($fk) ?>" id="advChk_<?= e($fk) ?>">
+                <label class="form-check-label users-adv-label" for="advChk_<?= e($fk) ?>"><?= e($fl) ?></label>
+              </div>
+              <div class="adv-field-input-wrap mt-1 mb-2 ps-3 d-none">
+                <?php if ($fk === 'profile_id'): ?>
+                  <select class="form-select form-select-sm adv-filter-val" data-field="profile_id">
+                    <option value="">Select Profile</option>
+                    <?php foreach ($profiles as $p): ?>
+                      <option value="<?= (int) $p['profile_id'] ?>"><?= e($p['name']) ?></option>
+                    <?php endforeach; ?>
+                  </select>
+                <?php else: ?>
+                  <input type="text" class="form-control form-control-sm adv-filter-val" data-field="<?= e($fk) ?>" placeholder="Contains...">
+                <?php endif; ?>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        </div>
+        <div class="d-flex gap-2 mb-3">
+          <button type="button" class="btn fsm-btn-secondary btn-sm flex-fill" id="btnClearAdvFilter">Clear</button>
+          <button type="button" class="btn fsm-btn-primary btn-sm flex-fill" id="btnApplyAdvFilter">Apply Filter</button>
+        </div>
+        <a href="javascript:void(0)" class="fsm-link-green users-filter-switch" id="btnToSimple">Switch to Simple Filter &raquo;</a>
+      </div>
+    </aside>
+
+    <!-- Users Table -->
+    <div class="flex-grow-1 min-w-0">
+      <div class="fsm-table-wrap">
+        <div class="table-responsive">
+          <table class="table fsm-table">
+            <thead>
+              <tr>
+                <th>Full Name</th>
+                <th>Employee Id</th>
+                <th>Email</th>
+                <th>
+                  <div class="dropdown">
+                    <a href="javascript:void(0)" class="text-decoration-none dropdown-toggle users-th-profile" data-bs-toggle="dropdown" id="headerProfileLabel">All Profiles</a>
+                    <ul class="dropdown-menu shadow-sm users-menu-list">
+                      <li><a class="dropdown-item header-profile-opt active" href="javascript:void(0)" data-id="" data-label="All Profiles">All Profiles</a></li>
+                      <?php foreach ($profiles as $p): ?>
+                        <li><a class="dropdown-item header-profile-opt" href="javascript:void(0)" data-id="<?= (int) $p['profile_id'] ?>" data-label="<?= e($p['name']) ?>"><?= e($p['name']) ?></a></li>
+                      <?php endforeach; ?>
+                    </ul>
+                  </div>
+                </th>
+                <th>Status</th>
+                <th>Created By</th>
+                <th>Created Time</th>
+                <th id="thInviteActions" class="d-none">Invite</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr><td colspan="8" class="text-center py-5 text-muted">Loading...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center px-3 py-2 border-top bg-white fsm-total-bar">
+          <div id="usersTotalLabel">Total Users : 0</div>
+          <div class="d-flex align-items-center gap-3">
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-sm btn-light border px-2 py-0" id="btnPrevPage">&lsaquo;</button>
+              <span id="usersPageNum">1</span>
+              <button type="button" class="btn btn-sm btn-light border px-2 py-0" id="btnNextPage">&rsaquo;</button>
+            </div>
+            <select id="usersPerPage" class="form-select form-select-sm users-per-page">
+              <option value="10" selected>10 Records per page</option>
+              <option value="25">25 Records per page</option>
+              <option value="50">50 Records per page</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add User Right-Slide Drawer -->
+<div class="offcanvas offcanvas-end fsm-drawer" tabindex="-1" id="addUserDrawer">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">Add User</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <form id="addUserForm" class="d-flex flex-column flex-grow-1 overflow-hidden">
+    <div class="offcanvas-body overflow-auto p-4">
+      <?php if (!field_is_hidden($fpMap, 'first_name')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-4 text-end text-muted users-form-label">First Name</label>
+        <div class="col-8"><input type="text" name="first_name" class="form-control" <?= field_is_readonly($fpMap, 'first_name') ? 'readonly' : '' ?>></div>
+      </div>
+      <?php endif; ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-4 text-end text-muted users-form-label">Last Name</label>
+        <div class="col-8"><input type="text" name="last_name" class="form-control fsm-required" <?= field_is_readonly($fpMap, 'last_name') ? 'readonly' : '' ?> required></div>
+      </div>
+      <?php if (!field_is_hidden($fpMap, 'employee_id')): ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-4 text-end text-muted users-form-label">Employee Id</label>
+        <div class="col-8"><input type="text" name="employee_id" class="form-control" placeholder="Auto-filled with Employee No if blank" <?= field_is_readonly($fpMap, 'employee_id') ? 'readonly' : '' ?>></div>
+      </div>
+      <?php endif; ?>
+      <div class="row mb-3 align-items-center">
+        <label class="col-4 text-end text-muted users-form-label">Email</label>
+        <div class="col-8"><input type="email" name="email" class="form-control fsm-required" <?= field_is_readonly($fpMap, 'email') ? 'readonly' : '' ?> required></div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-4 text-end text-muted users-form-label">Profile</label>
+        <div class="col-8">
+          <select name="profile_id" class="form-select fsm-required" required>
+            <option value="">Select</option>
+            <?php foreach ($profiles as $p): ?>
+              <?php $blockAdmin = ($hasOrgAdmin && $p['name'] === 'Administrator'); ?>
+              <option value="<?= (int) $p['profile_id'] ?>"
+                      <?= $blockAdmin ? 'disabled title="This organization already has an Administrator"' : '' ?>>
+                <?= e($p['name']) ?><?= $blockAdmin ? ' (Org already has Administrator)' : '' ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+      <div class="row mb-3 align-items-center">
+        <label class="col-4 text-end text-muted users-form-label">Language</label>
+        <div class="col-8">
+          <select name="language" class="form-select">
+            <option value="English - United States" selected>English - United States</option>
+            <option value="English - United Kingdom">English - United Kingdom</option>
+            <option value="Spanish">Spanish</option>
+            <option value="French">French</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="alert alert-light border mt-4 mb-0 users-invite-hint">
+        <i class="bi bi-info-circle text-success me-1"></i>
+        Saving creates an <strong>Unconfirmed</strong> user with an invite token valid for 7 days. View under <strong>Invited Users</strong> to copy the dev invite link or reinvite.
+      </div>
+    </div>
+    <div class="fsm-drawer-footer">
+      <button type="button" class="btn fsm-btn-secondary" data-bs-dismiss="offcanvas">Cancel</button>
+      <button type="submit" class="btn fsm-btn-primary">Save</button>
+    </div>
+  </form>
+</div>
+

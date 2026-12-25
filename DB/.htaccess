@@ -1,0 +1,4 @@
+# nobody may open the .env files from a browser
+<FilesMatch "^\.env">
+  Require all denied
+</FilesMatch>
